@@ -1,0 +1,74 @@
+:root{color-scheme:light;--ink:#1b1a2e;--paper:#fff;--main:#e23a16;--accent:#ffd23c;--soft:#e9edf4;--row:#f3f5f9;--sky:#223}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--sky);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+h1,h2,.num{font-family:Unbounded,Rubik,system-ui,sans-serif;line-height:1.05;margin:0}
+p{margin:0}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,.btn{font:700 17px/1.2 Rubik,system-ui,sans-serif;min-height:52px;padding:12px 24px;border:0;border-radius:14px;cursor:pointer;color:var(--ink);background:var(--paper);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.btn:hover{filter:brightness(.94)}
+button.main{background:var(--main);color:#fff}
+.small{min-height:44px;padding:8px 16px;font-size:15px;border-radius:12px}
+.soft,.panel button:not(.main){background:var(--soft)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#title{position:fixed;inset:0 auto 0 0;pointer-events:none;display:flex;flex-direction:column;justify-content:safe center;gap:16px;padding:20px clamp(16px,5vw,72px);width:min(100%,max(52vw,540px));overflow:auto}
+#title>*{pointer-events:auto}
+.card{background:var(--paper);border-radius:20px;padding:20px 22px}
+#title h1{font-size:clamp(29px,4.1vw,52px);font-weight:800}
+.lead{margin:12px 0 16px;font-size:17px}
+.moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0;padding:0;list-style:none;font-size:15px;line-height:1.35}
+.moves li{background:var(--row);border-radius:12px;padding:10px 12px}
+.moves b{display:block}
+.note{font-size:14px;margin-top:14px}
+#error{background:#fff;border-radius:14px;padding:12px 16px;color:#a32108;font-weight:500}
+.center{position:fixed;inset:0;display:grid;place-items:center;padding:20px;pointer-events:none;z-index:5}
+.panel{pointer-events:auto;width:min(440px,100%);background:var(--paper);border-radius:24px;padding:24px;display:grid;gap:14px;text-align:center;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow:auto}
+.panel h2{font-size:25px}.panel .row{justify-content:center}
+.bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--main);transition:width .12s}
+#count{font-size:min(38vw,220px);font-weight:800;color:#fff;text-shadow:0 4px 0 var(--ink),0 6px 34px rgba(0,0,0,.5)}
+#hud{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 16px;pointer-events:none;z-index:2}
+#stats{background:var(--paper);border-radius:16px;padding:10px 16px}
+#score{font-size:clamp(26px,4vw,40px);font-weight:800}
+#sub{font-weight:700;font-size:15px;margin-top:4px}
+#hud button{pointer-events:auto}
+#timer{position:fixed;top:14px;left:50%;transform:translateX(-50%);min-width:96px;text-align:center;padding:11px 18px;border-radius:16px;background:var(--ink);color:#fff;font-size:clamp(26px,4.6vw,46px);font-weight:800;pointer-events:none;z-index:2}
+#timer.hurry{background:var(--main)}
+#toast{position:fixed;top:21%;left:50%;translate:-50% 0;width:max-content;max-width:90vw;text-align:center;background:var(--accent);color:var(--ink);border-radius:16px;font:800 clamp(19px,3vw,30px)/1.15 Unbounded,Rubik,sans-serif;opacity:0;pointer-events:none;padding:12px 22px;z-index:4}
+#toast.go{animation:pop 1.3s}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1.06)}20%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-24px)}}
+#camBox{position:fixed;right:14px;bottom:14px;width:clamp(120px,17vw,220px);border-radius:16px;overflow:hidden;background:var(--ink);border:4px solid #fff;visibility:hidden;z-index:3}
+.cam #camBox{visibility:visible}
+#camBox .view{position:relative;transform:scaleX(-1)}
+#camBox video,#camBox canvas{display:block;width:100%}
+#camBox canvas{position:absolute;inset:0;height:100%}
+[data-mode=calibrate] #camBox{width:min(440px,calc(100vw - 40px));right:50%;transform:translateX(50%);bottom:auto;top:16px}
+[data-mode=calibrate] #calPanel{place-items:end center}
+#overStats{display:flex;justify-content:center;gap:22px;margin:0}
+dt{font-size:14px}dd{margin:0;font-weight:700;font-size:19px}
+#overScore{font-size:56px;font-weight:800;color:var(--main)}
+#nameForm label{display:block;margin-bottom:8px;font-weight:500}
+#nameForm div{display:flex;gap:8px}
+#playerName{flex:1;font:500 18px Rubik,system-ui,sans-serif;color:var(--ink);background:#fff;border:2px solid #98a4b8;border-radius:14px;padding:0 14px;height:52px;-webkit-user-select:text;user-select:text}
+.board{list-style:none;margin:0;padding:0;text-align:left}
+.board li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;padding:4px 10px;border-radius:8px}
+.board li:nth-child(odd){background:var(--row)}
+.board li.me{background:var(--accent)}
+.board span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board b{font-variant-numeric:tabular-nums}
+.board .empty{display:block;text-align:center;padding:18px;background:none}
+#pause{background:rgba(10,12,28,.5)}
+#stick{position:fixed;width:120px;height:120px;margin:-60px;border-radius:50%;background:rgba(255,255,255,.2);border:3px solid rgba(255,255,255,.6);pointer-events:none;z-index:2}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff}
+#pads{position:fixed;right:16px;bottom:20px;display:grid;gap:10px;z-index:3}
+#pads button{min-width:84px;min-height:58px;touch-action:none}
+@media(max-width:640px){
+  #title{justify-content:safe flex-end;gap:12px;padding:14px}
+  .timed #hud{padding-top:80px}
+  .row .grow{flex:1 1 auto}
+}
+@media(max-height:640px){#title{gap:10px}.card{padding:14px 18px}.lead{margin:8px 0 10px}.panel{padding:16px;gap:10px}[data-mode=calibrate] #camBox{width:min(300px,50vw)}}
+@media(prefers-reduced-motion:reduce){#toast.go{animation:none;opacity:1}}
+#hud button{white-space:nowrap}
