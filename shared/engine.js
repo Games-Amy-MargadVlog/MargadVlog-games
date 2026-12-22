@@ -56,7 +56,7 @@ function cameraError(e) {
  * cfg: id, title, lead, moves, note, seconds (0 = хугацаагүй), board, countdown,
  *      start(), update(dt), render(dt, time), score(), stats(), sub(),
  *      pose(body, now) - камерын шинэ кадр бүрд, body нь null байж болно
- *      buttons: [[id, нэр]] - утасны товчнууд, stick: true - хөдөлгөөний бариул
+ *      buttons: [[id, нэр]] - утасны товчнууд, stick: true - утасны зүүн талд хөдөлгөөний бариул, 'all' - дэлгэцийн хаана ч, хулганаар ч
  */
 export function createGame(cfg) {
   document.body.insertAdjacentHTML('afterbegin', page(cfg));
@@ -287,7 +287,7 @@ export function createGame(cfg) {
   $('scene').addEventListener('pointerdown', e => {
     document.activeElement?.blur();
     if (e.pointerType === 'touch' && !touchSeen) { touchSeen = true; $('pads').hidden = !(cfg.buttons && g.mode === 'play'); }
-    if (cfg.stick && e.pointerType === 'touch' && e.clientX < innerWidth * 0.5 && stickId === null) {
+    if (stickId === null && (cfg.stick === 'all' || (cfg.stick && e.pointerType === 'touch' && e.clientX < innerWidth * 0.5))) {
       stickId = e.pointerId;
       origin = [e.clientX, e.clientY];
       Object.assign($('stick').style, { left: e.clientX + 'px', top: e.clientY + 'px' });
