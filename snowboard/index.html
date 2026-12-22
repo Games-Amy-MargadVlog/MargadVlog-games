@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<title>Цасан хавтан</title>
+<meta name="claude:search" content="A 3D snowboarding game controlled by body movement through the webcam, in Mongolian. Lean left or right to steer, jump to jump, crouch to speed up; dodge trees and rocks, clear fences, collect stars. Free ride with three lives or a 60-second race with a top-10 board kept on the device. Sunny low-poly mountain slope with pines and gers. Also plays with arrow keys or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Unbounded:wght@700;800&display=swap">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+}}
+</script>
+<script>
+window.SNOWBOARD_ASSETS = {
+  bundle: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs',
+  wasmLoader: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm/vision_wasm_internal.js',
+  wasmBinary: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm/vision_wasm_internal.wasm',
+  model: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'
+};
+</script>
+<style>
+:root{color-scheme:light;--ink:#0d2140;--snow:#fff;--sky:#1d78cc;--red:#e23a16;--sun:#ffd23c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#8fc4ec;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
+h1,h2,.num{font-family:Unbounded,Rubik,system-ui,sans-serif;line-height:1.05;margin:0}
+p{margin:0}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:700 17px/1.2 Rubik,system-ui,sans-serif;min-height:52px;padding:12px 24px;border:0;border-radius:14px;cursor:pointer;color:var(--ink);background:var(--snow)}
+button:hover{filter:brightness(.95)}
+button.main{background:var(--red);color:#fff}
+button.small{min-height:44px;padding:8px 16px;font-size:15px;border-radius:12px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+#title{position:fixed;inset:0 auto 0 0;pointer-events:none;display:flex;flex-direction:column;justify-content:safe center;gap:22px;padding:24px clamp(20px,6vw,88px);width:min(100%,max(56vw,560px));overflow:auto}
+#title>*{pointer-events:auto}
+#title h1{font-size:clamp(30px,4.4vw,54px);font-weight:800;margin-bottom:18px}
+.card{background:#fff;border-radius:20px;padding:20px 22px}
+.moves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0;padding:0;list-style:none;text-align:center;font-size:15px;line-height:1.3}
+.moves svg{display:block;width:100%;height:78px;margin-bottom:6px;stroke:var(--ink);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.moves .h{fill:var(--red);stroke:none}.moves .a{stroke:var(--sky);stroke-width:5}
+.moves b{display:block}
+.note{font-size:14px;margin-top:14px}
+#error{background:#fff;border-left:0;border-radius:14px;padding:12px 16px;color:#a32108;font-weight:500}
+label{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500}
+input[type=range]{accent-color:var(--red);width:130px;height:44px}
+
+.center{position:fixed;inset:0;display:grid;place-items:center;padding:20px;pointer-events:none}
+.panel{pointer-events:auto;width:min(440px,100%);background:rgba(255,255,255,.96);border-radius:24px;padding:26px;display:grid;gap:16px;text-align:center}
+.panel button:not(.main){background:#dbe9f6}
+.panel h2{font-size:26px}
+.bar{height:12px;border-radius:6px;background:#d5e5f3;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .12s}
+#count{font-size:min(38vw,220px);font-weight:800;color:#fff;text-shadow:0 4px 0 var(--ink),0 6px 34px rgba(10,50,110,.7)}
+
+#hud{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 20px;pointer-events:none}
+#stats{background:rgba(255,255,255,.93);border-radius:16px;padding:12px 18px}
+#score{font-size:clamp(28px,4vw,42px);font-weight:800}
+#hud .sub{font-size:17px;font-weight:700;display:flex;gap:16px;margin-top:6px}
+#hud .sub svg{width:18px;height:18px;vertical-align:-3px;fill:#f0a800}
+#hearts{display:flex;gap:6px;justify-content:flex-end;margin-bottom:10px}
+#hearts svg{width:32px;height:32px;fill:var(--red);stroke:#fff;stroke-width:2}
+#hearts .lost{fill:rgba(13,33,64,.35)}
+#hud button{pointer-events:auto}
+#toast{position:fixed;top:20%;left:50%;translate:-50% 0;width:max-content;max-width:90vw;text-align:center;background:var(--sun);border-radius:16px;font:800 clamp(20px,3vw,30px)/1.1 Unbounded,Rubik,sans-serif;opacity:0;pointer-events:none;padding:12px 22px}
+#toast.go{animation:pop 1.3s}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1.06)}20%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-24px)}}
+
+#camBox{position:fixed;right:16px;bottom:16px;width:clamp(130px,19vw,240px);border-radius:16px;overflow:hidden;background:var(--ink);border:4px solid #fff;visibility:hidden;transition:border-color .1s}
+.cam #camBox{visibility:visible}
+#camBox.jump{border-color:var(--sun)}
+#camBox .view{position:relative;transform:scaleX(-1)}
+#camBox video,#camBox canvas{display:block;width:100%}
+#camBox canvas{position:absolute;inset:0;height:100%}
+#lean{position:relative;height:20px;background:var(--ink)}
+#lean::before{content:"";position:absolute;left:50%;top:3px;bottom:3px;width:2px;background:#7f93b5}
+#leanDot{position:absolute;top:3px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--sun)}
+[data-mode=calibrate] #camBox{width:min(440px,calc(100vw - 40px));right:50%;transform:translateX(50%);bottom:auto;top:16px}
+[data-mode=calibrate] #calPanel{place-items:end center}
+
+.games{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.games legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.games label{position:relative;display:block;cursor:pointer}
+.games input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.games span{display:block;height:100%;background:#fff;border:4px solid #fff;border-radius:16px;padding:8px 14px;font-weight:400;line-height:1.3}
+.games b{display:block;font-size:16px}
+.games :checked+span{border-color:var(--red)}
+.games :focus-visible+span{outline:3px solid var(--sun);outline-offset:3px}
+button.soft{background:#dbe9f6}
+#timer{position:fixed;top:14px;left:50%;transform:translateX(-50%);min-width:104px;text-align:center;padding:12px 18px;border-radius:16px;background:var(--ink);color:#fff;font-size:clamp(30px,5vw,50px);font-weight:800;pointer-events:none}
+#timer.hurry{background:var(--red)}
+body:not(.race) #timer,.race #hearts{display:none}
+.panel{max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow:auto}
+#nameForm label{display:block;margin-bottom:8px}
+#nameForm div{display:flex;gap:8px}
+#playerName{flex:1;font:500 18px Rubik,system-ui,sans-serif;color:var(--ink);background:#fff;border:2px solid #9db6d2;border-radius:14px;padding:0 14px;height:52px}
+.board{list-style:none;margin:0;padding:0;text-align:left}
+.board li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;padding:4px 10px;border-radius:8px}
+.board li:nth-child(odd){background:#eef5fb}
+.board li.me{background:var(--sun)}
+.board span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board b{font-variant-numeric:tabular-nums}
+.board .empty{display:block;text-align:center;padding:18px;background:none}
+
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+dt{font-size:14px}dd{margin:0;font-weight:700;font-size:19px}
+#overScore{font-size:58px;font-weight:800;color:var(--red)}
+.panel .row{justify-content:center}
+#pause{background:rgba(13,33,64,.45)}
+@media(max-width:640px){
+  .race #hud{padding-top:88px}
+  #title{justify-content:safe flex-end;gap:14px;padding:16px}
+  .moves{grid-template-columns:repeat(2,minmax(0,1fr))}.moves svg{height:58px}
+  .row button{flex:1 1 auto}
+}
+@media(max-height:640px){#title{gap:12px}.moves svg{height:52px}.card{padding:14px 18px}.panel{padding:16px;gap:10px}[data-mode=calibrate] #camBox{width:min(300px,50vw)}}
+@media(prefers-reduced-motion:reduce){#toast.go{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Гурван хэмжээст цасан хавтангийн тоглоом"></canvas>
+
+<section id="title" data-for="title">
+  <p id="error" role="alert" hidden></p>
+  <div class="card">
+    <h1>Цасан хавтан</h1>
+    <ul class="moves">
+      <li><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="h" cx="28" cy="18" r="10"/><path d="M34 34 52 62 44 92M52 62 62 92M34 34 18 52M34 34 58 44"/><path class="a" d="M92 24H72m8-8-8 8 8 8"/></svg><b>Зүүн тийш бөхий</b>зүүн эргэнэ</li>
+      <li><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="h" cx="72" cy="18" r="10"/><path d="M66 34 48 62 56 92M48 62 38 92M66 34 82 52M66 34 42 44"/><path class="a" d="M8 24h20m-8-8 8 8-8 8"/></svg><b>Баруун тийш бөхий</b>баруун эргэнэ</li>
+      <li><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="h" cx="50" cy="13" r="10"/><path d="M50 28V54L36 66 42 80M50 54 64 66 58 80M50 30 30 16M50 30 70 16"/><path class="a" d="M88 92V68m-8 8 8-8 8 8M30 94h40"/></svg><b>Үсэр</b>саад давна</li>
+      <li><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="h" cx="56" cy="36" r="10"/><path d="M50 50 38 70 62 72 52 92M50 52 72 62"/><path class="a" d="M88 40v24m-8-8 8 8 8-8"/></svg><b>Суу</b>хурдална</li>
+    </ul>
+    <p class="note">Камераас 2 метр орчим зайд, ташаа хүртэл харагдахаар зогс. Эргэн тойрноо чөлөөлөөрэй. Дүрс зөвхөн энэ төхөөрөмж дээр боловсруулагдана, хаашаа ч илгээгдэхгүй.</p>
+  </div>
+  <fieldset class="games">
+    <legend>Горим</legend>
+    <label><input type="radio" name="game" value="free" checked><span><b>Чөлөөт гулгалт</b>3 амьтай</span></label>
+    <label><input type="radio" name="game" value="race"><span><b>60 секундийн уралдаан</b>Онооны самбартай</span></label>
+  </fieldset>
+  <div class="row">
+    <button class="main" id="playCam">Камераар тоглох</button>
+    <button id="playKeys">Гараар тоглох</button>
+  </div>
+  <div class="row card" style="padding:4px 18px;align-self:flex-start">
+    <label for="sense">Мэдрэг чанар <input type="range" id="sense" min="0.6" max="1.6" step="0.1"></label>
+    <span>Дээд амжилт <b id="best">0</b></span>
+    <button class="small soft" id="openBoard">Онооны самбар</button>
+    <claude-share></claude-share>
+  </div>
+</section>
+
+<div class="center" data-for="loading" hidden><div class="panel" role="status"><h2>Бэлдэж байна</h2><p id="loadText"></p><div class="bar"><i id="loadBar"></i></div></div></div>
+<div class="center" id="calPanel" data-for="calibrate" hidden><div class="panel" role="status"><h2>Шулуун зогс</h2><p id="calText">Камерын өмнө зогсоорой</p><div class="bar"><i id="calBar"></i></div><button class="small" onclick="document.getElementById('exit').click()">Болих</button></div></div>
+<div class="center" data-for="count" hidden><div id="count" class="num">3</div></div>
+
+<div class="center" data-for="board" hidden><div class="panel">
+  <h2>Онооны самбар</h2><p>60 секундийн уралдаан, энэ төхөөрөмж дээрх эхний 10</p>
+  <ol class="board" id="boardList"></ol>
+  <div class="row"><button class="main" id="closeBoard">Буцах</button><button id="clearBoard">Самбарыг цэвэрлэх</button></div>
+</div></div>
+
+<div id="hud" data-for="count play" hidden>
+  <div id="stats">
+    <div id="score" class="num">0</div>
+    <div class="sub"><span><svg viewBox="0 0 24 24" aria-label="Од"><path d="m12 2 3 7 7 .6-5.400 4.700L18.300 22 12 17.800 5.700 22l1.700-7.700L2 9.600 9 9z"/></svg> <span id="stars">0</span></span><span><span id="speed">0</span> км/ц</span></div>
+  </div>
+  <div>
+    <div id="hearts" role="img"><svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg><svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg><svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg></div>
+    <div class="row" style="gap:8px"><button class="small" id="mute">Дуу хаах</button><button class="small" id="exit">Гарах</button></div>
+  </div>
+</div>
+<div id="timer" class="num" data-for="count play" hidden>60</div>
+<div id="toast" role="status"></div>
+
+<div id="camBox"><div class="view"><video id="video" playsinline muted></video><canvas id="skeleton"></canvas></div><div id="lean"><div id="leanDot"></div></div></div>
+
+<div class="center" data-for="over" hidden><div class="panel">
+  <h2 id="overTitle"></h2><div id="overScore" class="num"></div>
+  <form id="nameForm" hidden><label for="playerName">Эхний 10-т орлоо! Нэрээ бичээрэй</label><div><input id="playerName" type="text" maxlength="16" autocomplete="off" enterkeyhint="done"><button class="main">Хадгалах</button></div></form>
+  <ol class="board" id="overBoard" hidden></ol>
+  <dl id="overStats"><div><dt>Зай</dt><dd id="overDist"></dd></div><div><dt>Од</dt><dd id="overStars"></dd></div><div><dt>Эргэлт</dt><dd id="overTricks"></dd></div><div><dt>Дээд</dt><dd id="overBest"></dd></div></dl>
+  <p id="overHint">Дахин тоглох бол хоёр гараа дээш өргө</p>
+  <div class="row"><button class="main" id="again">Дахин тоглох</button><button id="quit">Нүүр хуудас</button></div>
+</div></div>
+<div class="center" id="pause" hidden><div class="panel" role="status"><h2 id="pauseText"></h2><button class="main" id="resume">Үргэлжлүүлэх</button></div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

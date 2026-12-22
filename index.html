@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Games Amy Margadvlog</title>
+<meta name="description" content="Хөтчөөр шууд тоглодог үнэгүй тоглоомууд.">
+<meta property="og:title" content="Games Amy Margadvlog">
+<meta property="og:description" content="Хөтчөөр шууд тоглодог үнэгүй тоглоомууд.">
+<meta property="og:image" content="https://games-amy-margadvlog.github.io/covers/snowboard.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&family=Unbounded:wght@800&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#1d78cc;color:#0d2140;font:17px/1.5 Rubik,system-ui,sans-serif}
+header,main{max-width:1160px;margin:auto;padding:0 20px}
+header{padding-top:44px;color:#fff}
+h1,h2{font-family:Unbounded,Rubik,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,5vw,52px);overflow-wrap:break-word}
+header p{margin:12px 0 28px;font-size:19px}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:24px;padding-bottom:56px}
+.game{display:flex;flex-direction:column;background:#fff;border-radius:24px;overflow:hidden;color:inherit;text-decoration:none}
+.game img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
+.game div{display:flex;flex-direction:column;flex:1;padding:22px 24px 24px}
+.game h2{font-size:26px}
+.game p{margin:10px 0 20px}
+.game span{margin-top:auto;align-self:flex-start;background:#e23a16;color:#fff;font-weight:700;padding:14px 28px;border-radius:14px}
+.game:hover span{background:#c22e0e}
+.game:focus-visible{outline:4px solid #ffd23c;outline-offset:4px}
+@media(min-width:800px){
+  .game:only-child{grid-column:1/-1;display:grid;grid-template-columns:3fr 2fr}
+  .game:only-child div{justify-content:center;padding:36px}
+  .game:only-child span{margin-top:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Games Amy Margadvlog</h1>
+  <p>Татахгүйгээр хөтчөөрөө шууд тоглоорой.</p>
+</header>
+<main>
+  <!-- Шинэ тоглоом нэмэх: хавтсыг нь энд тавиад, доорх <a class="game"> хэсгийг хуулж засна -->
+  <a class="game" href="snowboard/">
+    <img src="covers/snowboard.jpg" width="1200" height="750" alt="Цасан уулаар гулгаж буй сноубордчин">
+    <div>
+      <h2>Цасан хавтан</h2>
+      <p>Камерын өмнө бөхийж эргээд, үсэрч саад даваарай. 60 секундийн уралдаан, онооны самбартай. Гар болон хүрэлтээр ч тоглоно.</p>
+      <span>Тоглох</span>
+    </div>
+  </a>
+</main>
+</body>
+</html>
