@@ -20,7 +20,7 @@ const W = (() => {
 })();
 const base = EN ? en : mn, { FACTS, QUIZ } = W ? winter[lang] : base, L = { ...base.UI, ...(W && winter[lang].UI) }, { GOODS, UPGRADES } = W ? winter : mn, NAMES = W ? winter.en.NAMES : en.NAMES, UPS = W ? winter.en.UPS : en.UPS;
 if (EN) { for (const k in GOODS) GOODS[k].name = NAMES[k]; for (const u of UPGRADES) [u.name, u.done] = UPS[u.id]; }
-const CLIPS = Object.fromEntries(PHRASES.filter(p => p[0].startsWith('clip_') && (W ? p[3] === 'w' || ['clip_sheep', 'clip_goat', 'clip_camel', 'clip_dog', 'clip_ger'].includes(p[0]) : !p[3])).map(p => [p[0].slice(5), p[EN ? 2 : 1]]));
+const CLIPS = Object.fromEntries(PHRASES.filter(p => p[0].startsWith('clip_') && (W ? p[3] === 'w' || ['clip_mimi', 'clip_sheep', 'clip_goat', 'clip_camel', 'clip_dog', 'clip_ger'].includes(p[0]) : !p[3])).map(p => [p[0].slice(5), p[EN ? 2 : 1]]));
 
 const F = FRIENDS[lang], X = TEXT[lang], why = WHY[lang][W ? 1 : 0];
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -380,6 +380,9 @@ const dogLegs = { value: new THREE.Vector2(0, 0) }; blob(dog.root, 0.5, 1.4);
 add(mergeBeast([ball(0.26, 0x1d1815, { y: 0.5, sz: 1.5 }, 12), ball(0.17, 0xc98a42, { y: 0.4, z: -0.28 }, 10), ...legsOf(0xc98a42, 0.13, 0.24, 0.36, 0.055, 0xc98a42), ball(0.2, 0x1d1815, { y: 0.78, z: -0.46 }, 14), ball(0.1, 0xc98a42, { y: 0.71, z: -0.63 }, 10), ball(0.035, 0x000000, { y: 0.75, z: -0.72 }, 8), ...[-1, 1].flatMap(k => [ball(0.028, 0xc98a42, { x: k * 0.075, y: 0.88, z: -0.62 }, 7), ball(0.028, 0x0a0605, { x: k * 0.08, y: 0.82, z: -0.635 }, 7), ball(0.075, 0x1d1815, { x: k * 0.18, y: 0.82, z: -0.42, sy: 1.5, sx: 0.5 }, 8)]), part(new THREE.TorusGeometry(0.17, 0.035, 6, 16), 0xd1282b, { y: 0.63, z: -0.36, rx: 0.5 })]), dog.root, softMaterial({ legs: dogLegs }));
 const tail = new THREE.Group(); tail.position.set(0, 0.62, 0.34); dog.root.add(tail); add(merge([ball(0.1, 0x1d1815, { y: 0.1, z: 0.05, sy: 1.5 }, 8), ball(0.08, 0xc98a42, { y: 0.24, z: 0 }, 8)]), tail);
 
+// ---------- Мими: үргэлж хамт явдаг найз ----------
+const mimi = { x: 0, z: -3, a: 0, v: 0, y: 0, root: new THREE.Group(), legs: { value: new THREE.Vector2(0, 0) }, arms: [], rest: 8 }; scene.add(mimi.root);
+
 // ---------- Унаа морь ----------
 const steed = { x: 0, z: 0, a: 0, v: 0, y: 0, root: new THREE.Group(), legs: { value: new THREE.Vector2(0, 0) } }; scene.add(steed.root);
 const steedGeo = mergeBeast([...horse(0xf3ece0, 0x8d7f74), ball(0.36, 0x12814f, { y: 1.27, z: 0.02, sy: 0.72, sz: 1.15, sx: 1.25 }, 16), ball(0.27, 0xb3262e, { y: 1.42, z: 0.02, sy: 0.5, sz: 1.2 }, 14), cyl(0.05, 0.09, 0.24, 0xffc63a, { y: 1.58, z: -0.28 }, 10), cyl(0.05, 0.12, 0.2, 0xffc63a, { y: 1.55, z: 0.34 }, 10), ...[-1, 1].flatMap(k => [box(0.02, 0.4, 0.04, 0x5a3a22, { x: k * 0.45, y: 1.08, z: 0 }), part(new THREE.TorusGeometry(0.09, 0.02, 6, 14), 0xc8ced4, { x: k * 0.45, y: 0.82, z: 0, ry: Math.PI / 2 }), box(0.015, 0.03, 0.75, 0xb3262e, { x: k * 0.13, y: 1.68, z: -0.92, rx: -0.25 })])]);
@@ -464,14 +467,21 @@ if (W) {
   add(merge(p), stage);
   // Мими: од гарагаас ирсэн цэнхэр бөх, боксын тоглоомын найз
   const F = 0x2f8fd6, F2 = 0x45a6e6, C = 0xd4f3ff, Y = 0xffc63a; S.capy = group(0, 0, stage); S.capy.position.y = 0.42; S.capy.rotation.y = 0.4;
-  add(merge([ball(0.55, F, { y: 0.78, sx: 0.76, sy: 1.16, sz: 0.72 }, 22), ball(0.42, C, { y: 0.86, z: 0.12, sx: 0.74, sy: 1.02, sz: 0.72 }, 20), ...[-0.2, 0.2].flatMap(x => [cyl(0.16, 0.14, 0.34, F, { x, y: 0.17 }), cyl(0.205, 0.225, 0.24, 0x14235c, { x, y: 0.33 }, 18), cyl(0.229, 0.229, 0.035, 0xffffff, { x, y: 0.22 }, 18)]),
+  /** walk: дагаж явдаг Мими. Хөл нь савлаж, гар нь тусдаа хөдөлнө. */
+  const mimiParts = walk => [ball(0.55, F, { y: 0.78, sx: 0.76, sy: 1.16, sz: 0.72 }, 22), ball(0.42, C, { y: 0.86, z: 0.12, sx: 0.74, sy: 1.02, sz: 0.72 }, 20), ...[-0.2, 0.2].flatMap(x => [cyl(0.16, 0.14, 0.34, F, { x, y: 0.17 }), cyl(0.205, 0.225, 0.24, 0x14235c, { x, y: 0.33 }, 18), cyl(0.229, 0.229, 0.035, 0xffffff, { x, y: 0.22 }, 18)].map(q => (walk ? tagLeg(q, 0.45, 0, Math.sign(x)) : q))),
     part(new THREE.SphereGeometry(0.565, 18, 8, 0, 6.3, 1.9, 1.24), 0x14235c, { y: 0.78, sx: 0.8, sy: 1.16, sz: 0.76 }), ...[0, 1, 2, 3].map(k => { const a = k * Math.PI / 2; return cone(0.045, 0.14, Y, { x: -Math.sin(a) * 0.078, y: 0.96 + Math.cos(a) * 0.078, z: 0.42, rz: a, sz: 0.4 }, 4); }), ball(0.045, Y, { y: 0.96, z: 0.42, sz: 0.45 }, 10),
     ball(0.4, F2, { y: 1.6, sx: 1.12, sy: 0.96 }, 22), ball(0.24, C, { y: 1.47, z: 0.21, sx: 1.25, sy: 0.72 }, 16), ball(0.04, 0xff7aa0, { y: 1.56, z: 0.435, sx: 1.3, sy: 0.8 }, 10), part(new THREE.TorusGeometry(0.09, 0.013, 6, 16, Math.PI), 0x1c4f8c, { y: 1.485, z: 0.448, rz: Math.PI, rx: 0.2 }), ...[-1, 1].map(k => box(0.041, 0.054, 0.02, 0xffffff, { x: k * 0.023, y: 1.376, z: 0.428 })),
     ...(W ? [] : [[-0.12, 1.96], [0, 2.01], [0.12, 1.96]].map(([x, y]) => ball(0.11, C, { x, y, z: 0.05 }, 12))),
     ...[-1, 1].flatMap(k => [ball(0.105, 0xffffff, { x: k * 0.17, y: 1.69, z: 0.31, sy: 1.12, sz: 0.5 }, 14), ball(0.075, 0x8a3fd0, { x: k * 0.16, y: 1.685, z: 0.352, sy: 1.1, sz: 0.4 }, 12), ball(0.045, 0x101820, { x: k * 0.155, y: 1.685, z: 0.375, sy: 1.1, sz: 0.4 }, 10), ball(0.02, 0xffffff, { x: k * 0.155 + 0.022, y: 1.715, z: 0.392, sz: 0.4 }, 7),
       ball(0.18, F, { x: k * 0.54, y: 1.7, z: -0.02, sx: 1.55, sy: 0.72, sz: 0.4, rz: k * -0.42 }, 14), ball(0.115, 0xffa9c4, { x: k * 0.54, y: 1.7, z: 0.05, sx: 1.5, sy: 0.6, sz: 0.3, rz: k * -0.42 }, 12), ball(0.075, Y, { x: k * 0.77, y: 1.6, z: 0 }, 10),
       cyl(0.013, 0.018, W ? 0.5 : 0.3, 0x1c4f8c, { x: k * (W ? 0.25 : 0.19), y: W ? 2.12 : 2.06, z: 0.02, rz: k * -0.35 }, 6), ball(0.06, Y, { x: k * (W ? 0.34 : 0.245), y: W ? 2.38 : 2.22, z: 0.02 }, 12),
-      cyl(0.11, 0.125, 0.75, F, { x: k * 0.63, y: 1.15, rz: k * 1.9 }, 10), box(0.13, 0.46, 0.34, 0xd1282b, { x: k * 0.33, y: 1.09, z: -0.05, rz: k * 0.35 })])]), S.capy);
+      ...(walk ? [] : [cyl(0.11, 0.125, 0.75, F, { x: k * 0.63, y: 1.15, rz: k * 1.9 }, 10)]), box(0.13, 0.46, 0.34, 0xd1282b, { x: k * 0.33, y: 1.09, z: -0.05, rz: k * 0.35 })])];
+  add(merge(mimiParts(false)), S.capy);
+  // Маргадыг банхартай хамт дагадаг Мими
+  const inner = new THREE.Group(); inner.rotation.y = Math.PI; inner.scale.setScalar(0.62); mimi.root.add(inner); mimi.inner = inner; blob(mimi.root, 0.42, 1.2);
+  add(mergeBeast(mimiParts(true)), inner, softMaterial({ legs: mimi.legs }));
+  if (W) add(merge([ball(0.6, 0x2458a8, { y: 0.84, sx: 0.8, sy: 0.95, sz: 0.8 }, 22), cyl(0.485, 0.485, 0.14, Y, { y: 0.78 }, 22), box(0.08, 0.5, 0.05, Y, { x: 0.1, y: 1.12, z: 0.42, rz: 0.4, rx: -0.45 }), cyl(0.33, 0.37, 0.13, 0x6a4a34, { y: 1.88 }, 18), cone(0.3, 0.3, 0x2458a8, { y: 2.08 }, 18)]), inner);
+  mimi.arms = [-1, 1].map(k => { const p = new THREE.Group(); p.position.set(k * 0.37, 1.18, 0); add(merge([cyl(0.105, 0.12, 0.5, W ? 0x2458a8 : F, { y: -0.24 }, 12), ball(0.125, F2, { y: -0.5 }, 12)]), p); inner.add(p); return p; });
 }
 
 if (W) add(merge([ball(0.6, 0x2458a8, { y: 0.8, sx: 0.8, sy: 1.12, sz: 0.8 }, 22), cyl(0.485, 0.485, 0.14, 0xffc63a, { y: 0.74 }, 22), box(0.08, 0.55, 0.05, 0xffc63a, { x: 0.1, y: 1.12, z: 0.42, rz: 0.4, rx: -0.45 }), cyl(0.33, 0.37, 0.13, 0x6a4a34, { y: 1.88 }, 18), cone(0.3, 0.3, 0x2458a8, { y: 2.08 }, 18), box(0.95, 0.05, 0.28, 0x8fd0ff, { y: 1.12, z: 0.72, rx: 0.3 }), ...[-1, 1].map(k => box(0.1, 0.5, 0.26, 0x8fd0ff, { x: k * 0.45, y: 0.88, z: 0.74 }))]), S.capy);
@@ -514,14 +524,14 @@ function start() {
   for (const s of stations) s.inn = s.out = s.t = 0;
   for (const b of buyers) { b.state = 'off'; b.p.root.visible = false; }
   [[hero, 1.4, -3.6], [helpers[0], -2, -5], [helpers[1], 3, -5]].forEach(([a, x, z]) => { a.stack.length = 0; Object.assign(a, { x, z, v: 0, a: Math.PI }); });
-  Object.assign(dog, { x: 2.6, z: -3 }); hero.ride = false; hero.y = hero.vy = 0; Object.assign(steed, HOME, { a: -0.6, v: 0, y: 0, call: false }); S.yaw = 0; S.pitch = 0.34; S.dress = false; wear.hidden = true;
+  Object.assign(dog, { x: 2.6, z: -3 }); Object.assign(mimi, { x: 0.95, z: -2.7, a: Math.PI, job: null, bag: null, rest: 8 }); hero.ride = false; hero.y = hero.vy = 0; Object.assign(steed, HOME, { a: -0.6, v: 0, y: 0, call: false }); S.yaw = 0; S.pitch = 0.34; S.dress = false; wear.hidden = true;
   document.getElementById('playKeys').textContent = d ? L.more : L.go;
   fresh.hidden = !d; fresh.armed = false; fresh.textContent = L.reset;
   apply();
 }
 function apply() {
   for (const a of herd) a.root.visible = a.on();
-  dog.root.visible = grandpa.root.visible = true;
+  dog.root.visible = mimi.root.visible = grandpa.root.visible = true;
   for (const k in fences) fences[k].visible = herd.some(a => a.kind === k && a.on());
   for (const s of stations) s.root.visible = s.on();
   helpers.forEach(h => { h.p.root.visible = has(h.id); });
@@ -814,6 +824,39 @@ function dismount() {
   if (!hero.ride) return; hero.ride = false; hero.y = hero.vy = 0; steed.y = 0; steed.v = 0;
   hero.x += Math.cos(hero.a) * 1.1; hero.z -= Math.sin(hero.a) * 1.1; collide(hero);
 }
+/** Мими хааяа ойрын малаас бараа аваад Маргадад авчирч өгнө. */
+function mimiHelps(dt) {
+  const m = mimi; m.rest -= dt;
+  if (m.bag) { if (dist(m, hero) < 1.7) { if (hero.stack.length < hero.cap) { give(hero, m.bag, V(m.x, 1.2, m.z)); fx.burst(10, V(m.x, 1.7, m.z), 0xff7ab0, 1.6, 0.8); m.bag = null; m.rest = 11; } else if (m.rest < -8) { m.bag = null; m.rest = 11; } } return; }
+  if (m.job) {
+    const a = m.job; if (a.ready < 1 || a.lost || !a.root.visible || dist(a, hero) > 12 || S.storm) { m.job = null; m.rest = 3; return; }
+    a.held = 0.4; if (dist(m, a) < 1.35) { a.ready = a.prog = 0; a.fed = false; m.bag = a.make; m.job = null; m.rest = 0; fx.burst(8, V(a.x, 1, a.z), 0xffffff, 1.4, 0.5); sound.tone(760, 1080, 0.12, 0.05, 'triangle'); }
+    return;
+  }
+  if (m.rest > 0 || S.sold < 3 || S.storm || hero.ride || hero.stack.length >= hero.cap - 1) return;
+  m.job = herd.filter(a => !a.fixed && a.root.visible && a.ready >= 1 && !a.lost && !a.safe && a !== hero.busy && dist(a, hero) < 8).sort((a, b) => dist(b, hero) - dist(a, hero))[0] ?? null; if (!m.job) m.rest = 2;
+}
+/** Мимиг хөдөлгөж зурна: дагаж гүйнэ, зогсоход бүжиглэнэ, морин дээр хамт сууна. */
+const gift = sign(96, 96, 0.7); scene.add(gift);
+function drawMimi(dt, time, title) {
+  const m = mimi, c = Math.cos(hero.a), n = Math.sin(hero.a), back = S.view === 'back', far = dist(m, hero), still = S.rec > 0 || S.game || !dt, star = S.rec > 0 && ['naadam', 'sar'].includes(S.shot.id);
+  S.capy.visible = star || ['wrestle', 'eat'].includes(S.game?.kind); if (S.game || star) m.root.visible = false; else if (!S.rec) m.root.visible = true;
+  let v = 0;
+  if (hero.ride && !still) { m.job = null; Object.assign(m, { x: hero.x + n * 0.5, z: hero.z + c * 0.5, a: hero.a }); } else if (!still) {
+    const pace2 = Math.max(7, pace() * 1.12) * (far > 6 ? 1.4 : 1), t = m.job;
+    v = t ? chase(m, t.x, t.z, 7, dt, 1.1) : m.bag ? chase(m, hero.x, hero.z, pace2, dt, 1.1) : chase(m, hero.x + (back ? -c * 1.25 + n * 0.7 : -1.25), hero.z + (back ? c * 0.7 + n * 1.25 : 0.9), pace2, dt, m.v > 0 ? 0.45 : 1.4);
+    m.lag = far > 6 && !t ? (m.lag ?? 0) + dt : 0; if (m.lag > 3 || far > 22) { m.lag = 0; m.x = hero.x + n * 2.6 - c; m.z = hero.z + c * 2.6 + n; collide(m); }
+  }
+  m.v = v; m.idle = v || hero.v > 0.2 ? 0 : (m.idle ?? 0) + dt;
+  const ride = hero.ride && !S.rec, dance = !ride && !still && !title && m.idle > 2.5, beat = time * 7;
+  if (!v && !ride && !dance && !still) m.a += clamp(wrap((title ? Math.PI : Math.atan2(-(hero.x - m.x), -(hero.z - m.z))) - m.a), -5 * dt, 5 * dt);
+  const saddle2 = ride ? 1.32 + Math.abs(Math.sin(steed.legs.value.x)) * (hero.v > 0.3 ? 0.09 : 0) + hero.y : 0;
+  m.root.position.set(m.x, saddle2 + (v ? Math.abs(Math.sin(time * 11)) * 0.16 : dance ? Math.abs(Math.sin(beat)) * 0.14 : 0), m.z);
+  m.root.rotation.set(0, dance ? m.a + Math.floor(m.idle / 3) % 2 * m.idle * 2.2 : m.a, dance ? Math.sin(beat) * 0.13 : 0);
+  m.legs.value.x += dt * 13; m.legs.value.y += ((v ? 0.9 : 0) - m.legs.value.y) * Math.min(1, dt * 10);
+  m.arms.forEach((o, i) => { const k = i ? 1 : -1, w = Math.sin(time * 11) * k; if (m.bag) o.rotation.set(-1.5, 0, k * 0.1); else if (ride) o.rotation.set(-1.1, 0, k * -0.15); else if (v) o.rotation.set(w * 0.8, 0, k * 0.5); else if (dance) o.rotation.set(0, 0, k * (2.2 + Math.sin(beat + i * 2) * 0.5)); else if (title || S.rec > 0) o.rotation.set(0, 0, i ? 2.5 + Math.sin(time * 6) * 0.3 : -0.4); else o.rotation.set(0, 0, k * 0.35); });
+  gift.visible = !!m.bag && !S.rec && !S.game; if (gift.visible) { gift.draw(m.bag, (x, w, h) => { bubble(x, w, h, '#ffe3f0'); icon(x, m.bag, 14, 4, 68); }); gift.position.set(m.x, 2 + Math.sin(time * 5) * 0.05, m.z); }
+}
 /** Саадыг тойрон зорилго руугаа явна: гэрийн ард гацахгүй. */
 function chase(a, tx, tz, v, dt, stop) {
   let dx = tx - a.x, dz = tz - a.z; const d = Math.hypot(dx, dz); if (d < stop) return 0;
@@ -1031,8 +1074,8 @@ const moodBtn = tool('💬', F.emote, () => { moods.hidden = !moods.hidden; }), 
 if (goodCode(INVITE)) { if (!new URLSearchParams(location.search).get('season')) history.replaceState(null, '', location.pathname); lobby(INVITE); }
 
 // ---------- Vlog ----------
-const spots = W ? { ger: P.ger, dog, snowman: P.snowman, ice: P.lake, tea: P.tea, knit: P.knit, buuz: P.buuz, shagai: P.shagai, sar: P.stage } : {
-  ger: P.ger, ovoo: P.ovoo, rack: P.rack, felt: P.felt, airag: P.airag, dog, naadam: P.stage,
+const spots = W ? { ger: P.ger, dog, mimi, snowman: P.snowman, ice: P.lake, tea: P.tea, knit: P.knit, buuz: P.buuz, shagai: P.shagai, sar: P.stage } : {
+  ger: P.ger, ovoo: P.ovoo, rack: P.rack, felt: P.felt, airag: P.airag, dog, mimi, naadam: P.stage,
 };
 /** Ойролцоох, хараахан бичээгүй сэдэв. */
 function subject() {
@@ -1048,6 +1091,11 @@ function vlog() {
   if (!s) { g.toast(S.clips.length === Object.keys(CLIPS).length ? L.allDone : L.near); return; }
   voice.say('clip_' + s.id); dismount(); hero.y = hero.vy = 0;
   S.rec = 4.2; S.shot = s; S.recA = Math.atan2(s.p.x - hero.x, s.p.z - hero.z);   // сэдэв нь ард нь байна
+  if (s.id === 'mimi') {   // Мими Маргадын хажууд зогсож камер руу даллана
+    const p = { x: mimi.x, z: mimi.z }, dx = hero.x - p.x, dz = hero.z - p.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d; S.shot = { ...s, p };
+    const w = camera.aspect < 0.8 ? 0.72 : 0.98, q = camera.aspect < 0.8 ? 0.55 : 0.35;
+    Object.assign(mimi, { x: hero.x + uz * w + ux * q, z: hero.z - ux * w + uz * q, a: Math.atan2(-ux, -uz), job: null, idle: 0 });
+  }
   rec.querySelector('span').textContent = CLIPS[s.id]; rec.hidden = false; document.body.classList.add('rec');
   sound.tone(880, 880, 0.12, 0.16, 'square'); sound.tone(1175, 1175, 0.2, 0.14, 'square', 0.14);
 }
@@ -1109,6 +1157,7 @@ function world(dt, on) {
   for (const a of all) work(a, dt);
   for (const h of helpers) helper(h, dt);
   for (const s of stations) if (s.on()) { if (s.inn >= s.need && s.out < s.max) { s.t += dt / s.time; if (s.t >= 1) { s.t = 0; s.inn -= s.need; s.out++; } } }
+  if (on) mimiHelps(dt);
   shop(dt);
   // Мөнгө авах
   const taker = S.pile > 0 && all.find(a => dist(a, P.coins) < 1.9);
@@ -1213,6 +1262,7 @@ function render(dt, time) {
     drawSteed(steed, dt); steed.root.visible = !S.game && !title;
     dog.root.position.set(dog.x, v ? Math.abs(Math.sin(time * 13)) * 0.09 : 0, dog.z); dog.root.rotation.y = dog.a; dogLegs.value.x += dt * 14; dogLegs.value.y += ((v ? 0.7 : 0) - dogLegs.value.y) * Math.min(1, dt * 10); tail.rotation.z = Math.sin(time * 11) * 0.5;
   }
+  drawMimi(dt, time, title);
   for (const s of stations) if (s.on()) {
     s.outs.forEach((m, i) => { m.visible = i < s.out; }); s.ins.forEach((m, i) => { m.visible = i < s.inn; });
     s.plate.draw(s.inn + '|' + s.out, (c, w, h) => drawPlate(c, w, h, `${GOODS[s.take].name} → ${GOODS[s.make].name}`)); s.plate.visible = !S.rec && dist(hero, s.pos) < 5; { const q = S.view === 'back' ? 0.27 : 0.42; s.plate.scale.set(q * 300 / 64, q, 1); s.plate.position.y = S.view === 'back' ? 2.1 : 2.5; }
@@ -1248,7 +1298,7 @@ function render(dt, time) {
     eye.copy(wantEye); look.copy(wantLook);
     // Камер, Маргад хоёрын хооронд орсон мал, хүнийг түр нууна
     const hide = (o, q) => { if (q === p) return; const fx = q.x - hero.x, fz = q.z - hero.z, along = fx * ux + fz * uz; if (along > -0.7 && along < far + 2 && Math.abs(fx * uz - fz * ux) < 1.9) o.visible = false; };
-    for (const a of herd) hide(a.root, a); for (const b of buyers) hide(b.p.root, b); for (const h of helpers) hide(h.p.root, h); hide(dog.root, dog); hide(steed.root, steed); for (const m of mates.values()) hide(m.p.root, m); hide(grandpa.root, P.grandpa);
+    for (const a of herd) hide(a.root, a); for (const b of buyers) hide(b.p.root, b); for (const h of helpers) hide(h.p.root, h); hide(dog.root, dog); if (S.shot.id !== 'mimi') hide(mimi.root, mimi); hide(steed.root, steed); for (const m of mates.values()) hide(m.p.root, m); hide(grandpa.root, P.grandpa);
   } else if (S.dress) {
     hero.a = Math.PI + 0.25; const tall = camera.aspect < 0.8; wantEye.set(hero.x, 1.9, hero.z + (tall ? 5.4 : 4)); wantLook.set(hero.x + (tall ? 0 : 0.95), tall ? 0.1 : 0.95, hero.z);
   } else if (S.view === 'back') {

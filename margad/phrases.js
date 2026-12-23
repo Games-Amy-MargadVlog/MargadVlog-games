@@ -16,6 +16,7 @@ export const PHRASES = [
   ['guest', 'Зочид хоол хүсэж байна!', 'The guests want some food!'],
   ['wrestle', 'Мимитэй барилдъя! Хурдан дар!', "Let's wrestle Mimi! Tap fast!"],
   ['shoot', 'Сур харвая!', "Let's shoot some arrows!"],
+  ['clip_mimi', 'Энэ бол миний найз Мими! Од гарагаас ирсэн.', 'This is my friend Mimi! Mimi came from a star.'],
   ['clip_sheep', 'Хонь! Ноос нь үнэхээр зөөлөн юм аа.', 'Sheep! Their wool is so soft.'],
   ['clip_cow', 'Үнээ! Би өнөөдөр анх удаа сүү саалаа.', 'A cow! I milked one for the first time today.'],
   ['clip_goat', 'Ямаа! Ноолуур эндээс гардаг юм байна.', 'Goats! This is where cashmere comes from.'],
