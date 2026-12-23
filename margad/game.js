@@ -7,6 +7,7 @@ import * as mn from './data.js';
 import * as en from './en.js';
 import * as winter from './winter.js';
 import { PHRASES } from './phrases.js';
+import { alarm, howl } from './howl.js';
 import { Voice } from './voice.js';
 import { orderOf } from './quiz.js';
 import { RIDDLES, NAMES as THINGS, orderOf as mixOf, riddleId } from './riddles.js';
@@ -402,7 +403,17 @@ function drawSteed(q, dt) {
   q.root.position.set(q.x, (q.y ?? 0) + (q.v > 0.3 ? Math.abs(Math.sin(q.legs.value.x)) * 0.09 : 0), q.z); q.root.rotation.y = q.a;
 }
 add(steedGeo, steed.root, softMaterial({ legs: steed.legs })); blob(steed.root, 0.95, 1.5);
-const HOME = { x: -6.1, z: -6.1 };
+const HOME = { x: -8, z: -4.4 };
+/** Морь хүний дэргэд давхцаж зогсохгүй: хажууд нь хүн байвал хамгийн ойрын чөлөөт газар руу холдоно. */
+function giveWay(dt) {
+  const people = [...helpers.filter(h => h.p.root.visible), P.grandpa], hot = people.find(p => dist(p, steed) < 2.3);
+  if (hot && !steed.spot) {
+    const spots = []; for (let i = 0; i < 16; i++) for (const r of [3, 3.8]) { const q = { x: hot.x + Math.cos(i * Math.PI / 8) * r, z: hot.z + Math.sin(i * Math.PI / 8) * r }; if (people.every(p => dist(p, q) > 2.8) && solids.every(o => o[3] && !has(o[3]) || Math.hypot(q.x - o[0], q.z - o[1]) > o[2] + 1.1)) spots.push(q); }
+    steed.spot = spots.sort((a, b) => dist(a, steed) - dist(b, steed))[0] ?? null; steed.walk = 0;
+  }
+  if (!steed.spot) return 0;
+  const v = chase(steed, steed.spot.x, steed.spot.z, 3.4, dt, 0.3); if (!v || (steed.walk += dt) > 4) steed.spot = null; return v;
+}
 
 // ---------- Боловсруулах цэгүүд ----------
 const drawPlate = (c, w, h, text) => { c.fillStyle = '#12281f'; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 18); c.fill(); c.fillStyle = '#fff'; c.font = '700 34px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText(text, w / 2, 45, w - 24); };
@@ -650,7 +661,12 @@ function beginStorm() {
     let x, z, n = 0; do { x = -17 + Math.random() * 26; z = -8 + Math.random() * 21; } while (n++ < 60 && (Math.hypot(x - P.shed.x, z - P.shed.z) < 6 || solids.some(s => Math.hypot(x - s[0], z - s[1]) < s[2] + 0.9) || all.some(b => b !== a && b.lost && Math.hypot(b.x - x, b.z - z) < 4)));
     Object.assign(a, { lost: true, safe: false, follow: false, x, z });
   }
-  S.storm = { t: 75, n: all.length }; g.toast(L.storm); sound.tone(300, 180, 0.8, 0.12, 'triangle'); voice.say('storm'); S.said = 'storm'; S.sayIn = 5;
+  S.storm = { t: 75, n: all.length }; S.said = 'storm'; S.sayIn = 8; warn();
+}
+/** Эхлээд сүртэй дохио, дараа нь Маргад хэлнэ. */
+function warn() {
+  g.toast(L.storm); S.howlIn = 7; if (sound.ctx) alarm(sound.ctx, sound.noise, sound.out);
+  setTimeout(() => { if (S.storm && g.mode === 'play') voice.say('storm'); }, 2700);
 }
 function storm(dt) {
   if (!has('shed')) return;
@@ -1124,7 +1140,7 @@ function guestData(_, m) {
   stations.forEach((s, i) => { s.inn = num(m.st?.[i]?.[0], 0, 20); s.out = num(m.st?.[i]?.[1], 0, 20); });
   const [cash, pile, fans2, sold] = (m.$ ?? []).map(v => num(v, 0, 1e12)); if (cash > S.money && cash - S.money < 1e6) sound.tone(1200, 1500, 0.05, 0.05, 'triangle'); Object.assign(S, { money: cash, pile, followers: fans2, sold });
   S.guest = m.g ? { k: kind(m.g[0]), n: num(m.g[1], 0, 9), cool: 0 } : null;
-  if (W) { if (m.w && !S.storm) { g.toast(L.storm); voice.say('storm'); } if (!m.w && S.storm) g.toast(L.calm); S.storm = m.w ? { t: num(m.w[0], 0, 99), n: num(m.w[1], 0, 9) } : null; }
+  if (W) { const starts = m.w && !S.storm; if (!m.w && S.storm) g.toast(L.calm); S.storm = m.w ? { t: num(m.w[0], 0, 99), n: num(m.w[1], 0, 9) } : null; if (starts) warn(); }
   const here = new Set();
   for (const n of Array.isArray(m.m) ? m.m.slice(0, 6) : []) {
     if (n[0] === q.id) { const l = items(n[6]); if (l.length > hero.stack.length) sound.tone(420 + l.length * 40, 620 + l.length * 40, 0.09, 0.1, 'triangle'); else if (l.length < hero.stack.length) sound.thump(0.18, 1500); hero.stack = l; continue; }
@@ -1353,7 +1369,10 @@ function weather(dt) {
   S.snow(dt, look, gust, g.renderer.domElement.height); dome.material.uniforms.storm.value = gust;
   scene.fog.near = fogNear + (9 - fogNear) * gust; scene.fog.far = fogFar + (33 - fogFar) * gust; scene.fog.color.setHex(0xd9e6f0);
   sun.intensity = 1.9 - gust * 1.35; fill.intensity = 1.75 + gust * 0.35;
-  if (sound.ctx && sound.wind) { const t = sound.ctx.currentTime; sound.wind.gain.gain.setTargetAtTime(g.mode === 'play' ? 0.012 + gust * 0.13 : 0, t, 0.4); sound.wind.filter.frequency.setTargetAtTime(330 + gust * 380 + Math.sin(performance.now() / 900) * 90 * gust, t, 0.3); }
+  if (sound.ctx && sound.wind) { const t = sound.ctx.currentTime; sound.wind.gain.gain.setTargetAtTime(g.mode === 'play' ? 0.012 + gust * (voice.talking ? 0.2 : 0.6) : 0, t, 0.4); sound.wind.filter.frequency.setTargetAtTime(330 + gust * 520 + Math.sin(performance.now() / 900) * 160 * gust, t, 0.3);
+    // Шуурга үргэлжлэх турш салхи хааяа исгэрнэ
+    if (S.storm && dt && g.mode === 'play' && (S.howlIn = (S.howlIn ?? 7) - dt) <= 0) { S.howlIn = 6 + Math.random() * 4; if (!voice.talking) howl(sound.ctx, sound.noise, sound.out, 1.5, t, 3); }
+  }
 }
 function render(dt, time) {
   const title = g.mode === 'title' || g.mode === 'board', k = r => 1 - Math.exp(-dt * r);
@@ -1376,7 +1395,8 @@ function render(dt, time) {
     const v = S.rec > 0 || S.game || !dt ? 0 : chase(dog, tx, tz, Math.max(7, pace() * 1.12) * (far > 6 ? 1.4 : 1), dt, dog.run ? 0.5 : 1.5);
     dog.run = v > 0; dog.lag = far > 6 && !S.rec && !S.game ? (dog.lag ?? 0) + dt : 0;
     if (dog.lag > 3 || far > 22) { dog.lag = 0; dog.x = hero.x + n * 3; dog.z = hero.z + c * 3; collide(dog); }   // хэт хоцорвол ард нь гарч ирнэ
-    if (hero.ride) { Object.assign(steed, { x: hero.x, z: hero.z, a: hero.a, v: hero.v, y: hero.y }); } else if (steed.call && dt) { steed.v = chase(steed, hero.x + c * 1.4, hero.z - n * 1.4, 11, dt, 0.9); if (!steed.v) { steed.call = false; sound.tone(520, 700, 0.2, 0.07, 'sawtooth'); } } else steed.v = 0;
+    if (hero.ride || steed.call) steed.spot = null;
+    if (hero.ride) { Object.assign(steed, { x: hero.x, z: hero.z, a: hero.a, v: hero.v, y: hero.y }); } else if (steed.call && dt) { steed.v = chase(steed, hero.x + c * 1.4, hero.z - n * 1.4, 11, dt, 0.9); if (!steed.v) { steed.call = false; sound.tone(520, 700, 0.2, 0.07, 'sawtooth'); } } else steed.v = dt ? giveWay(dt) : 0;
     drawSteed(steed, dt); steed.root.visible = !S.game && !title;
     dog.root.position.set(dog.x, v ? Math.abs(Math.sin(time * 13)) * 0.09 : 0, dog.z); dog.root.rotation.y = dog.a; dogLegs.value.x += dt * 14; dogLegs.value.y += ((v ? 0.7 : 0) - dogLegs.value.y) * Math.min(1, dt * 10); tail.rotation.z = Math.sin(time * 11) * 0.5;
   }
