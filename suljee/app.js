@@ -1,4 +1,4 @@
-// Үгийн сүлжээ: 10 түвшин. Нүдийг дарж үгээ сонгоод, үсгүүдээр бөглөнө. Мэдэхгүй бол «Дөхүүлэх» нэг үсэг нээнэ.
+// Үгийн сүлжээ: 10 түвшин. Нүдийг дарж үгээ сонгоод, үсгүүдээр бөглөнө. Мэдэхгүй бол «Дөхүүлэх» нэг үсэг нээнэ (түвшин бүрд ганц удаа).
 import { LEVELS } from './levels.js';
 import { PIC, pic, svg, mimi, ICON } from '../shared/learn/art.js';
 import { WORDS, wordId } from '../shared/learn/words.js';
@@ -40,7 +40,7 @@ function play(n) {
   });
   G = { n, q, words, cells, rug, grid, side, help: 0, cur: null, busy: false }; box.append(rug, side); app.append(box);
   // Дундаас нь орхисон бол шийдсэн үгсээ буцааж тавина
-  const p = store.get('ugs.part', null); if (p?.n === n && Array.isArray(p.done)) { G.help = p.help | 0; for (const v of words) if (p.done.includes(v.w)) settle(v); }
+  const p = store.get('ugs.part', null); if (p?.n === n && Array.isArray(p.done)) { G.help = p.help | 0; G.tip = p.tip; G.word = p.word; for (const v of words) if (p.done.includes(v.w)) settle(v); const c = cells.get(p.tip); if (c) { Object.assign(c, { has: c.want, lock: true, help: true }); (words.find(v => v.w === p.word) ?? {}).helped = true; } }
   fit(); select(words.find(v => !v.done));
 }
 /** Самбарыг дэлгэцэд багтаана. */
@@ -71,8 +71,8 @@ function draw() {
   const v = G.cur, show = v.art && PIC[v.art] && (G.n < 6 || v.helped || v.done), left = G.words.filter(q => !q.done).length;
   const clue = el('div', `clue${show ? '' : ' plain'}`, `${show ? pic(v.art) : ''}<p>${v.clue}<small>${v.w.length} үсэгтэй</small></p>`); clue.setAttribute('role', 'status');
   const tray = el('div', 'tray'); G.tray.forEach(t => { const b = button(t.used ? 'off' : '', t.c, () => type(t)); b.disabled = t.used; tray.append(b); });
-  const acts = el('div', 'acts'), tip = button('tip', `${bulb}Дөхүүлэх`, tipOff);
-  acts.append(button('icon', arrow(-1), () => step(-1), 'Өмнөх үг'), tip, button('icon', erase, back, 'Арилгах'), button('icon', arrow(1), () => step(1), 'Дараагийн үг')); tip.disabled = v.done;
+  const acts = el('div', 'acts'), tip = button('tip', `${bulb}Дөхүүлэх <b>${G.help ? 0 : 1}</b>`, tipOff);
+  acts.append(button('icon', arrow(-1), () => step(-1), 'Өмнөх үг'), tip, button('icon', erase, back, 'Арилгах'), button('icon', arrow(1), () => step(1), 'Дараагийн үг')); tip.disabled = v.done || G.help > 0;
   G.side.replaceChildren(clue, tray, acts); bar.mid.innerHTML = `<b>${G.words.length - left}/${G.words.length}</b>`;
 }
 function tap(k) { if (G.busy) return; const o = G.cells.get(k).words, free = o.filter(v => !v.done), list = free.length ? free : o, i = list.indexOf(G.cur); select(list[(i + 1) % list.length]); ding(0); }
@@ -84,12 +84,12 @@ function type(t) {
 function back() { if (G.busy) return; const k = [...G.cur.at].reverse().find(q => G.cells.get(q).has && !G.cells.get(q).lock); if (!k) return; const c = G.cells.get(k); c.has = ''; if (c.from) c.from.used = false; draw(); paint(); }
 /** Дөхүүлэх: дараагийн үсгийг нээж, зураг байвал бас харуулна. Буруу бичсэн үсгийг эхлээд арилгана. */
 function tipOff() {
-  const v = G.cur; if (G.busy || !v || v.done) return;
+  const v = G.cur; if (G.busy || !v || v.done || G.help) return;
   v.at.forEach((k, i) => { const c = G.cells.get(k); if (!c.lock && c.has && c.has !== v.w[i]) { c.has = ''; if (c.from) c.from.used = false; } });
   const k = nextCell(v), c = G.cells.get(k), t = G.tray.find(q => !q.used && q.c === c.want); if (!k) return;
-  Object.assign(c, { has: c.want, lock: true, help: true }); if (t) t.used = true; v.helped = true; G.help++; sound.tone(660, 990, 0.18, 0.1, 'triangle'); draw(); paint(); c.b.classList.add('pop'); part(); check();
+  Object.assign(c, { has: c.want, lock: true, help: true }); if (t) t.used = true; v.helped = true; G.help++; G.tip = k; G.word = v.w; sound.tone(660, 990, 0.18, 0.1, 'triangle'); draw(); paint(); c.b.classList.add('pop'); part(); check();
 }
-const part = () => store.set('ugs.part', { n: G.n, help: G.help, done: G.words.filter(v => v.done).map(v => v.w) });
+const part = () => store.set('ugs.part', { n: G.n, help: G.help, tip: G.tip, word: G.word, done: G.words.filter(v => v.done).map(v => v.w) });
 async function check() {
   const v = G.cur, me = run; if (nextCell(v)) return; G.busy = true;
   const wrong = v.at.filter((k, i) => G.cells.get(k).has !== v.w[i]);
@@ -104,7 +104,7 @@ async function check() {
   select(left.find(q => q.at.some(k => v.at.includes(k))) ?? left[0]);
 }
 function finish() {
-  const { n, help, words } = G, got = help === 0 ? 3 : help <= Math.ceil(words.length / 2) ? 2 : 1, last = n === LEVELS.length - 1; stars[n] = Math.max(stars[n] ?? 0, got); store.set('ugs.stars', stars); store.set('ugs.part', null);
+  const { n, help, words } = G, got = help ? 2 : 3, last = n === LEVELS.length - 1; stars[n] = Math.max(stars[n] ?? 0, got); store.set('ugs.stars', stars); store.set('ugs.part', null);
   scene(); const box = el('div', 'win', `<div class="stars" role="img" aria-label="${got} од">${starRow(got)}</div><h1>${last ? 'Бүх сүлжээг бөглөлөө!' : 'Мундаг байна!'}</h1><ul>${words.map(v => `<li>${v.w[0].toUpperCase() + v.w.slice(1)}</li>`).join('')}</ul>${friends()}`), row = el('div', 'row');
   row.append(button('go again', `${ICON.again}Дахин`, () => play(n)), button('go', last ? 'Бүх түвшин' : `${n + 2}-р түвшин`, () => (last ? home() : play(n + 1)))); box.append(row); app.append(box);
   bar.mid.innerHTML = ''; sound.trick(); confetti(last ? 120 : 60); say('right');
