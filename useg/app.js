@@ -1,10 +1,24 @@
-// Цагаан толгой. 1: үсэг (сонсох, будах, олох). 2: битүү, задгай үе. 3, 4: гурав, дөрвөн үсэгтэй үг бүтээж унших.
+// Цагаан толгой. 1: үсэг (сонсох, будах, олох). 2: битүү, задгай үе. 3-5: гурваас таван үсэгтэй үг бүтээж унших.
+// 2-5-р түвшин 35 үсгээ дууссаны (эсвэл үзсэн гэж дарсны) дараа нээгдэнэ. Удаа бүр 10 үг санамсаргүй гарна.
 import { LETTERS, letterId, PAIRS, WORDS, flip, sylId, wordId } from '../shared/learn/words.js';
 import { pic, sheep, svg, ICON } from '../shared/learn/art.js';
 import { $, el, say, voice, sound, ding, oops, baa, hint, confetti, friends, topBar, shuffle, store, wait } from '../shared/learn/kit.js';
 
-const app = $('#app'), bar = topBar(), COLORS = ['#d8432b', '#2369b8', '#1d7a63', '#7a4fa3', '#c2571a'], done = new Set(store.get('useg.done', [])), read = { 2: new Set(store.get('useg.r2', [])), 3: new Set(store.get('useg.r3', [])), 4: new Set(store.get('useg.r4', [])) };
-let level = [1, 2, 3, 4].includes(store.get('useg.level', 1)) ? store.get('useg.level', 1) : 1;
+const app = $('#app'), bar = topBar(), COLORS = ['#d8432b', '#2369b8', '#1d7a63', '#7a4fa3', '#c2571a'], done = new Set(store.get('useg.done', [])), read = { 2: new Set(store.get('useg.r2', [])), 3: new Set(store.get('useg.r3', [])), 4: new Set(store.get('useg.r4', [])), 5: new Set(store.get('useg.r5', [])) };
+const LV = [1, 2, 3, 4, 5], TEN = 10, pool = lv => (lv === 2 ? PAIRS : WORDS[lv]);
+const known = () => store.get('useg.all', false) || done.size >= LETTERS.length || LV.slice(1).some(k => read[k].size);
+let level = known() && LV.includes(store.get('useg.level', 1)) ? store.get('useg.level', 1) : 1;
+/** Энэ удаагийн 10 үг: { list, did }. Хараахан уншаагүй үгсээс эхэлж сонгоно. */
+const rounds = {};
+function deal(lv) {
+  const all = pool(lv).map((_, i) => i), last = rounds[lv]?.list ?? [], rank = i => (read[lv].has(i) ? 1 : 0) + (last.includes(i) ? 2 : 0);
+  rounds[lv] = { list: shuffle(all).sort((a, b) => rank(a) - rank(b)).slice(0, TEN), did: [] }; shuffleIn(rounds[lv].list); keep(lv); return rounds[lv];
+}
+const shuffleIn = a => a.splice(0, a.length, ...shuffle([...a])), keep = lv => store.set(`useg.now${lv}`, rounds[lv]);
+function round(lv) {
+  const q = rounds[lv] ??= store.get(`useg.now${lv}`, null);
+  return q?.list?.length === TEN && q.list.every(i => pool(lv)[i]) ? q : deal(lv);
+}
 // Адилхан харагддаг үсгийг хамт асуухгүй
 const ALIKE = ['оө', 'уү', 'ийы', 'еёэ', 'ъыь', 'шщц', 'вэз', 'гпт', 'нп', 'лд', 'жх', 'ую'];
 let run = 0;   // дэлгэц солигдоход хуучин хүлээлтийг зогсооно
@@ -14,20 +28,29 @@ const go = (html, fn) => { const b = el('button', 'go', html); b.onclick = fn; r
 
 /** Түвшин сонгох товчнууд. Жишээ үгээр нь ялгана. */
 function levels() {
-  const row = el('div', 'lv'); ['А', 'ах', 'гэр', 'хонь'].forEach((t, k) => { const b = el('button', '', `<i>${k + 1}</i>${t}`); b.setAttribute('aria-pressed', k + 1 === level); b.setAttribute('aria-label', `${k + 1}-р түвшин`); b.onclick = () => { level = k + 1; store.set('useg.level', level); ding(k * 2); home(); }; row.append(b); }); return row;
+  const row = el('div', 'lv'), open = known();
+  ['А', 'ах', 'гэр', 'хонь', 'нохой'].forEach((t, k) => {
+    const shut = k > 0 && !open, b = el('button', shut ? 'shut' : '', shut ? `<i>${k + 1}</i>${LOCK}` : `<i>${k + 1}</i>${t}`); b.setAttribute('aria-pressed', k + 1 === level); b.setAttribute('aria-label', `${k + 1}-р түвшин${shut ? ', түгжээтэй' : ''}`);
+    b.onclick = () => { if (shut) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); oops(); const w = $('.knew'); w.scrollIntoView({ block: 'nearest' }); hint(w, 200); return; } level = k + 1; store.set('useg.level', level); ding(k * 2); home(); };
+    row.append(b);
+  }); return row;
 }
-/** 2-4-р түвшний нүүр: үг бүр нэг хавтан. */
+const LOCK = svg('<path d="M38 56V40a22 22 0 0 1 44 0v16" fill="none" stroke="currentColor" stroke-width="11"/><rect x="24" y="54" width="72" height="52" rx="12" fill="currentColor"/>');
+/** 2-5-р түвшний нүүр: энэ удаагийн 10 үг. */
 function readHome() {
-  scene(); bar.setBack(null); const list = level === 2 ? PAIRS : WORDS[level], got = read[level], next = list.findIndex((_, i) => !got.has(i)), open = i => (level === 2 ? join(i) : build(level, i));
-  const top = el('div', 'top', friends()), side = el('div', '', '<h1>Цагаан толгой</h1>'), first = Math.max(0, next); side.append(go((got.size && next >= 0 ? list[first][0].replace('-', '') : 'Эхлэх') + ICON.next, () => open(first))); top.append(side);
-  const tiles = el('div', 'tiles words'); list.forEach(([w, p], i) => { const t = w.replace('-', ''), b = el('button', got.has(i) ? 'did' : i === next ? 'now' : '', level === 2 ? `${t}<br>${flip(t)}` : t); if (got.has(i)) b.insertAdjacentHTML('beforeend', pic(p)); b.style = color(i); b.setAttribute('aria-label', t); b.onclick = () => open(i); tiles.append(b); });
-  app.append(top, levels(), tiles);
+  scene(); bar.setBack(null); const all = pool(level), q = round(level), next = q.list.find(i => !q.did.includes(i)), open = i => (level === 2 ? join(i) : build(level, i)), plain = i => all[i][0].replaceAll('-', '');
+  const top = el('div', 'top', friends()), side = el('div', '', '<h1>Цагаан толгой</h1>'); side.append(go((q.did.length ? plain(next) : 'Эхлэх') + ICON.next, () => open(next)));
+  const more = el('button', 'more', `${ICON.again}Өөр 10 ${level === 2 ? 'үе' : 'үг'}`); more.onclick = () => { deal(level); ding(3); home(); }; side.append(more); top.append(side);
+  const tiles = el('div', 'tiles words'); q.list.forEach((i, n) => { const did = q.did.includes(i), t = plain(i), b = el('button', did ? 'did' : i === next ? 'now' : '', level === 2 ? `${t}<br>${flip(t)}` : t); if (did) b.insertAdjacentHTML('beforeend', pic(all[i][1])); b.style = color(n); b.setAttribute('aria-label', t); b.onclick = () => open(i); tiles.append(b); });
+  app.append(top, levels(), tiles, el('p', 'count', `Уншсан: ${read[level].size}/${all.length}`));
 }
 function home() {
   if (level > 1) { readHome(); return; }
   scene(); bar.setBack(null);
   const next = LETTERS.findIndex((_, i) => !done.has(i)), top = el('div', 'top', friends()), side = el('div', '', '<h1>Цагаан толгой</h1>');
   side.append(go((done.size && next >= 0 ? up(LETTERS[next][0]) : 'Эхлэх') + ICON.next, () => listen(Math.max(0, next)))); top.append(side);
+  // Үсгээ аль хэдийн үзсэн хүүхэд шууд уншихаас эхэлнэ
+  if (!known()) { const knew = el('button', 'more knew', '35 үсгээ үзсэн'); knew.onclick = () => { store.set('useg.all', true); level = 2; store.set('useg.level', 2); confetti(); sound.trick(); home(); }; side.append(knew); }
   const tiles = el('div', 'tiles');
   LETTERS.forEach(([l, w, p], i) => { const b = el('button', done.has(i) ? 'did' : i === next ? 'now' : '', up(l) + (done.has(i) ? pic(p) : '')); b.style = color(i); b.setAttribute('aria-label', `${up(l)}, ${w}`); b.onclick = () => listen(i); tiles.append(b); });
   app.append(top, levels(), tiles);
@@ -76,7 +99,7 @@ function find(i) {
     b.onclick = async () => {
       if (!left || b.classList.contains('ok') || b.classList.contains('off')) return;
       if (!yes) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no', 'off'); oops(); hint(show, 1500); return; }
-      b.classList.add('ok', 'jump'); left--; ding(3 - left); baa(); if (left) { hint(show, 5000); return; } hint(null); await wait(900); if (me === run) { done.add(i); store.set('useg.done', [...done]); party(up(l), color(i), () => (i + 1 < LETTERS.length ? listen(i + 1) : home()), 'a_done'); }
+      b.classList.add('ok', 'jump'); left--; ding(3 - left); baa(); if (left) { hint(show, 5000); return; } hint(null); await wait(900); if (me === run) { done.add(i); store.set('useg.done', [...done]); party(up(l), color(i), () => (i + 1 < LETTERS.length ? listen(i + 1) : (store.set('useg.level', level = 2), home())), 'a_done'); }
     };
   }
   box.append(field, el('div', 'target big', `${up(l)} ${l}`)); app.append(box); say('a_find'); hint(show, 5000);
@@ -87,7 +110,11 @@ async function party(text, style, onNext, line) {
   box.append(el('div', `got big${text.length > 1 ? ' long' : ''}`, text), el('div', '', friends()).firstChild, next); app.append(box); confetti(); sound.trick();
   await say('right', 900); if (me === run && line) await say(line); if (me === run) hint(next, 1500);
 }
-const finish = (lv, i, text) => { read[lv].add(i); store.set(`useg.r${lv}`, [...read[lv]]); const list = lv === 2 ? PAIRS : WORDS[lv]; party(text, color(i), () => (i + 1 < list.length ? (lv === 2 ? join(i + 1) : build(lv, i + 1)) : home())); };
+function finish(lv, i, text) {
+  read[lv].add(i); store.set(`useg.r${lv}`, [...read[lv]]); const q = round(lv); if (q.list.includes(i) && !q.did.includes(i)) { q.did.push(i); keep(lv); }
+  const next = q.list.find(n => !q.did.includes(n)), n = q.list.indexOf(i);
+  party(text, color(Math.max(0, n)), () => { if (next !== undefined) { if (lv === 2) join(next); else build(lv, next); return; } deal(lv); party('10/10', color(lv), home); });
+}
 
 // ---------- 2-р түвшин: битүү, задгай үе ----------
 /** Хаалга хаалттай гэр: битүү үе. Онгорхой: задгай үе. Хоёр үсэг байраа сольж нийлнэ. */
@@ -122,13 +149,13 @@ async function pick(i) {
   finish(2, i, PAIRS[i][0]);
 }
 
-// ---------- 3, 4-р түвшин: үг бүтээж, үелж унших ----------
+// ---------- 3-5-р түвшин: үг бүтээж, үелж унших ----------
 const chunks = w => w.split('-').map(c => `<span class="syl">${c}</span>`).join('');
 /** Зургийг нь хараад үсгүүдийг дарааллаар нь дарна. */
 function build(lv, i) {
-  const me = scene(2, 0), [raw, p] = WORDS[lv][i], w = raw.replace('-', ''), L = [...w], box = el('div', 'learn'), card = el('div', 'card make'), show = el('button', 'pics', pic(p)), slots = el('div', 'slots big', L.map(c => `<b>${c}</b>`).join('')), tray = el('div', 'tray big'), id = wordId(lv, i); let at = 0;
+  const me = scene(2, 0), [raw, p] = WORDS[lv][i], w = raw.replaceAll('-', ''), L = [...w], box = el('div', 'learn'), card = el('div', 'card make'), show = el('button', 'pics', pic(p)), slots = el('div', `slots big n${L.length}`, L.map(c => `<b>${c}</b>`).join('')), tray = el('div', 'tray big'), id = wordId(lv, i); let at = 0;
   bar.setBack(home); box.style = color(i); show.setAttribute('aria-label', w); show.onclick = () => say(id);
-  const extra = lv === 4 ? shuffle([...'абгдлмнорст'].filter(c => !w.includes(c))).slice(0, 1) : [], order = shuffle([...L, ...extra]), right = () => [...tray.children].find(b => !b.disabled && b.textContent === L[at]);
+  const extra = shuffle([...'абгдлмнорст'].filter(c => !w.includes(c))).slice(0, lv - 3), order = shuffle([...L, ...extra]), right = () => [...tray.children].find(b => !b.disabled && b.textContent === L[at]);
   slots.children[0].className = 'now';
   for (const c of order) {
     const b = el('button', '', c); tray.append(b);
@@ -144,8 +171,8 @@ function build(lv, i) {
 function match(lv, i) {
   const me = scene(2, 1), [raw, p] = WORDS[lv][i], box = el('div', 'learn'), field = el('div', 'field three pic3'), id = wordId(lv, i), show = () => field.querySelector('[data-ok]'); bar.setBack(() => build(lv, i)); box.style = color(i);
   for (const q of shuffle([p, ...shuffle(WORDS[lv].map(x => x[1]).filter(x => x !== p)).slice(0, 2)])) {
-    const b = el('button', '', pic(q)); if (q === p) b.dataset.ok = 1; b.setAttribute('aria-label', WORDS[lv].find(x => x[1] === q)[0].replace('-', '')); field.append(b);
-    b.onclick = async () => { if (field.dataset.end || b.classList.contains('off')) return; if (q !== p) { b.classList.add('no', 'off'); oops(); hint(show, 1500); return; } field.dataset.end = 1; hint(null); b.classList.add('jump'); ding(5); await say(id, 900); if (me === run) finish(lv, i, raw.replace('-', '')); };
+    const b = el('button', '', pic(q)); if (q === p) b.dataset.ok = 1; b.setAttribute('aria-label', WORDS[lv].find(x => x[1] === q)[0].replaceAll('-', '')); field.append(b);
+    b.onclick = async () => { if (field.dataset.end || b.classList.contains('off')) return; if (q !== p) { b.classList.add('no', 'off'); oops(); hint(show, 1500); return; } field.dataset.end = 1; hint(null); b.classList.add('jump'); ding(5); await say(id, 900); if (me === run) finish(lv, i, raw.replaceAll('-', '')); };
   }
   const read1 = el('button', 'slots whole big reader', chunks(raw)); read1.setAttribute('aria-label', 'Үгийг сонсох'); read1.onclick = () => { [...read1.children].forEach((c, n) => { c.classList.remove('jump1'); void c.offsetWidth; setTimeout(() => { c.classList.add('jump1'); ding(2 + n * 2); }, n * 500); }); say(id); };
   box.append(read1, field); box.classList.add('flip'); app.append(box); say('r_read'); hint(show, 7000);

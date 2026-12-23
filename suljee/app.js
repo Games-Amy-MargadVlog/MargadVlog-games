@@ -6,7 +6,7 @@ import { $, el, say, voice, sound, ding, oops, confetti, friends, topBar, shuffl
 
 const app = $('#app'), bar = topBar(), COLOR = ['#2369b8', '#d8432b', '#1d7a63', '#c4701a', '#7a4fa3', '#c23a78', '#14523a', '#8a5a2c', '#1f86a8', '#2a3a8c', '#0f6b6b', '#3b2a78', '#a83232', '#6b7a1a', '#1b2447'];
 const ABC = 'абвгдеёжзийклмноөпрстуүхцчшыьэюя', EXTRA = [0, 0, 0, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 7, 7];   // нэмэлт төөрөгдүүлэх үсэг
-const SPOKEN = Object.fromEntries([3, 4].flatMap(n => WORDS[n].map(([w], i) => [w.replace('-', ''), wordId(n, i)])));   // Маргадын бичсэн үг байвал сонсгоно
+const SPOKEN = Object.fromEntries([3, 4, 5].flatMap(n => WORDS[n].map(([w], i) => [w.replaceAll('-', ''), wordId(n, i)])));   // Маргадын бичсэн үг байвал сонсгоно
 let stars = store.get('ugs.stars', {}), run = 0, G = null;
 const scene = () => { run++; voice.stop(); app.replaceChildren(); G = null; scrollTo(0, 0); return run; };
 const button = (cls, html, fn, label) => { const b = el('button', cls, html); b.onclick = fn; if (label) b.setAttribute('aria-label', label); return b; };

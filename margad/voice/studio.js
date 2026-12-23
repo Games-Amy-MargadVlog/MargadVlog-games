@@ -2,10 +2,10 @@
 import { PHRASES } from '../phrases.js';
 import { QUIZ_LINES } from '../quiz.js';
 import { RIDDLE_LINES } from '../riddles.js';
-import { ABC_LINES, NUM_LINES, READ_LINES } from '../../shared/learn/words.js';
+import { ABC_LINES, NUM_LINES, READ_LINES, READ2_LINES } from '../../shared/learn/words.js';
 import { local } from '../voice.js';
 
-const $ = id => document.getElementById(id), RATE = 24000, MAX = 15000, SETS = { margad: PHRASES, quiz: QUIZ_LINES, riddle: RIDDLE_LINES, abc: ABC_LINES, read: READ_LINES, num: NUM_LINES }, MN_ONLY = ['abc', 'read', 'num'];
+const $ = id => document.getElementById(id), RATE = 24000, MAX = 15000, SETS = { margad: PHRASES, quiz: QUIZ_LINES, riddle: RIDDLE_LINES, abc: ABC_LINES, read: READ_LINES, read2: READ2_LINES, num: NUM_LINES }, MN_ONLY = ['abc', 'read', 'read2', 'num'];
 let lang = 'mn', set = 'margad', live = null, have = new Set(), url;
 // Энгийн <audio>-гаар тоглуулна: iPhone-ы чимээгүй товч асаалттай, чихэвч салгасан үед ч чанга яригчаар гарна
 const player = new Audio(), OFF = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -67,7 +67,7 @@ async function play(key) {
 }
 
 function draw() {
-  for (const k of ['quiz', 'riddle', 'abc', 'read', 'num']) $(k + 'Note').hidden = set !== k;
+  for (const k of ['quiz', 'riddle', 'abc', 'read', 'read2', 'num']) $(k + 'Note').hidden = set !== k;
   const solo = MN_ONLY.includes(set); $('langs').hidden = solo;
   $('list').replaceChildren(...SETS[set].map(([id, mn, en, season]) => {
     const key = `${lang}/${id}`, li = document.createElement('li'), p = document.createElement('p'), row = Object.assign(document.createElement('div'), { className: 'row' }), on = live?.id === id, has = have.has(key);

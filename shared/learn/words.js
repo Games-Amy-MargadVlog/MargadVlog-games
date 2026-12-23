@@ -14,21 +14,28 @@ export const ABC_LINES = [
   ['a_trace', 'Хуруугаараа үсгийг будаарай!', ''], ['a_find', 'Энэ үсэгтэй хонийг олоорой!', ''], ['a_done', 'Шинэ үсэг сурчихлаа!', ''],
 ];
 // Унших шат. 2-р түвшин: битүү үе (гийгүүлэгчээр төгсөнө) ба задгай үе (эгшгээр төгсөнө). Битүү үе бүр утгатай үг.
-export const PAIRS = [['ах', 'brother'], ['ам', 'mouth'], ['ор', 'bed'], ['од', 'star'], ['ус', 'drop'], ['эх', 'mare'], ['эм', 'pill'], ['үс', 'hair'], ['үр', 'seed'], ['өд', 'feather']];
+export const PAIRS = [['ах', 'brother'], ['ам', 'mouth'], ['ор', 'bed'], ['од', 'star'], ['ус', 'drop'], ['эх', 'mare'], ['эм', 'pill'], ['үс', 'hair'], ['үр', 'seed'], ['өд', 'feather'],
+  ['оч', 'spark'], ['ул', 'sole'], ['үг', 'bubble'], ['үд', 'noon'], ['ац', 'fork'], ['ан', 'deer'], ['ир', 'knife'], ['эр', 'man'], ['ух', 'shovel'], ['өс', 'sprout']];
 export const flip = s => [...s].reverse().join('');
-// 3, 4 үсэгтэй үг. Зураас нь үеийн зааг.
+// 3, 4, 5 үсэгтэй үг. Дугаар нь дууны файлын нэр тул шинэ үгийг зөвхөн төгсгөлд нь нэмнэ. Зураас нь үеийн зааг.
 export const WORDS = {
-  3: [['гэр', 'ger'], ['нар', 'sun'], ['сар', 'moon'], ['мод', 'tree'], ['гар', 'hand'], ['ном', 'book'], ['цас', 'snow'], ['чих', 'ear'], ['хөл', 'foot'], ['мөс', 'ice'], ['нүд', 'eyeball'], ['лаа', 'candle'], ['уул', 'mountain'], ['үүл', 'cloud']],
-  4: [['а-лим', 'apple'], ['и-шиг', 'kid'], ['я-маа', 'goat'], ['э-мээ', 'granny'], ['ө-вөө', 'grandpa'], ['хонь', 'sheep'], ['морь', 'horse'], ['дээл', 'deel'], ['ваар', 'vase'], ['жимс', 'berry'], ['пүүз', 'shoe']],
+  3: [['гэр', 'ger'], ['нар', 'sun'], ['сар', 'moon'], ['мод', 'tree'], ['гар', 'hand'], ['ном', 'book'], ['цас', 'snow'], ['чих', 'ear'], ['хөл', 'foot'], ['мөс', 'ice'], ['нүд', 'eyeball'], ['лаа', 'candle'], ['уул', 'mountain'], ['үүл', 'cloud'],
+    ['туг', 'flag'], ['нум', 'bow'], ['сүү', 'milk'], ['дуу', 'notes'], ['шүд', 'tooth'], ['хад', 'rock'], ['цай', 'tea'], ['гал', 'fire'], ['зам', 'road'], ['гол', 'river'], ['хүү', 'boy'], ['хот', 'city'], ['мах', 'meat'], ['сум', 'arrow'], ['зуу', 'hundred'], ['тор', 'net']],
+  4: [['а-лим', 'apple'], ['и-шиг', 'kid'], ['я-маа', 'goat'], ['э-мээ', 'granny'], ['ө-вөө', 'grandpa'], ['хонь', 'sheep'], ['морь', 'horse'], ['дээл', 'deel'], ['ваар', 'vase'], ['жимс', 'berry'], ['пүүз', 'shoe'],
+    ['хуур', 'khuur'], ['бууз', 'buuz'], ['чо-но', 'wolf'], ['ү-нэг', 'fox'], ['а-я-га', 'bowl'], ['ү-хэр', 'cow'], ['оймс', 'socks'], ['ца-на', 'ski'], ['нуур', 'lake'], ['цонх', 'window'], ['талх', 'bread'], ['мөөг', 'mushroom'], ['төмс', 'potato'], ['толь', 'mirror'], ['я-лаа', 'fly'], ['гүүр', 'bridge'], ['хөөс', 'bubbles'], ['у-тас', 'phone'], ['бу-га', 'deer']],
+  5: [['но-хой', 'dog'], ['за-гас', 'fish'], ['тэ-мээ', 'camel'], ['цэ-цэг', 'flower'], ['шу-вуу', 'bird'], ['ро-бот', 'robot'], ['чи-хэр', 'candy'], ['ка-мер', 'camera'], ['ай-раг', 'airag'], ['ёо-тон', 'sugar'], ['юү-дэн', 'hood'], ['өн-дөг', 'egg'],
+    ['бо-роо', 'rain'], ['то-гоо', 'pot'], ['ши-рээ', 'table'], ['гу-тал', 'boots'], ['ша-гай', 'shagai'], ['та-хиа', 'hen'], ['га-хай', 'pig'], ['тэ-рэг', 'cart']],
 };
 export const wordId = (level, i) => `w${level}${String(i + 1).padStart(2, '0')}`, sylId = (i, open) => `y${String(i + 1).padStart(2, '0')}${open ? 'b' : 'a'}`;
 const Cap = w => w[0].toUpperCase() + w.slice(1);
+const two = (from, to) => PAIRS.slice(from, to).flatMap(([s], i) => [[sylId(from + i, false), `${Cap(s)}.`, ''], [sylId(from + i, true), `${Cap(flip(s))}.`, '']]);
+const words = (lv, from, to) => WORDS[lv].slice(from, to).map(([w], i) => [wordId(lv, from + i), w.includes('-') ? `${Cap(w.split('-').join('… '))}. ${Cap(w.replaceAll('-', ''))}.` : `${Cap(w)}.`, '']);
 export const READ_LINES = [
-  ...PAIRS.flatMap(([s], i) => [[sylId(i, false), `${Cap(s)}.`, ''], [sylId(i, true), `${Cap(flip(s))}.`, '']]),
-  ...WORDS[3].map(([w], i) => [wordId(3, i), `${Cap(w)}.`, '']),
-  ...WORDS[4].map(([w], i) => [wordId(4, i), w.includes('-') ? `${Cap(w.split('-').join('… '))}. ${Cap(w.replace('-', ''))}.` : `${Cap(w)}.`, '']),
+  ...two(0, 10), ...words(3, 0, 14), ...words(4, 0, 11),
   ['r_two', 'Гэрийн хаалганд хүрээрэй! Битүү, задгай хоёрыг сонсоорой.', ''], ['r_pick', 'Аль нь вэ? Сонсоод олоорой!', ''], ['r_build', 'Үсгүүдээр үг бүтээгээрэй!', ''], ['r_read', 'Уншаад, зургийг нь олоорой!', ''],
 ];
+/** Нэмэгдсэн үе, үг: дуу бичих өрөөнд тусдаа хэсэг. */
+export const READ2_LINES = [...two(10), ...words(3, 14), ...words(4, 11), ...words(5, 0)];
 export const NUM_LINES = [
   ...NUM.map((w, i) => [`n${i}`, `${w}.`, '']),
   ['m_count', 'Хонинд хүрч, хамт тоолъё!', ''], ['m_add', 'Дахиад хонь ирлээ! Хороонд оруулаарай!', ''], ['m_sub', 'Хонь бэлчээрт гарах гэж байна. Хонинд хүрч гаргаарай!', ''],

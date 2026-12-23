@@ -252,8 +252,9 @@ function person({ deel, trim, sash, hat, cap, scarf, hair = 0x17120f, girl, grey
   const head = new THREE.Group(); head.position.y = 1.3; root.add(head);
   const parts = [ball(0.345, skin, { z: -0.03, sy: 0.97 }, 24), ball(0.032, 0xe3a880, { y: -0.055, z: -0.375 }, 8), ...[-1, 1].map(k => ball(0.06, 0xf09a8c, { x: k * 0.2, y: -0.1, z: -0.285, sz: 0.35, sy: 0.65 }, 10))];
   for (const k of [-1, 1]) {
-    // Давхраагүй, сунасан нүд: дээд зовхи нь нэг шулуун зураас
-    parts.push(ball(0.052, 0x1c120e, { x: k * 0.13, y: 0.015, z: -0.335, sx: 1.12, sy: girl ? 0.92 : 0.7, sz: 0.4 }, 14), ball(0.015, 0xffffff, { x: k * 0.13 + 0.016, y: 0.032, z: -0.36, sz: 0.5 }, 8), box(0.125, 0.02, 0.02, 0x1c120e, { x: k * 0.137, y: 0.06, z: -0.342, rz: k * -0.03, ry: k * -0.32 }), part(new THREE.TorusGeometry(0.075, 0.0095, 5, 10, 1.5).rotateZ(0.82), grey ? 0xbdbab4 : 0x3a2a22, { x: k * 0.135, y: 0.085, z: -0.333, ry: k * -0.32 }));
+    // Давхраагүй, бөөрөнхий нүд. Толгойн гадаргууг дагаж эргэдэг тул хоёр нүд аль ч өнцгөөс зэрэгцэн харна
+    const lid = new THREE.TorusGeometry(0.058, 0.0085, 6, 16, 2.1).rotateZ(0.52), brow = new THREE.TorusGeometry(0.075, 0.0095, 5, 10, 1.3).rotateZ(0.92);
+    for (const q of [ball(0.053, 0x1c120e, { y: 0.004, z: -0.338, sy: girl ? 1.2 : 0.95, sz: 0.3 }, 18), ball(0.018, 0xffffff, { x: 0.012, y: girl ? 0.028 : 0.02, z: -0.351, sz: 0.3 }, 10), ball(0.009, 0xffffff, { x: -0.014, y: -0.022, z: -0.35, sz: 0.3 }, 8), part(lid, 0x1c120e, { y: girl ? 0.012 : 0, z: -0.34 }), part(brow, grey ? 0xbdbab4 : 0x3a2a22, { y: girl ? 0.062 : 0.05, z: -0.33 })]) parts.push(q.rotateY(k * -0.39).translate(0, 0, -0.03));
   }
   parts.push(part(new THREE.TorusGeometry(girl ? 0.062 : 0.05, 0.013, 6, 14, Math.PI), 0xa8483c, { y: -0.115, z: -0.348, rz: Math.PI, rx: 0.2 }));
   if (girl) {

@@ -24,13 +24,13 @@ li .rec{background:#c81e28;color:#fff;flex:1;min-width:130px}li.on .rec{backgrou
 footer{position:fixed;inset:auto 0 0;background:#12281f;color:#fff;padding:12px 16px}
 footer div{max-width:608px;margin:auto;display:flex;gap:12px;align-items:center;justify-content:space-between}
 </style>
-<link rel="manifest" href="/manifest.webmanifest?v=3">
+<link rel="manifest" href="/manifest.webmanifest?v=4">
 <meta name="theme-color" content="#1d78cc">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Margad Vlog">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
-<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=3">
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'))</script>
 </head>
 <body>
@@ -39,11 +39,12 @@ footer div{max-width:608px;margin:auto;display:flex;gap:12px;align-items:center;
   <p>Улаан товчийг дарж өгүүлбэрээ хэлээд, дуусмагц дахин дарна. Чимээгүй өрөөнд, утсаа нэг төө орчим зайд барина.</p>
   <p>Бичсэн дуу зөвхөн энэ төхөөрөмж дээр хадгалагдах бөгөөд <b>энд тоглоход шууд сонсогдоно</b>. Бусад хүнд сонсгох бол доорх товчоор файлаа аваад явуулна.</p>
   <p><a class="btn" href="../../">Бүх тоглоом</a></p>
-  <div class="tabs"><button data-set="margad" aria-pressed="true">Маргадын үг</button><button data-set="quiz" aria-pressed="false">👴 Өвөөгийн асуулт</button><button data-set="riddle" aria-pressed="false">👵 Эмээгийн оньсого</button><button data-set="abc" aria-pressed="false">🔤 Цагаан толгой</button><button data-set="read" aria-pressed="false">📖 Үе, үг</button><button data-set="num" aria-pressed="false">🐑 Тоо</button></div>
+  <div class="tabs"><button data-set="margad" aria-pressed="true">Маргадын үг</button><button data-set="quiz" aria-pressed="false">👴 Өвөөгийн асуулт</button><button data-set="riddle" aria-pressed="false">👵 Эмээгийн оньсого</button><button data-set="abc" aria-pressed="false">🔤 Цагаан толгой</button><button data-set="read" aria-pressed="false">📖 Үе, үг</button><button data-set="read2" aria-pressed="false">✨ Шинэ үг</button><button data-set="num" aria-pressed="false">🐑 Тоо</button></div>
   <p id="quizNote" hidden>Асуултаа уншаад, гурван хариултыг <b>бичсэн дарааллаар нь</b> тод хэлнэ. Аль нь зөв болохыг бүү хэлээрэй. Өвөө нь эсвэл аав нь уншвал бүр гоё.</p>
   <p id="riddleNote" hidden>Оньсогыг удаан, сонирхолтой уншина. Хариуг нь <b>бүү хэлээрэй</b>, хүүхэд зургаас нь олно. Эмээ нь эсвэл ээж нь уншвал бүр гоё.</p>
   <p id="abcNote" hidden>Эхлээд үсгээ, бага зэрэг завсарлаад үгээ хэлнэ: <b>«А… Алим»</b>. Дүү чинь давтаж хэлэх тул удаан, тод хэлээрэй.</p>
   <p id="readNote" hidden>Үеийг богино, тод хэлнэ: <b>«Ах»</b>, <b>«Ха»</b>. Цэгтэй үгийг эхлээд үелж, дараа нь бүтнээр нь хэлнэ: <b>«А… лим. Алим»</b>.</p>
+  <p id="read2Note" hidden>Цагаан толгойд нэмэгдсэн үе, үг. Богино, тод хэлнэ: <b>«Оч»</b>, <b>«Чо»</b>. Цэгтэй үгийг эхлээд үелж, дараа нь бүтнээр нь: <b>«Но… хой. Нохой»</b>.</p>
   <p id="numNote" hidden>Тоо бүрийг богино, тод хэлнэ. Эдгээр нь хонь тоолох бүрд сонсогдоно.</p>
   <div class="tabs" id="langs"><button data-lang="mn" aria-pressed="true">Монгол</button><button data-lang="en" aria-pressed="false">English</button></div>
   <p>Сонсогдохгүй бол утасныхаа дууг нэмээд, «Сонсох»-ыг дахин дараарай.</p>

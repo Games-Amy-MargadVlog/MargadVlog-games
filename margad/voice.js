@@ -2,7 +2,7 @@
 import { PHRASES } from './phrases.js';
 import { QUIZ_LINES } from './quiz.js';
 import { RIDDLE_LINES } from './riddles.js';
-import { ABC_LINES, NUM_LINES, READ_LINES } from '../shared/learn/words.js';
+import { ABC_LINES, NUM_LINES, READ_LINES, READ2_LINES } from '../shared/learn/words.js';
 import { FILES } from './voice/list.js';
 
 const open = () => new Promise((ok, no) => { const r = indexedDB.open('margad-voice', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -15,7 +15,7 @@ export const local = {
 export class Voice {
   constructor(sound, lang) {
     this.sound = sound; this.lang = lang; this.cache = {}; this.last = {}; this.until = 0; this.turn = 0;
-    this.text = Object.fromEntries([...PHRASES, ...QUIZ_LINES, ...RIDDLE_LINES, ...ABC_LINES, ...READ_LINES, ...NUM_LINES].map(([id, mn, en]) => [id, lang === 'en' ? en : mn]));
+    this.text = Object.fromEntries([...PHRASES, ...QUIZ_LINES, ...RIDDLE_LINES, ...ABC_LINES, ...READ_LINES, ...READ2_LINES, ...NUM_LINES].map(([id, mn, en]) => [id, lang === 'en' ? en : mn]));
     globalThis.speechSynthesis?.getVoices(); this.mine = new Set(); local.keys().then(k => { this.mine = new Set(k); }).catch(() => {});
     // iPhone-ы чимээгүй товч асаалттай байсан ч Маргадын хоолой гарна. Чихэвч салгахад зогссон дууг буцааж асаана.
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* хуучин хөтөч */ }
