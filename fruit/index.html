@@ -2,14 +2,19 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<title>Жимс зүсэх</title>
+<title>Эмээгийн дайллага</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<meta property="og:title" content="Жимс зүсэх">
+<meta property="og:title" content="Эмээгийн дайллага">
 <meta property="og:image" content="https://margad.app/covers/fruit.jpg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Montserrat:wght@700;800&display=swap">
 <link rel="stylesheet" href="../shared/shell.css">
-<style>:root{--sky:#134e4a;--main:#e8451f;--accent:#ffd23c;--ink:#0c2f2d}</style>
+<style>:root{--sky:#173a78;--main:#e8451f;--accent:#ffd23c;--ink:#0c1f45}
+#plate{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));translate:-50% 0;display:flex;align-items:center;gap:12px;background:#fffaf0;color:#0d2140;border-radius:26px;border:4px solid #ffc93d;padding:6px 20px 6px 8px;pointer-events:none;z-index:3}
+#plate[hidden]{display:none}#plate img{width:72px;height:72px}#plate b{display:block;white-space:nowrap;font:800 23px/1.1 Montserrat,Rubik,sans-serif}#plate span{display:flex;gap:6px;margin-top:7px}#plate i{width:20px;height:20px;border-radius:50%;border:3px solid #c98a45;box-sizing:border-box}#plate i.on{background:#e0452c;border-color:#e0452c}
+#plate.pop{animation:pop .35s ease-out}@keyframes pop{50%{scale:1.12}}
+#foam{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:2}
+@media(max-height:480px){#plate{padding:3px 14px 3px 6px}#plate img{width:48px;height:48px}#plate b{font-size:18px}#plate i{width:15px;height:15px}}</style>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",

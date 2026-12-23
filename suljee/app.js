@@ -1,11 +1,11 @@
-// Үгийн сүлжээ: 10 түвшин. Нүдийг дарж үгээ сонгоод, үсгүүдээр бөглөнө. Мэдэхгүй бол «Дөхүүлэх» нэг үсэг нээнэ (түвшин бүрд ганц удаа).
+// Үгийн сүлжээ: 15 түвшин. Нүдийг дарж үгээ сонгоод, үсгүүдээр бөглөнө. Мэдэхгүй бол «Дөхүүлэх» нэг үсэг нээнэ (түвшин бүрд ганц удаа).
 import { LEVELS } from './levels.js';
 import { PIC, pic, svg, mimi, ICON } from '../shared/learn/art.js';
 import { WORDS, wordId } from '../shared/learn/words.js';
 import { $, el, say, voice, sound, ding, oops, confetti, friends, topBar, shuffle, store, wait } from '../shared/learn/kit.js';
 
-const app = $('#app'), bar = topBar(), COLOR = ['#2369b8', '#d8432b', '#1d7a63', '#c4701a', '#7a4fa3', '#c23a78', '#14523a', '#8a5a2c', '#1f86a8', '#2a3a8c'];
-const ABC = 'абвгдеёжзийклмноөпрстуүхцчшыьэюя', EXTRA = [0, 0, 0, 2, 2, 3, 3, 4, 4, 5];   // нэмэлт төөрөгдүүлэх үсэг
+const app = $('#app'), bar = topBar(), COLOR = ['#2369b8', '#d8432b', '#1d7a63', '#c4701a', '#7a4fa3', '#c23a78', '#14523a', '#8a5a2c', '#1f86a8', '#2a3a8c', '#0f6b6b', '#3b2a78', '#a83232', '#6b7a1a', '#1b2447'];
+const ABC = 'абвгдеёжзийклмноөпрстуүхцчшыьэюя', EXTRA = [0, 0, 0, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 7, 7];   // нэмэлт төөрөгдүүлэх үсэг
 const SPOKEN = Object.fromEntries([3, 4].flatMap(n => WORDS[n].map(([w], i) => [w.replace('-', ''), wordId(n, i)])));   // Маргадын бичсэн үг байвал сонсгоно
 let stars = store.get('ugs.stars', {}), run = 0, G = null;
 const scene = () => { run++; voice.stop(); app.replaceChildren(); G = null; scrollTo(0, 0); return run; };
@@ -63,7 +63,7 @@ function paint() {
 function clearTyped() { for (const c of G.cells.values()) if (!c.lock) c.has = ''; }
 function select(v) {
   if (!v) return; clearTyped(); G.cur = v; const missing = v.at.map((k, i) => (G.cells.get(k).lock ? '' : v.w[i])).filter(Boolean);
-  const extra = shuffle([...ABC].filter(c => !v.w.includes(c) && c !== 'ё' && c !== 'ы')).slice(0, EXTRA[G.n]);
+  const extra = shuffle([...ABC].filter(c => !v.w.includes(c) && c !== 'ё' && c !== 'ы')).slice(0, G.n < 10 ? EXTRA[G.n] : Math.max(3, Math.min(EXTRA[G.n], 14 - missing.length)));
   G.tray = v.done ? [] : shuffle([...missing, ...extra]).map(c => ({ c, used: false }));
   draw(); fit(); paint();
 }

@@ -1,6 +1,7 @@
 import { createGame } from '../shared/engine.js';
 import * as THREE from 'three';
 import { merge, box, cyl, ball, part, Particles, canvasTexture } from '../shared/geo.js';
+import { FOODS, halves } from './foods.js';
 
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
 const GRAV = 8.5, HALF_H = 5.1;
@@ -8,73 +9,37 @@ let halfW = 9;
 const S = {}, blades = [{ color: 0xfff2b0 }, { color: 0xa8f4ff }];
 
 const g = createGame({
-  id: 'fruit', title: 'Жимс зүсэх', seconds: 60,
-  lead: 'Нисэж буй жимсийг гараараа хурдан савж зүсээрэй. Бөмбөгөнд бүү хүр!',
-  moves: [['Гараа сав', 'хоёр гар хоёулаа илд болно'], ['Нэг савалтаар олныг', '3 ба түүнээс олон жимс: нэмэлт оноо'], ['Алтан хуушуур', '+50 оноо'], ['Бөмбөг', '−30 оноо']],
+  id: 'food', title: 'Эмээгийн дайллага', seconds: 60,
+  lead: 'Наадмын зочид ирлээ! Нисэж буй идээг гараараа савж хэрчээд, эмээгийн тавгийг дүүргээрэй.',
+  moves: [['Гараа сав', 'хоёр гараараа идээ хэрчинэ'], ['Эмээгийн таваг', 'хүссэн идээгээр нь дүүргэвэл +40 оноо'], ['Алтан хуушуур', '+50 оноо'], ['Хөөрсөн айраг', 'бүү хүр! Хөөс нь үсэрнэ, −30 оноо']],
   note: 'Камераас 2 метр орчим зайд, хоёр гараа дэлгэхэд багтахаар зогс. Эргэн тойрноо чөлөөлөөрэй. Гараар: хулгана эсвэл хуруугаараа зур. Камерын дүрс хаашаа ч илгээгдэхгүй.',
   ready: () => 'Сайн байна, хөдлөлгүй зогс',
   start, update, render, pose,
   resize(a) { halfW = HALF_H * a; },
-  score: () => S.score, sub: () => `${S.cut} жимс`,
-  stats: () => [['Жимс', S.cut], ['Хамгийн олон', S.best], ['Бөмбөг', S.bombs]],
+  score: () => S.score, sub: () => `${S.plates} таваг`,
+  stats: () => [['Таваг', S.plates], ['Хэрчсэн идээ', S.cut], ['Асгасан айраг', S.bombs]],
 });
 const { scene, camera, sound } = g;
 camera.fov = 40; camera.position.set(0, 0, 14);
 
-// --- Модон тавцан ---
-scene.background = new THREE.Color(0x0f3f3c);
-scene.add(new THREE.HemisphereLight(0xfff4dd, 0x3a6a66, 1.7));
+// --- Гэрийн дотор: хөх даавуу, улбар шар хана ---
+scene.background = new THREE.Color(0x173a78);
+scene.add(new THREE.HemisphereLight(0xfff4dd, 0x6a7aa8, 1.8));
 const sun = new THREE.DirectionalLight(0xfff0d0, 2.6);
 sun.position.set(-6, 9, 11); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 10, bottom: -10, near: 1, far: 34 }); sun.shadow.bias = -0.0006;
 scene.add(sun);
 {
-  const wood = canvasTexture(2048, 1024, (c, w, h) => {
-    for (let i = 0; i < 8; i++) {
-      const y = i * h / 8, l = 24 + ((i * 7) % 5) * 1.6;
-      c.fillStyle = `hsl(174 48% ${l}%)`; c.fillRect(0, y, w, h / 8);
-      for (let k = 0; k < 46; k++) {
-        c.strokeStyle = `hsl(174 50% ${l + (Math.random() - 0.55) * 11}% / .55)`; c.lineWidth = 1 + Math.random() * 2.5;
-        const yy = y + Math.random() * h / 8, a = Math.random() * 6; c.beginPath(); c.moveTo(0, yy);
-        for (let x = 0; x <= w; x += 64) c.lineTo(x, Math.max(y + 3, Math.min(y + h / 8 - 3, yy + Math.sin(x * 0.006 + a) * 5))); c.stroke();
-      }
-      c.fillStyle = 'rgba(3,24,24,.75)'; c.fillRect(0, y, w, 5); c.fillStyle = 'rgba(190,255,240,.12)'; c.fillRect(0, y + 5, w, 3);
-      for (const x of [((i * 731) % w), ((i * 731 + 1000) % w)]) { c.fillStyle = 'rgba(3,24,24,.7)'; c.fillRect(x, y, 4, h / 8); for (const s of [-18, 22]) { c.beginPath(); c.arc(x + s, y + 64, 5, 0, 7); c.fill(); } }
-    }
-  });
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(44, 22), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.85 }));
-  wall.position.z = -2.4; wall.receiveShadow = true; scene.add(wall);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(44, 22), new THREE.MeshStandardMaterial({ color: 0x1a4488, roughness: 1 })); wall.position.z = -3.1; wall.receiveShadow = true; scene.add(wall);
+  const slats = []; for (let i = -14; i <= 14; i++) for (const s of [-1, 1]) slats.push(box(0.26, 17, 0.12, s > 0 ? 0x3a6fbe : 0x2f60ab, { x: i * 1.75, y: 0.6, z: -2.75 + s * 0.07, rz: s * 0.62 }));
+  slats.push(box(44, 0.7, 0.3, 0xe0a02e, { y: 5, z: -2.5 }), box(44, 0.16, 0.34, 0x1d7a63, { y: 5, z: -2.48 }), box(44, 4, 0.4, 0x8f2f2a, { y: -6.2, z: -2.5 }), box(44, 0.18, 0.44, 0xffc93d, { y: -4.3, z: -2.48 }));
+  const lattice = new THREE.Mesh(merge(slats), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })); lattice.receiveShadow = lattice.castShadow = true; scene.add(lattice);
 }
 
-// --- Жимс: хоёр хагасаас бүрдэнэ (зүсэх хавтгай нь yz) ---
-const inside = (rind, flesh, extra) => canvasTexture(256, 256, c => {
-  c.fillStyle = rind; c.fillRect(0, 0, 256, 256);
-  c.fillStyle = flesh; c.beginPath(); c.arc(128, 128, 112, 0, 7); c.fill(); extra?.(c);
-});
-const spokes = (c, n, color) => { c.strokeStyle = color; c.lineWidth = 7; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; c.beginPath(); c.moveTo(128, 128); c.lineTo(128 + Math.cos(a) * 106, 128 + Math.sin(a) * 106); c.stroke(); } };
-const seeds = (c, n, r, color, rx, ry) => { c.fillStyle = color; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; c.save(); c.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); c.rotate(a); c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, 7); c.fill(); c.restore(); } };
-const melonSkin = canvasTexture(512, 256, c => {
-  c.fillStyle = '#4aa53c'; c.fillRect(0, 0, 512, 256); c.fillStyle = '#17591f';
-  for (let i = 0; i < 9; i++) { c.beginPath(); const x = i * 57 + 14; c.moveTo(x, 0); for (let y = 0; y <= 256; y += 16) c.lineTo(x + Math.sin(y * 0.09 + i) * 7, y); for (let y = 256; y >= 0; y -= 16) c.lineTo(x + 24 + Math.sin(y * 0.11 + i * 2) * 7, y); c.fill(); }
-});
-const speckle = (base, dot) => canvasTexture(256, 128, c => { c.fillStyle = base; c.fillRect(0, 0, 256, 128); c.fillStyle = dot; for (let i = 0; i < 700; i++) c.fillRect(Math.random() * 256, Math.random() * 128, 1.6, 1.6); });
-const KINDS = [
-  { r: 1.15, sx: 1.2, skin: { map: melonSkin }, juice: 0xf2344a, cut: inside('#e6f3cf', '#ef3b4e', c => { c.strokeStyle = '#2f8a35'; c.lineWidth = 14; c.beginPath(); c.arc(128, 128, 121, 0, 7); c.stroke(); seeds(c, 9, 66, '#26140f', 9, 4); seeds(c, 5, 34, '#26140f', 9, 4); }), pts: 10 },
-  { r: 0.85, skin: { map: speckle('#ff8a14', '#e56f00') }, juice: 0xffa01e, cut: inside('#ffd9a0', '#ff9d26', c => spokes(c, 10, '#ffe2b4')), pts: 10 },
-  { r: 0.82, sy: 0.94, skin: { color: 0xd3202b }, juice: 0xffe9a8, stem: true, cut: inside('#d3202b', '#fff3cf', c => seeds(c, 5, 24, '#5a2f17', 12, 6)), pts: 10 },
-  { r: 0.7, sx: 1.18, skin: { map: speckle('#8a6a3a', '#5f4522') }, juice: 0x9ad13a, cut: inside('#8a6a3a', '#8fcb35', c => { c.fillStyle = '#f3f7d2'; c.beginPath(); c.arc(128, 128, 34, 0, 7); c.fill(); seeds(c, 18, 52, '#1c1a10', 7, 3); }), pts: 15 },
-  { r: 0.72, sx: 1.3, skin: { color: 0xffdf2e }, juice: 0xfff06a, cut: inside('#ffe94a', '#fff6a8', c => spokes(c, 8, '#fffce0')), pts: 15 },
-];
-const cutMat = map => new THREE.MeshStandardMaterial({ map, roughness: 0.45 });
-for (const k of KINDS) {
-  k.skinMat = new THREE.MeshStandardMaterial({ roughness: 0.42, ...k.skin });
-  k.cutMat = cutMat(k.cut);
-  k.half = new THREE.SphereGeometry(k.r, 28, 20, -Math.PI / 2, Math.PI);  // x>0 тал
-  k.cap = new THREE.CircleGeometry(k.r, 32).rotateY(-Math.PI / 2);
-}
-const stemGeo = merge([cyl(0.05, 0.07, 0.4, 0x5a3a1c, { y: 0.9 }), ball(0.2, 0x3f9a3a, { x: 0.2, y: 1, sy: 0.25, sz: 0.55 })]);
+const KINDS = FOODS;
 const vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 });
-const bombGeo = merge([ball(0.85, 0x22242e, {}, 22), cyl(0.24, 0.24, 0.22, 0x5a5f70, { y: 0.88 }), cyl(0.04, 0.04, 0.5, 0xd9b98a, { y: 1.18, x: 0.08, rz: -0.35 }), part(new THREE.TorusGeometry(0.86, 0.06, 8, 32), 0xe0252b, { rx: Math.PI / 2 })]);
+// Хөөрсөн айргийн сав: улаан алчуураар боосон амнаас нь хөөс бургина
+const bombGeo = merge([ball(0.86, 0x7a4526, { sy: 0.95, y: -0.1 }, 22), ball(0.62, 0x8f5631, { y: 0.35 }, 18), cyl(0.36, 0.44, 0.42, 0x7a4526, { y: 0.85 }, 18), part(new THREE.TorusGeometry(0.4, 0.09, 8, 24), 0xe0252b, { rx: Math.PI / 2, y: 0.82 }), ball(0.42, 0xffffff, { y: 1.06, sy: 0.6 }), ball(0.24, 0xffffff, { y: 1.2, x: 0.25 }), ball(0.22, 0xffffff, { y: 1.14, x: -0.28, z: 0.1 }), ...[-1, 1].map(q => box(0.5, 0.15, 0.1, 0xe0252b, { x: q * 0.02, y: -0.1, z: 0.84, rz: q * 0.8 }))]);
 const pieGeo = (() => {
   const s = new THREE.Shape(); s.absarc(0, -0.35, 1.05, 0, Math.PI); s.closePath();
   const p = [part(new THREE.ExtrudeGeometry(s, { depth: 0.28, bevelEnabled: true, bevelSize: 0.14, bevelThickness: 0.14, bevelSegments: 4, curveSegments: 20 }), 0xf0b43c, { z: -0.14 })];
@@ -85,16 +50,23 @@ const pieGeo = (() => {
 const flying = [], pieces = [], splats = [];
 const juice = new Particles(scene, 420, 0.3, { gravity: 9 });
 const splatTex = canvasTexture(128, 128, c => { c.fillStyle = '#fff'; c.beginPath(); c.arc(64, 64, 30, 0, 7); c.fill(); for (let i = 0; i < 26; i++) { const a = Math.random() * 7, r = 24 + Math.random() * 34; c.beginPath(); c.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 2 + Math.random() * 8 * (1 - r / 70), 0, 7); c.fill(); } });
+for (const k of KINDS) k.parts = halves(k);
+// Тавганд харуулах жижиг зураг
+{
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new THREE.Scene(), c = new THREE.PerspectiveCamera(30, 1, 0.1, 20); r.setSize(144, 144, false);
+  s.add(new THREE.HemisphereLight(0xffffff, 0xb8a890, 2.4)); const l = new THREE.DirectionalLight(0xffffff, 2); l.position.set(-2, 4, 5); s.add(l); c.position.set(0, 0, 5.6);
+  for (const k of KINDS) { const m = new THREE.Mesh(k.whole3d, vmat); m.rotation.set(k.name === 'Бууз' ? 0.5 : -0.35, 0.35, 0.1); s.add(m); r.render(s, c); k.icon = r.domElement.toDataURL(); s.remove(m); }
+  r.dispose(); r.forceContextLoss();
+}
 function halfMesh(k, side) {
-  const grp = new THREE.Group();
-  for (const [geo, m] of [[k.half, k.skinMat], [k.cap, k.cutMat]]) { const o = new THREE.Mesh(geo, m); o.castShadow = true; grp.add(o); }
-  grp.scale.set(k.sx ?? 1, k.sy ?? 1, 1);
-  if (side < 0) grp.rotation.y = Math.PI;
+  const grp = new THREE.Group(), [skin, cap] = k.parts[side > 0 ? 0 : 1];
+  for (const [geo, m] of [[skin, vmat], [cap, k.cutMat]]) { const o = new THREE.Mesh(geo, m); o.castShadow = true; grp.add(o); }
   return grp;
 }
 function launch(type, x = (Math.random() * 2 - 1) * halfW * 0.68, delay = 0) {
-  const kind = KINDS[Math.floor(Math.random() * KINDS.length)], mesh = new THREE.Group();
-  if (type === 'fruit') { mesh.add(halfMesh(kind, 1), halfMesh(kind, -1)); if (kind.stem) mesh.add(new THREE.Mesh(stemGeo, vmat)); } else { const o = new THREE.Mesh(type === 'bomb' ? bombGeo : pieGeo, vmat); o.castShadow = true; mesh.add(o); }
+  // Тавганд хэрэгтэй идээ арай олон гарна
+  const kind = Math.random() < 0.34 && S.need ? S.need : KINDS[Math.floor(Math.random() * KINDS.length)], mesh = new THREE.Group();
+  if (type === 'food') { mesh.add(halfMesh(kind, 1), halfMesh(kind, -1)); } else { const o = new THREE.Mesh(type === 'bomb' ? bombGeo : pieGeo, vmat); o.castShadow = true; mesh.add(o); }
   const small = Math.min(1, halfW / 5);
   mesh.scale.setScalar(Math.max(0.62, small));
   const top = 0.6 + Math.random() * 3.2, vy = Math.sqrt(2 * GRAV * (top + 6.6));
@@ -102,24 +74,42 @@ function launch(type, x = (Math.random() * 2 - 1) * halfW * 0.68, delay = 0) {
   mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
   if (type === 'pie') mesh.rotation.set(0.25, 0.3, Math.random() * 6);
   scene.add(mesh);
-  flying.push({ type, kind, mesh, delay, r: (type === 'fruit' ? kind.r : 0.95) * mesh.scale.x, v: V(-x * (0.05 + Math.random() * 0.16), vy), spin: type === 'pie' ? V(0, 0, 2) : V(Math.random() * 3 - 1.5, Math.random() * 3 - 1.5, Math.random() * 3 - 1.5) });
+  flying.push({ type, kind, mesh, delay, r: (type === 'food' ? kind.r : 0.95) * mesh.scale.x, v: V(-x * (0.05 + Math.random() * 0.16), vy), spin: type === 'pie' ? V(0, 0, 2) : V(Math.random() * 3 - 1.5, Math.random() * 3 - 1.5, Math.random() * 3 - 1.5) });
+}
+// ---------- Эмээгийн таваг ----------
+const plate = Object.assign(document.createElement('div'), { id: 'plate', hidden: true, innerHTML: '<img alt=""><div><b></b><span></span></div>' });
+document.body.append(plate);
+function order(done) {
+  const rest = KINDS.filter(k => k !== S.need); S.need = rest[Math.floor(Math.random() * rest.length)]; S.want = Math.min(5, 3 + Math.floor((S.plates ?? 0) / 2)); S.have = 0; drawPlate(done);
+}
+function drawPlate(pop) {
+  plate.querySelector('img').src = S.need.icon; plate.querySelector('b').textContent = S.need.name;
+  plate.querySelector('span').innerHTML = Array.from({ length: S.want }, (_, i) => `<i class="${i < S.have ? 'on' : ''}"></i>`).join(''); plate.querySelector('span').ariaLabel = `${S.have}/${S.want}`;
+  if (pop) { plate.classList.remove('pop'); void plate.offsetWidth; plate.classList.add('pop'); }
+}
+function serve(kind) {
+  if (kind !== S.need) return; S.have++; S.score += 5;
+  if (S.have < S.want) { drawPlate(true); return; }
+  S.plates++; S.score += 40; g.toast('Таваг дүүрлээ! +40'); sound.trick(); order(true);
 }
 function start() {
   for (const l of [flying, pieces, splats]) { for (const o of l) scene.remove(o.mesh); l.length = 0; }
-  Object.assign(S, { score: 0, cut: 0, best: 0, bombs: 0, t: 0, wait: 0.2, swipe: [], shake: 0, flash: 0, pie: 14 + Math.random() * 6 });
+  Object.assign(S, { score: 0, cut: 0, bombs: 0, plates: 0, foam: 0, t: 0, wait: 0.2, swipe: [], shake: 0, pie: 14 + Math.random() * 6 });
   for (const b of blades) Object.assign(b, { pts: [], last: null });
+  order();
 }
 function slice(o, dir) {
   o.dead = true;
   scene.remove(o.mesh);
   const at = o.mesh.position;
   if (o.type === 'bomb') {
-    S.score = Math.max(0, S.score - 30); S.bombs++; S.shake = 1; S.flash = 1;
-    juice.burst(80, at, 0xffa030, 8, 0.9); sound.crash(); g.toast('Бөмбөг! −30');
+    S.score = Math.max(0, S.score - 30); S.bombs++; S.shake = 0.6; S.foam = 1;
+    juice.burst(150, at, 0xffffff, 7, 1.3); sound.thump(0.8, 900); sound.tone(900, 180, 0.5, 0.12, 'sawtooth'); g.toast('Айраг асгарлаа! −30');
+    for (let i = 0; i < 9; i++) splat(V(at.x + (Math.random() - 0.5) * 7, at.y + (Math.random() - 0.5) * 5), 0xffffff, 2.4 + Math.random() * 2.6, 3);
     return;
   }
   const pie = o.type === 'pie', color = pie ? 0xffd05a : o.kind.juice, ang = Math.atan2(dir.y, dir.x);
-  if (pie) { S.score += 50; g.toast('Алтан хуушуур +50'); sound.trick(); } else { S.score += o.kind.pts; S.cut++; S.swipe.push(S.t); }
+  if (pie) { S.score += 50; g.toast('Алтан хуушуур +50'); sound.trick(); } else { S.score += o.kind.pts; S.cut++; S.swipe.push(S.t); serve(o.kind); }
   sound.thump(0.35, 3200); sound.tone(500 + Math.random() * 200, 160, 0.13, 0.14, 'triangle');
   juice.burst(30, at, color, 5, 0.8);
   // Хагасууд зүсэлтийн хоёр тийш нисэнэ
@@ -134,11 +124,14 @@ function slice(o, dir) {
     const n = V(Math.cos(ang + Math.PI / 2) * side, Math.sin(ang + Math.PI / 2) * side);
     pieces.push({ mesh, v: V(o.v.x + n.x * 3, Math.max(o.v.y * 0.4, 0) + n.y * 3 + 1.2), w: side * (1 + Math.random() * 2) });
   }
-  const sp = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: splatTex, color, transparent: true, opacity: 0.75, depthWrite: false }));
-  sp.position.set(at.x * 1.15, at.y * 1.15, -2.36 + Math.random() * 0.03); sp.rotation.z = Math.random() * 7; sp.scale.setScalar(o.r * 3.6);
-  scene.add(sp); splats.push({ mesh: sp, life: 4 });
+  splat(at, color, o.r * 2.6, 2.5);
 }
-/** Илдний хоёр байрлалын хоорондох зураасанд таарсан бүхнийг зүснэ. */
+function splat(at, color, size, life) {
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: splatTex, color, transparent: true, opacity: 0.75, depthWrite: false }));
+  sp.position.set(at.x * 1.15, at.y * 1.15, -2.2 + Math.random() * 0.03); sp.rotation.z = Math.random() * 7; sp.scale.setScalar(size);
+  scene.add(sp); splats.push({ mesh: sp, life });
+}
+/** Гарын хоёр байрлалын хоорондох зураасанд таарсан бүхнийг зүснэ. */
 function moveBlade(b, x, y, now) {
   const p = V(x, y, 0), l = b.last;
   b.last = { p, now };
@@ -149,7 +142,7 @@ function moveBlade(b, x, y, now) {
   for (const o of flying) {
     if (o.dead || o.delay > 0) continue;
     const c = o.mesh.position, t = Math.max(0, Math.min(1, ((c.x - l.p.x) * d.x + (c.y - l.p.y) * d.y) / (len * len || 1)));
-    // Бөмбөгөнд санамсаргүй хүрэхийг өршөөнгүй болгоно
+    // Айрганд санамсаргүй хүрэхийг өршөөнгүй болгоно
     if (Math.hypot(l.p.x + d.x * t - c.x, l.p.y + d.y * t - c.y) < o.r + (o.type === 'bomb' ? -0.15 : 0.4)) slice(o, d);
   }
 }
@@ -170,15 +163,14 @@ function update(dt) {
   }
   if (S.swipe.length && S.t - S.swipe.at(-1) > 0.3) {
     const n = S.swipe.length;
-    S.best = Math.max(S.best, n);
-    if (n >= 3) { S.score += n * 10; g.toast(`${n} жимс нэг дор +${n * 10}`); sound.trick(); }
+    if (n >= 3) { S.score += n * 10; g.toast(`${n} идээ нэг дор +${n * 10}`); sound.trick(); }
     S.swipe = [];
   }
   S.wait -= dt;
   if (S.wait > 0) return;
   const hard = Math.min(1, S.t / 45), n = 1 + Math.floor(Math.random() * (2 + hard * 3));
   const mid = (Math.random() * 2 - 1) * halfW * 0.4;
-  for (let i = 0; i < n; i++) launch('fruit', Math.max(-halfW * 0.8, Math.min(halfW * 0.8, mid + (i - (n - 1) / 2) * 1.9)), i * 0.08);
+  for (let i = 0; i < n; i++) launch('food', Math.max(-halfW * 0.8, Math.min(halfW * 0.8, mid + (i - (n - 1) / 2) * 1.9)), i * 0.08);
   if (S.t > 6 && Math.random() < 0.22 + hard * 0.25) launch('bomb', undefined, 0.35);
   if (S.t > S.pie) { launch('pie'); S.pie = S.t + 16 + Math.random() * 8; }
   S.wait = 1.75 - hard * 0.75 + n * 0.08;
@@ -194,15 +186,17 @@ for (const b of blades) {
   b.tip = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshBasicMaterial({ color: b.color, depthTest: false }));
   b.tip.renderOrder = 10; scene.add(b.tip);
 }
+const foam = Object.assign(document.createElement('div'), { id: 'foam' }); document.body.append(foam);
 let demo = 0;
 function render(dt, time) {
-  if (g.mode === 'title' || g.mode === 'board' || g.mode === 'loading') { demo -= dt; if (demo <= 0) { demo = 0.75; if (flying.length < 7) launch(Math.random() < 0.12 ? 'pie' : 'fruit', (Math.random() * 2 - 1) * halfW * 0.45); } }
+  if (g.mode === 'title' || g.mode === 'board' || g.mode === 'loading') { demo -= dt; if (demo <= 0) { demo = 0.75; if (flying.length < 7) launch(Math.random() < 0.12 ? 'pie' : 'food', (Math.random() * 2 - 1) * halfW * 0.45); } }
   if (g.mode !== 'over') for (const o of flying) {
     if (o.delay > 0) { o.delay -= dt; continue; }
     o.v.y -= GRAV * dt;
     o.mesh.position.addScaledVector(o.v, dt);
     o.mesh.rotation.x += o.spin.x * dt; o.mesh.rotation.y += o.spin.y * dt; o.mesh.rotation.z += o.spin.z * dt;
-    if (o.type === 'bomb' && Math.random() < dt * 40) juice.burst(1, V(o.mesh.position.x, o.mesh.position.y + 1.1, 0.4), 0xffc040, 1.4, 0.35);
+    if (o.type === 'bomb') { const q = 1 + Math.sin(time * 14) * 0.06; o.mesh.children[0].scale.set(q, 2 - q, q); }
+    if (o.type === 'bomb' && Math.random() < dt * 40) juice.burst(1, V(o.mesh.position.x, o.mesh.position.y + 1.1, 0.4), 0xffffff, 1.6, 0.5);
     if (o.mesh.position.y < -7 && o.v.y < 0) { o.dead = true; scene.remove(o.mesh); }
   }
   for (let i = flying.length; i--;) if (flying[i].dead) flying.splice(i, 1);
@@ -224,9 +218,8 @@ function render(dt, time) {
     }
     b.ribbon.pos.needsUpdate = true;
   });
-  S.shake = Math.max(0, S.shake - dt * 2.5); S.flash = Math.max(0, S.flash - dt * 3);
+  S.shake = Math.max(0, S.shake - dt * 2.5); S.foam = Math.max(0, S.foam - dt * 0.9); foam.style.opacity = g.mode === 'play' ? Math.min(0.55, S.foam) : 0; plate.hidden = !['play', 'count'].includes(g.mode);
   const k = g.calm ? 0 : S.shake * 0.35;
   camera.position.set((Math.random() - 0.5) * k, (Math.random() - 0.5) * k, 14);
-  sun.color.set(S.flash > 0.05 ? 0xff5a30 : 0xfff0d0);
 }
 g.run();
