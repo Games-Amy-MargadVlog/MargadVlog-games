@@ -289,7 +289,7 @@ function walk(p, speed, dt, carry = false, vee = false) {
   p.body.position.y = p.head.position.y = 0; p.head.position.y = 1.3 + Math.abs(Math.cos(p.stride)) * 0.05 * k;
   p.head.rotation.z = Math.sin(p.stride) * 0.05 * k + (vee ? 0.16 : 0);
 }
-const lookOf = q => { const [deel, trim, sash] = DEELS[q?.deel] ?? DEELS.green; return { deel, trim, sash, girl: true, cap: q?.hat in HATS && q.hat !== 'none' ? q.hat : undefined, s: 1.12 }; };
+const lookOf = q => { const [deel, trim, sash] = DEELS[q?.deel] ?? DEELS.green; return { deel, trim, sash, hair: 0x4b2a19, girl: true, cap: q?.hat in HATS && q.hat !== 'none' ? q.hat : undefined, s: 1.12 }; };
 
 // ---------- Мал ----------
 const legsOf = (c, x, z, h, r, hoof = 0x2a211c) => [-1, 1].flatMap(i => [-1, 1].flatMap(j => [cyl(r, r * 0.8, h, c, { x: i * x, y: h / 2, z: j * z }, 7), cyl(r * 0.95, r, 0.07, hoof, { x: i * x, y: 0.035, z: j * z }, 7)].map(q => tagLeg(q, h, j * z, i * j))));
