@@ -72,3 +72,4 @@ dt{font-size:14px}dd{margin:0;font-weight:700;font-size:19px}
 @media(max-height:640px){#title{gap:10px}.card{padding:14px 18px}.lead{margin:8px 0 10px}.panel{padding:16px;gap:10px}[data-mode=calibrate] #camBox{width:min(300px,50vw)}}
 @media(prefers-reduced-motion:reduce){#toast.go{animation:none;opacity:1}}
 #hud button{white-space:nowrap}
+@media(max-width:640px){#full{display:none}}

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { keepFit, spot, fullButton } from '../../shared/fit.js';
 import { World, center, centerSlope, ground, HALF, RAMP } from './world.js';
 import { Rider } from './rider.js';
 import { MotionTracker } from './motion.js';
@@ -28,11 +29,12 @@ const rider = new Rider();
 scene.add(rider.root);
 function resize() {
   renderer.setPixelRatio(ratio);
-  renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight;
+  const cv = renderer.domElement, W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
   camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize);
+addEventListener('resize', resize); keepFit(); fullButton(document.getElementById('full'), 'Бүтэн дэлгэц');
 resize();
 
 const dot = (() => {
@@ -296,7 +298,7 @@ addEventListener('blur', () => { keys.clear(); touch.lean = 0; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') setPaused(true, 'Түр зогссон'); });
 $('scene').addEventListener('pointerdown', e => {
   document.activeElement?.blur();
-  Object.assign(touch, { lean: e.clientX < innerWidth / 2 ? -1 : 1, id: e.pointerId, y: e.clientY });
+  Object.assign(touch, { lean: spot(e, renderer.domElement).x < 0.5 ? -1 : 1, id: e.pointerId, y: e.clientY });
 });
 addEventListener('pointermove', e => {
   if (e.pointerId === touch.id && touch.y - e.clientY > 45) { jumpAt = performance.now(); touch.y = e.clientY; }
@@ -514,9 +516,10 @@ function present(dt, time, input) {
   camera.rotateZ(roll);
   // Нүүр хуудсанд гулгагчийг картын хажууд, баруун талд харуулна
   const shift = title && !narrow ? -0.31 : 0;
-  if (shift !== viewShift || (shift && camera.view?.fullWidth !== innerWidth)) {
+  const W = renderer.domElement.clientWidth || innerWidth, H = renderer.domElement.clientHeight || innerHeight;
+  if (shift !== viewShift || (shift && camera.view?.fullWidth !== W)) {
     viewShift = shift;
-    if (shift) camera.setViewOffset(innerWidth, innerHeight, shift * innerWidth, 0, innerWidth, innerHeight);
+    if (shift) camera.setViewOffset(W, H, shift * W, 0, W, H);
     else camera.clearViewOffset();
   }
   const fov = (narrow ? 72 : 58) + (calm ? 0 : S.speed * 0.45);

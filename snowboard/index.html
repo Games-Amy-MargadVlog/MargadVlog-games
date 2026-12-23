@@ -120,6 +120,7 @@ dt{font-size:14px}dd{margin:0;font-weight:700;font-size:19px}
 }
 @media(max-height:640px){#title{gap:12px}.moves svg{height:52px}.card{padding:14px 18px}.panel{padding:16px;gap:10px}[data-mode=calibrate] #camBox{width:min(300px,50vw)}}
 @media(prefers-reduced-motion:reduce){#toast.go{animation:none;opacity:1}}
+@media(max-width:640px){#full{display:none}}
 </style>
 </head>
 <body>
@@ -171,7 +172,7 @@ dt{font-size:14px}dd{margin:0;font-weight:700;font-size:19px}
   </div>
   <div>
     <div id="hearts" role="img"><svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg><svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg><svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg></div>
-    <div class="row" style="gap:8px"><button class="small" id="mute">Дуу хаах</button><button class="small" id="exit">Гарах</button></div>
+    <div class="row" style="gap:8px"><button class="small" id="full"></button><button class="small" id="mute">Дуу хаах</button><button class="small" id="exit">Гарах</button></div>
   </div>
 </div>
 <div id="timer" class="num" data-for="count play" hidden>60</div>

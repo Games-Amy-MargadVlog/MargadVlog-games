@@ -41,4 +41,4 @@ export const UI = {
   coins: 'Pick up your coins', stall: 'Put it on the shop table', wool: 'Get wool from the sheep', grow: 'The wool is growing', can: 'You can buy:', next: 'Next:', done: 'You are a real herder now!', film: 'You can film a vlog here', full: 'Basket is full. Sell it or make something',
 };
 /** Дундын хэсгийн (shared/engine.js) үгс. */
-export const WORDS = { 'Бүх тоглоом': 'All games', 'Дуу хаах': 'Mute', 'Дуу нээх': 'Sound on', 'Гарах': 'Exit', 'Түр зогссон': 'Paused', 'Үргэлжлүүлэх': 'Continue', 'Гараар тоглох': 'Play', 'Эхлэх': 'Play' };
+export const WORDS = { 'Бүтэн дэлгэц': 'Full screen', 'Бүх тоглоом': 'All games', 'Дуу хаах': 'Mute', 'Дуу нээх': 'Sound on', 'Гарах': 'Exit', 'Түр зогссон': 'Paused', 'Үргэлжлүүлэх': 'Continue', 'Гараар тоглох': 'Play', 'Эхлэх': 'Play' };

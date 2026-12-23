@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { PoseCamera } from '../snowboard/js/pose.js';
 import { Scoreboard } from '../snowboard/js/scoreboard.js';
 import { Sound } from '../snowboard/js/audio.js';
+import { keepFit, spot, fullButton } from './fit.js';
 import { readBody, handsUp } from './body.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/';
@@ -31,7 +32,7 @@ const page = c => `
 <div class="center" data-for="board" hidden><div class="panel"><h2>Онооны самбар</h2><p>Энэ төхөөрөмж дээрх эхний 10</p><ol class="board" id="boardList"></ol>
   <div class="row"><button class="main" id="closeBoard">Буцах</button><button id="clearBoard"></button></div></div></div>
 <div id="hud" data-for="count play" hidden><div id="stats"><div id="score" class="num">0</div><div id="sub"></div></div>
-  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="small" id="mute"></button><button class="small" id="exit">Гарах</button></div></div>
+  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="small" id="full"></button><button class="small" id="mute"></button><button class="small" id="exit">Гарах</button></div></div>
 <div id="timer" class="num" data-for="count play" hidden></div>
 <div id="toast" role="status"></div>
 <div id="stick" hidden><i></i></div>
@@ -89,15 +90,16 @@ export function createGame(cfg) {
   let ratio = Math.min(devicePixelRatio, 2);
   function resize() {
     renderer.setPixelRatio(ratio);
-    renderer.setSize(innerWidth, innerHeight, false);
-    camera.aspect = innerWidth / innerHeight;
+    const cv = renderer.domElement, W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight;
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H;
     // Нүүр хуудсанд 3D дүрийг картын хажууд харуулна
-    if (g.mode === 'title' && camera.aspect > 1.1) camera.setViewOffset(innerWidth, innerHeight, -0.24 * innerWidth, 0, innerWidth, innerHeight);
+    if (g.mode === 'title' && camera.aspect > 1.1) camera.setViewOffset(W, H, -0.24 * W, 0, W, H);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     cfg.resize?.(camera.aspect);
   }
-  addEventListener('resize', resize);
+  addEventListener('resize', resize); keepFit(); fullButton($('full'), tr('Бүтэн дэлгэц'));
   const perf = { n: 0, sum: 0 };
   function adapt(ms) {
     if (ms > 200) return;
@@ -291,14 +293,14 @@ export function createGame(cfg) {
   addEventListener('blur', () => g.keys.clear());
   document.addEventListener('visibilitychange', () => { if (document.hidden && g.mode === 'play') pause(true); });
   let touchSeen = matchMedia('(pointer: coarse)').matches, stickId = null, lookId = null, origin = null, lastLook = null;
-  const place = e => { g.pointer.x = e.clientX / innerWidth * 2 - 1; g.pointer.y = 1 - e.clientY / innerHeight * 2; g.pointer.type = e.pointerType; };
+  const place = e => { const p = spot(e, $('scene')); g.pointer.x = p.x * 2 - 1; g.pointer.y = 1 - p.y * 2; g.pointer.type = e.pointerType; };
   $('scene').addEventListener('pointerdown', e => {
     document.activeElement?.blur();
     if (e.pointerType === 'touch' && !touchSeen) { touchSeen = true; $('pads').hidden = !(cfg.buttons && g.mode === 'play'); }
-    if (stickId === null && (cfg.stick === 'all' || (cfg.stick && e.pointerType === 'touch' && e.clientX < innerWidth * 0.5))) {
+    if (stickId === null && (cfg.stick === 'all' || (cfg.stick && e.pointerType === 'touch' && spot(e, $('scene')).x < 0.5))) {
       stickId = e.pointerId;
       origin = [e.clientX, e.clientY];
-      Object.assign($('stick').style, { left: e.clientX + 'px', top: e.clientY + 'px' });
+      Object.assign($('stick').style, { left: spot(e, $('scene')).x * 100 + '%', top: spot(e, $('scene')).y * 100 + '%' });
       $('stick').firstElementChild.style.transform = '';
       $('stick').hidden = false;
       return;
