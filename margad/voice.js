@@ -14,6 +14,10 @@ export class Voice {
     this.sound = sound; this.lang = lang; this.cache = {}; this.last = {}; this.until = 0; this.turn = 0;
     this.text = Object.fromEntries(PHRASES.map(([id, mn, en]) => [id, lang === 'en' ? en : mn]));
     globalThis.speechSynthesis?.getVoices();
+    // iPhone-ы чимээгүй товч асаалттай байсан ч Маргадын хоолой гарна. Чихэвч салгахад зогссон дууг буцааж асаана.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* хуучин хөтөч */ }
+    const wake = () => { const c = sound.ctx; if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); };
+    addEventListener('pointerdown', wake, true); navigator.mediaDevices?.addEventListener?.('devicechange', wake);
   }
   get talking() { return performance.now() < this.until; }
   async load(id) {

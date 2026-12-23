@@ -3,8 +3,13 @@ import { PHRASES } from '../phrases.js';
 import { local } from '../voice.js';
 
 const $ = id => document.getElementById(id), RATE = 24000, MAX = 9000;
-let lang = 'mn', ctx, live = null, have = new Set(), player;
-const audio = () => { ctx ??= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); return ctx; };
+let lang = 'mn', live = null, have = new Set(), url;
+// Энгийн <audio>-гаар тоглуулна: iPhone-ы чимээгүй товч асаалттай, чихэвч салгасан үед ч чанга яригчаар гарна
+const player = new Audio(), OFF = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+const session = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* хуучин хөтөч */ } };
+/** Товч дарах агшинд дуудна: хөтөч дараа нь өөрөө тоглуулахыг зөвшөөрнө. */
+const HUSH = URL.createObjectURL(new Blob([pcm(new Float32Array(480))], { type: 'audio/wav' })); let ready = false;
+const unlock = () => { if (ready) return; ready = true; player.src = HUSH; player.play().catch(() => { ready = false; }); };
 const say = (text, bad = false) => { $('msg').hidden = !text; $('msg').textContent = text; $('msg').classList.toggle('bad', bad); if (bad) $('msg').scrollIntoView({ block: 'center' }); };
 
 function trim(buf) {
@@ -15,31 +20,34 @@ function trim(buf) {
   const on = v => v > Math.max(0.005, peak * 0.07), a = Math.max(0, loud.findIndex(on) - 5) * n, b = Math.min(d.length, (loud.findLastIndex(on) + 10) * n);
   return { from: a / buf.sampleRate, length: (b - a) / buf.sampleRate };
 }
-async function toWav(data) {
-  const buf = await audio().decodeAudioData(data), cut = trim(buf);
-  if (!cut || cut.length < 0.25) return null;
-  const off = new OfflineAudioContext(1, Math.ceil(cut.length * RATE), RATE), src = off.createBufferSource(), low = off.createBiquadFilter();
-  src.buffer = buf; low.type = 'highpass'; low.frequency.value = 90; src.connect(low).connect(off.destination); src.start(0, cut.from, cut.length);
-  const d = (await off.startRendering()).getChannelData(0); let top = 0; for (const v of d) top = Math.max(top, Math.abs(v));
-  const gain = Math.min(12, 0.9 / (top || 1)), out = new DataView(new ArrayBuffer(44 + d.length * 2)), str = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+/** Дууг 16 битийн WAV болгоно. */
+function pcm(d, gain = 1) {
+  const out = new DataView(new ArrayBuffer(44 + d.length * 2)), str = (o, t) => [...t].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0))), fade = RATE * 0.01;
   str(0, 'RIFF'); out.setUint32(4, 36 + d.length * 2, true); str(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, RATE, true); out.setUint32(28, RATE * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); str(36, 'data'); out.setUint32(40, d.length * 2, true);
-  const fade = RATE * 0.01;
   for (let i = 0; i < d.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i] * gain * Math.min(1, i / fade, (d.length - i) / fade))) * 32767, true);
   return out.buffer;
 }
+async function toWav(data) {
+  const buf = await new OFF(1, 1, 44100).decodeAudioData(data), cut = trim(buf);
+  if (!cut || cut.length < 0.25) return null;
+  const off = new OFF(1, Math.ceil(cut.length * RATE), RATE), src = off.createBufferSource(), low = off.createBiquadFilter();
+  src.buffer = buf; low.type = 'highpass'; low.frequency.value = 90; src.connect(low).connect(off.destination); src.start(0, cut.from, cut.length);
+  const d = (await off.startRendering()).getChannelData(0); let top = 0; for (const v of d) top = Math.max(top, Math.abs(v));
+  return pcm(d, Math.min(12, 0.9 / (top || 1)));
+}
 async function record(id) {
   if (live) { const same = live.id === id; live.stop(); if (same) return; await live.done; }
-  audio(); stopPlay(); say('');
-  let stream;
+  stopPlay(); unlock(); say('');
+  let stream; session('play-and-record');
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); } catch (e) {
-    say(!navigator.mediaDevices ? 'Энэ хөтөч дотор микрофон ажиллахгүй. Safari эсвэл Chrome-оор нээгээрэй.' : e.name === 'NotAllowedError' ? 'Микрофоны зөвшөөрөл алга. Хөтчийн тохиргооноос микрофоныг зөвшөөрөөд дахин дарна уу.' : 'Микрофон ажиллахгүй байна. Safari эсвэл Chrome-оор нээж үзээрэй.', true); return;
+    session('playback'); say(!navigator.mediaDevices ? 'Энэ хөтөч дотор микрофон ажиллахгүй. Safari эсвэл Chrome-оор нээгээрэй.' : e.name === 'NotAllowedError' ? 'Микрофоны зөвшөөрөл алга. Хөтчийн тохиргооноос микрофоныг зөвшөөрөөд дахин дарна уу.' : 'Микрофон ажиллахгүй байна. Safari эсвэл Chrome-оор нээж үзээрэй.', true); return;
   }
   const r = new MediaRecorder(stream), parts = [], key = `${lang}/${id}`;
   let end; const me = live = { id, done: new Promise(ok => { end = ok; }), stop: () => { if (r.state !== 'inactive') r.stop(); } };
   const timer = setTimeout(me.stop, MAX);
   r.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
   r.onstop = async () => {
-    clearTimeout(timer); stream.getTracks().forEach(t => t.stop()); if (live === me) live = null;
+    clearTimeout(timer); stream.getTracks().forEach(t => t.stop()); session('playback'); if (live === me) live = null;
     try {
       const wav = await toWav(await new Blob(parts, { type: r.mimeType }).arrayBuffer());
       if (wav) { await local.set(key, wav); have.add(key); play(key); } else say('Дуу сонсогдсонгүй. Арай ойроос, чанга хэлээд дахин бичээрэй.', true);
@@ -48,8 +56,12 @@ async function record(id) {
   };
   r.start(); draw();
 }
-const stopPlay = () => { try { player?.stop(); } catch { /* дууссан */ } player = null; };
-async function play(key) { const data = await local.get(key); stopPlay(); if (!data) return; const s = player = audio().createBufferSource(); s.buffer = await ctx.decodeAudioData(data.slice(0)); s.connect(ctx.destination); s.start(); }
+const stopPlay = () => player.pause();
+async function play(key) {
+  session('playback'); const data = await local.get(key); if (!data) return;
+  if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(new Blob([data], { type: 'audio/wav' })); player.src = url; player.currentTime = 0; ready = true;
+  try { await player.play(); } catch (e) { if (e.name !== 'AbortError') say('Бичлэг хадгалагдлаа. «Сонсох» товчийг дарж сонсоорой.'); }
+}
 
 function draw() {
   $('list').replaceChildren(...PHRASES.map(([id, mn, en, season]) => {
@@ -57,7 +69,7 @@ function draw() {
     p.textContent = `${season ? '❄️ ' : ''}${lang === 'en' ? en : mn}`; p.lang = lang;
     const b = (text, fn, cls = '') => { const q = Object.assign(document.createElement('button'), { textContent: text, className: cls, onclick: fn }); row.append(q); };
     b(on ? 'Болсон' : has ? 'Дахин бичих' : 'Бичих', () => record(id), 'rec');
-    if (has && !on) { b('Сонсох', () => play(key)); b('Устгах', async () => { await local.del(key); have.delete(key); draw(); }); }
+    if (has && !on) { b('Сонсох', () => { unlock(); play(key); }); b('Устгах', async () => { await local.del(key); have.delete(key); draw(); }); }
     li.className = `${on ? 'on ' : ''}${has ? 'has' : ''}`; li.dataset.id = id; li.append(p, row); return li;
   }));
   const n = l => PHRASES.filter(q => have.has(`${l}/${q[0]}`)).length;
