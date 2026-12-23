@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<title>Хөдөөгийн өглөө</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta property="og:title" content="Хөдөөгийн өглөө">
+<meta property="og:image" content="https://games-amy-margadvlog.github.io/covers/morning.jpg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Unbounded:wght@700;800&display=swap">
+<link rel="stylesheet" href="../shared/shell.css">
+<style>:root{--sky:#17386b;--main:#d8432b;--accent:#ffc93d;--ink:#1b2447}
+#how{position:fixed;left:50%;bottom:20px;translate:-50% 0;width:max-content;max-width:min(560px,calc(100vw - 32px));background:var(--paper);border-radius:20px;padding:12px 22px 14px;text-align:center;font:800 clamp(19px,2.6vw,28px)/1.2 Unbounded,Rubik,sans-serif;pointer-events:none;z-index:2}
+#how .bar{margin-top:10px;width:100%;min-width:180px}
+#how[hidden]{display:none}
+@media(max-width:900px){.cam #how{left:14px;translate:none;max-width:calc(100vw - 176px)}.cam #how .bar{min-width:0}}</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<script type="module" src="game.js"></script>
+</body>
+</html>

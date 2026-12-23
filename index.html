@@ -17,7 +17,12 @@ header{padding-top:44px;color:#fff}
 h1,h2{font-family:Unbounded,Rubik,sans-serif;line-height:1.1;margin:0}
 h1{font-size:clamp(30px,5vw,52px);overflow-wrap:break-word}
 header p{margin:12px 0 28px;font-size:19px}
-main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:24px;padding-bottom:56px}
+main{padding-bottom:56px}
+.group{color:#fff;font-size:clamp(24px,3.4vw,34px);margin-top:12px}
+.about{color:#fff;margin:8px 0 18px}
+section+section{margin-top:44px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:24px}
+@media(min-width:1000px){.list:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
 .game{display:flex;flex-direction:column;background:#fff;border-radius:24px;overflow:hidden;color:inherit;text-decoration:none}
 .game img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
 .game div{display:flex;flex-direction:column;flex:1;padding:22px 24px 24px}
@@ -26,11 +31,6 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),
 .game span{margin-top:auto;align-self:flex-start;background:#e23a16;color:#fff;font-weight:700;padding:14px 28px;border-radius:14px}
 .game:hover span{background:#c22e0e}
 .game:focus-visible{outline:4px solid #ffd23c;outline-offset:4px}
-@media(min-width:800px){
-  .game:only-child{grid-column:1/-1;display:grid;grid-template-columns:3fr 2fr}
-  .game:only-child div{justify-content:center;padding:36px}
-  .game:only-child span{margin-top:0}
-}
 </style>
 </head>
 <body>
@@ -39,7 +39,11 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),
   <p>Татахгүйгээр хөтчөөрөө шууд тоглоорой.</p>
 </header>
 <main>
-  <!-- Шинэ тоглоом нэмэх: хавтсыг нь энд тавиад, доорх <a class="game"> хэсгийг хуулж засна -->
+<!-- Шинэ тоглоом нэмэх: хавтсыг нь энд тавиад, тохирох бүлэгт <a class="game"> хэсгийг хуулж засна -->
+<section aria-labelledby="tradition">
+<h2 class="group" id="tradition">Уламжлал</h2>
+<p class="about">Малчны ахуй, хөдөөгийн амьдралтай танилцана</p>
+<div class="list">
   <a class="game" href="margad/?season=winter">
     <img src="covers/margad-winter.jpg" width="1200" height="750" alt="Үслэг малгайтай Маргад цастай хотондоо хонь, үнээ, тэмээнийхээ дэргэд">
     <div>
@@ -56,16 +60,22 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),
       <span>Тоглох</span>
     </div>
   </a>
-  <a class="game" href="snowboard/">
-    <img src="covers/snowboard.jpg" width="1200" height="750" alt="Цасан уулаар гулгаж буй сноубордчин">
+  <a class="game" href="morning/">
+    <img src="covers/morning.jpg" width="1200" height="750" alt="Цаасан тал нутагт мандах нарны өмнө гараа өргөсөн Маргад, Мими" loading="lazy">
     <div>
-      <h2>Цасан хавтан</h2>
-      <p>Камерын өмнө бөхийж эргээд, үсэрч саад даваарай. 60 секундийн уралдаан, онооны самбартай. Гар болон хүрэлтээр ч тоглоно.</p>
+      <h2>Хөдөөгийн өглөө</h2>
+      <p>Гараа хөдөлгөж цаасан зургийг амилуул. Цонх арчиж, даллаж мэндэлж, гэрийн гадас цохиж, айраг бүлж, нараа мандуулаарай.</p>
       <span>Тоглох</span>
     </div>
   </a>
+</div>
+</section>
+<section aria-labelledby="move">
+<h2 class="group" id="move">Хөдөлгөөн</h2>
+<p class="about">Камерын өмнө биеэрээ тоглоно. Гараар ч тоглож болно</p>
+<div class="list">
   <a class="game" href="boxing/">
-    <img src="covers/boxing.jpg" width="1200" height="750" alt="Боксын рингэн дээрх Мими дасгалжуулагч">
+    <img src="covers/boxing.jpg" width="1200" height="750" alt="Боксын рингэн дээрх Мими дасгалжуулагч" loading="lazy">
     <div>
       <h2>Бокс</h2>
       <p>Камерын өмнө гараараа цохиж, бөхийж бултаарай. Мими дасгалжуулагчийн бээлий гэрэлтэх бүрд оноо авна.</p>
@@ -88,22 +98,38 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),
       <span>Тоглох</span>
     </div>
   </a>
-  <a class="game" href="submarine/">
-    <img src="covers/submarine.jpg" width="1200" height="750" alt="Сонар дохиогоор гэрэлтсэн нуурын ёроол дахь шар шумбагч онгоц" loading="lazy">
+  <a class="game" href="snowboard/">
+    <img src="covers/snowboard.jpg" width="1200" height="750" alt="Цасан уулаар гулгаж буй сноубордчин" loading="lazy">
     <div>
-      <h2>Хөвсгөлийн гүнд</h2>
-      <p>Харанхуй, манантай ус. Сонар дохиогоор эргэн тойрноо гэрэлтүүлж 8 эрдэнийг ол. Гар эсвэл хүрэлтээр тоглоно.</p>
+      <h2>Цасан хавтан</h2>
+      <p>Камерын өмнө бөхийж эргээд, үсэрч саад даваарай. 60 секундийн уралдаан, онооны самбартай. Гар болон хүрэлтээр ч тоглоно.</p>
       <span>Тоглох</span>
     </div>
   </a>
-  <a class="game" href="ulaanbaatar/">
-    <img src="covers/ulaanbaatar.jpg" width="1200" height="750" alt="Нар жаргах үеийн Сүхбаатарын талбай" loading="lazy">
+</div>
+</section>
+<section aria-labelledby="learn">
+<h2 class="group" id="learn">Хичээл</h2>
+<p class="about">Үсэг, тоогоо тоглож сурна</p>
+<div class="list">
+  <a class="game" href="useg/">
+    <img src="covers/useg.jpg" width="1200" height="750" alt="Цагаан толгойн үсэг ба зурагтай үг" loading="lazy">
     <div>
-      <h2>Улаанбаатар алхалт</h2>
-      <p>Нар жаргах үеийн хотын төвөөр чөлөөтэй алхаж, 8 газрыг үз. Гар эсвэл хүрэлтээр тоглоно.</p>
-      <span>Тоглох</span>
+      <h2>Цагаан толгой</h2>
+      <p>Монгол 35 үсгээ таньж, үе холбож, үг уншиж, зургийг нь хараад үг бүтээнэ. 1-р ангийнханд.</p>
+      <span>Эхлэх</span>
     </div>
   </a>
+  <a class="game" href="too/">
+    <img src="covers/too.jpg" width="1200" height="750" alt="Улаан, хөх цэгээр тоолох нэмэх бодлого" loading="lazy">
+    <div>
+      <h2>Нэмэх, хасах</h2>
+      <p>0-10 эсвэл 0-20 хүртэлх тоогоор бодно. Цэгээр тоолж ойлгоод, дараа нь шалгалтаа өгөөрэй. 1-р ангийнханд.</p>
+      <span>Эхлэх</span>
+    </div>
+  </a>
+</div>
+</section>
 </main>
 </body>
 </html>
