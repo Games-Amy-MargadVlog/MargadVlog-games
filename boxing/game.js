@@ -1,7 +1,7 @@
 import { createGame } from '../shared/engine.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { part, merge, box, cyl, ball, stretch, Particles, canvasTexture } from '../shared/geo.js';
+import { part, merge, box, cyl, ball, cone, stretch, Particles, canvasTexture } from '../shared/geo.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -14,7 +14,7 @@ let head = { x: 0, y: 0 }, kx = 0.62, shake = 0;
 
 const g = createGame({
   id: 'boxing', title: 'Бокс', seconds: 60,
-  lead: 'Капибара дасгалжуулагчийн бээлий гэрэлтэх бүрд цохи, савахад нь бултаарай.',
+  lead: 'Номио дасгалжуулагчийн бээлий гэрэлтэх бүрд цохи, савахад нь бултаарай.',
   moves: [['Цохи', 'гэрэлтсэн бээлий рүү гараа хурдан сунга'], ['Өнгөө тааруул', 'улааныг зүүн, цэнхрийг баруун гараар: давхар оноо'], ['Бултах', 'хажуу тийш бөхий эсвэл суу']],
   note: 'Камераас 2 метр орчим зайд, хоёр гар чинь багтахаар зогс. Гараар: бээлий дээр дар, бултахдаа ← → товч эсвэл дэлгэцийг хажуу тийш шудар. Камерын дүрс хаашаа ч илгээгдэхгүй.',
   ready: () => 'Сайн байна. Хоёр гараа цээжиндээ бэлэн барь',
@@ -64,7 +64,7 @@ const add = (geo, m = mat, parent = scene) => { const o = new THREE.Mesh(geo, m)
   S.crowd = add(merge(crowd), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
   S.crowd.castShadow = false;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.5), new THREE.MeshBasicMaterial({ fog: false, transparent: true, map: canvasTexture(1536, 256, (c, w, h) => {
-    c.fillStyle = '#c0222a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe9c9'; c.font = '800 130px Unbounded, sans-serif'; c.textAlign = 'center'; c.fillText('КАПИБАРЫН РИНГ', w / 2, 175, w - 60);
+    c.fillStyle = '#c0222a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe9c9'; c.font = '800 130px Unbounded, sans-serif'; c.textAlign = 'center'; c.fillText('НОМИОГИЙН РИНГ', w / 2, 175, w - 60);
   }) }));
   sign.position.set(0, 6.1, -11); scene.add(sign); S.sign = sign;
   // Гэрлийн цацраг
@@ -74,34 +74,30 @@ const add = (geo, m = mat, parent = scene) => { const o = new THREE.Mesh(geo, m)
   }
 }
 
-// --- Капибара ---
-const FUR = 0x9a6237, FUR2 = 0xad7242, CREAM = 0xcf9a66, DARK = 0x4a2d20;
+// --- Номио: од гарагаас ирсэн цэнхэр найз (өөрсдийн зохиосон дүр) ---
+const FUR = 0x2f8fd6, FUR2 = 0x45a6e6, CREAM = 0xd4f3ff, DARK = 0x1c4f8c, SUNNY = 0xffc63a;
 const capy = new THREE.Group(); scene.add(capy); capy.position.set(0, 0, -0.75);
 add(merge([
-  // Торх шиг бөөрөнхий бие, богино хөл
-  ball(0.64, FUR, { y: 1.08, sy: 1.14, sz: 0.88 }, 24), ball(0.5, CREAM, { y: 1.06, z: 0.19, sy: 1.12, sz: 0.8 }, 22),
-  part(new THREE.SphereGeometry(0.65, 24, 8, 0, Math.PI * 2, Math.PI * 0.6, Math.PI * 0.28), 0x1f2f66, { y: 1.08, sx: 1.03, sy: 1.16, sz: 0.93 }),
-  part(new THREE.TorusGeometry(0.62, 0.05, 8, 30), 0xffc63a, { y: 0.86, rx: Math.PI / 2, sy: 0.9 }),
+  ball(0.64, FUR, { y: 1.08, sy: 1.14, sz: 0.88 }, 24), ball(0.5, CREAM, { y: 1.12, z: 0.19, sy: 1.06, sz: 0.8 }, 22),
+  // Гэдсэн дээрх алтан од
+  ...[0, 1, 2, 3, 4].map(k => { const a = k * Math.PI * 0.4; return cone(0.05, 0.13, SUNNY, { x: -Math.sin(a) * 0.075, y: 1.25 + Math.cos(a) * 0.075, z: 0.585, rz: a, sz: 0.4 }, 4); }), ball(0.065, SUNNY, { y: 1.25, z: 0.585, sz: 0.45 }, 12),
+  part(new THREE.SphereGeometry(0.65, 24, 8, 0, Math.PI * 2, Math.PI * 0.6, Math.PI * 0.28), RED, { y: 1.08, sx: 1.03, sy: 1.16, sz: 0.93 }),
+  part(new THREE.TorusGeometry(0.62, 0.05, 8, 30), SUNNY, { y: 0.86, rx: Math.PI / 2, sy: 0.9 }),
   cyl(0.22, 0.18, 0.46, FUR, { x: -0.3, y: 0.28 }), cyl(0.22, 0.18, 0.46, FUR, { x: 0.3, y: 0.28 }),
-  ...[-0.3, 0.3].flatMap(x => [ball(0.22, DARK, { x, y: 0.1, z: 0.08, sy: 0.55, sz: 1.35 }), ...[-0.11, 0, 0.11].map(t => ball(0.075, DARK, { x: x + t, y: 0.07, z: 0.36, sy: 0.75, sz: 1.3 }, 8))]),
+  ...[-0.3, 0.3].flatMap(x => [ball(0.23, FUR2, { x, y: 0.1, z: 0.1, sy: 0.6, sz: 1.4 }), ...[-0.11, 0, 0.11].map(t => ball(0.075, CREAM, { x: x + t, y: 0.08, z: 0.4, sy: 0.75, sz: 1.1 }, 8))]),
 ]), mat, capy);
 const capyHead = new THREE.Group(); capy.add(capyHead); capyHead.position.set(0, 1.94, 0.02);
-const block = (w, h, d, r, color, o) => part(new RoundedBoxGeometry(w, h, d, 5, r), color, o);
 add(merge([
-  // Урт, мохоо хоншоор нь капибарын гол онцлог
-  ball(0.39, FUR2, { sy: 1.02 }, 24), block(0.5, 0.42, 0.62, 0.19, 0xba8050, { y: -0.17, z: 0.3 }),
-  block(0.3, 0.17, 0.12, 0.055, 0x5f3b28, { y: -0.075, z: 0.575 }),
-  ball(0.03, 0x1c100c, { x: -0.075, y: -0.07, z: 0.637, sy: 1.3, sz: 0.4 }), ball(0.03, 0x1c100c, { x: 0.075, y: -0.07, z: 0.637, sy: 1.3, sz: 0.4 }),
-  box(0.016, 0.07, 0.02, 0x5f3b28, { y: -0.19, z: 0.606 }), box(0.1, 0.018, 0.02, 0x5f3b28, { x: -0.046, y: -0.235, z: 0.603, rz: -0.3 }), box(0.1, 0.018, 0.02, 0x5f3b28, { x: 0.046, y: -0.235, z: 0.603, rz: 0.3 }),
-  box(0.036, 0.055, 0.02, 0xfff6e0, { x: -0.02, y: -0.27, z: 0.598 }), box(0.036, 0.055, 0.02, 0xfff6e0, { x: 0.02, y: -0.27, z: 0.598 }),
-  // Жижиг дугуй чих
-  ...[-1, 1].flatMap(k => [ball(0.1, FUR, { x: k * 0.31, y: 0.33, z: -0.04, sz: 0.6 }), ball(0.06, DARK, { x: k * 0.31, y: 0.33, z: 0.02, sz: 0.5 })]),
-  // Тайван, нойрмог нүд
-  ...[-1, 1].flatMap(k => [ball(0.066, 0x1c100c, { x: k * 0.2, y: 0.125, z: 0.325 }, 16), ball(0.02, 0xffffff, { x: k * 0.185, y: 0.135, z: 0.386 }, 8), part(new THREE.SphereGeometry(0.078, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.36), 0x8a5630, { x: k * 0.2, y: 0.128, z: 0.322, rx: 0.1 })]),
-  ball(0.055, 0xd98a6a, { x: -0.27, y: -0.03, z: 0.29, sz: 0.4 }), ball(0.055, 0xd98a6a, { x: 0.27, y: -0.03, z: 0.29, sz: 0.4 }),
-  part(new THREE.TorusGeometry(0.335, 0.045, 8, 30), RED, { y: 0.27, rx: Math.PI / 2 - 0.12 }),
-  // Толгой дээрх жүрж
-  ball(0.135, 0xff9a1f, { y: 0.51, sy: 0.88 }, 18), cyl(0.012, 0.016, 0.06, 0x5a4020, { y: 0.635 }, 6), ball(0.06, 0x4f9a35, { x: 0.06, y: 0.645, sy: 0.25, sz: 0.6, rz: 0.3 }, 8),
+  ball(0.44, FUR2, { sx: 1.12, sy: 0.96 }, 26), ball(0.27, CREAM, { y: -0.15, z: 0.24, sx: 1.25, sy: 0.72 }, 20),
+  // Үүл шиг сэвсгэр үс
+  ...[[-0.13, 0.4], [0, 0.46], [0.13, 0.4]].map(([x, y]) => ball(0.12, CREAM, { x, y, z: 0.06 }, 14)),
+  // Унжгар том чих, шар үзүүртэй
+  ...[-1, 1].flatMap(k => [ball(0.2, FUR, { x: k * 0.6, y: 0.1, z: -0.02, sx: 1.55, sy: 0.72, sz: 0.4, rz: k * -0.42 }, 18), ball(0.13, 0xffa9c4, { x: k * 0.6, y: 0.1, z: 0.055, sx: 1.5, sy: 0.6, sz: 0.3, rz: k * -0.42 }, 14), ball(0.085, SUNNY, { x: k * 0.85, y: -0.01, z: 0.0, sz: 0.7 }, 12)]),
+  // Гэрэлтдэг хоёр антен
+  ...[-1, 1].flatMap(k => [cyl(0.014, 0.02, 0.32, DARK, { x: k * 0.2, y: 0.52, z: 0.02, rz: k * -0.35 }, 7), ball(0.065, SUNNY, { x: k * 0.26, y: 0.69, z: 0.02 }, 14)]),
+  // Том, гялалзсан ногоон нүд
+  ...[-1, 1].flatMap(k => [ball(0.115, 0xffffff, { x: k * 0.19, y: 0.09, z: 0.345, sy: 1.12, sz: 0.5 }, 18), ball(0.082, 0x1f9a6a, { x: k * 0.18, y: 0.085, z: 0.39, sy: 1.1, sz: 0.4 }, 16), ball(0.05, 0x101820, { x: k * 0.175, y: 0.085, z: 0.415, sy: 1.1, sz: 0.4 }, 14), ball(0.022, 0xffffff, { x: k * 0.175 + 0.025, y: 0.12, z: 0.435, sz: 0.4 }, 8), ball(0.055, 0xff9ab8, { x: k * 0.33, y: -0.08, z: 0.31, sz: 0.4 }, 10)]),
+  ball(0.045, 0xff7aa0, { y: -0.05, z: 0.49, sx: 1.3, sy: 0.8 }, 12), part(new THREE.TorusGeometry(0.1, 0.014, 6, 18, Math.PI), DARK, { y: -0.13, z: 0.505, rz: Math.PI, rx: 0.2 }), box(0.05, 0.055, 0.02, 0xffffff, { x: 0.03, y: -0.25, z: 0.482 }),
 ]), mat, capyHead);
 const arms = [-1, 1].map(side => {
   const glow = new THREE.MeshStandardMaterial({ color: 0x4a4650, roughness: 0.5, emissive: 0x000000 });
@@ -141,7 +137,7 @@ function hitPad(h) {
   S.recoil = { arm: p.arm, t: 1 };
   S.pad = null; S.wait = Math.max(0.1, 0.34 - S.t * 0.004);
 }
-/** Камер: гарын байрыг мөрний өргөнөөр хэмжиж, капибарын бээлийтэй нэг хавтгайд буулгана. */
+/** Камер: гарын байрыг мөрний өргөнөөр хэмжиж, Номиогийн бээлийтэй нэг хавтгайд буулгана. */
 function pose(b, now) {
   if (!b) return;
   const w = g.base.width;

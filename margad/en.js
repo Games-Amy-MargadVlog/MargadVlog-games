@@ -13,7 +13,7 @@ export const FACTS = {
   mare: ['Mares and airag', 'A mare is a female horse. Her baby is a foal (унага). Her milk is stirred thousands of times in a leather bag to make airag.'],
   camel: ['Camel', 'Mongolian camels have two humps. A baby camel is called a botgo (ботго). When a mother rejects her baby, herders sing to her until she accepts it.'],
   newger: ['Mongolian ger', 'A ger has wall lattices, roof poles, a round roof ring called a toono, and a door. Guests are staying here now! Bring them what they ask for and they pay 3 times more than the shop.'],
-  naadam: ['Margad is a real herder now!', 'You have all five herd animals and your own Naadam. Wrestle the capybara on the stage to earn a title, and try archery on the left side!'],
+  naadam: ['Margad is a real herder now!', 'You have all five herd animals and your own Naadam. Wrestle Nomio on the stage to earn a title, and try archery on the left side!'],
 };
 export const QUIZ = [
   ['What is a baby sheep called?', ['Lamb', 'Kid', 'Calf'], 'Sheep have lambs, goats have kids, cows have calves.'],
@@ -35,9 +35,9 @@ export const UI = {
   note: 'Your progress is saved on this device.',
   welcome: 'Welcome, Margad!', first: 'Go to the sheep', ok: 'Got it', reset: 'Start over', sure: 'This erases everything. Tap again', go: 'Play', more: 'Continue', listen: 'Listen again',
   ask: "Grandpa's question", right: 'Correct!', answer: 'The answer:', allDone: 'You filmed everything!', near: 'Go next to something new', followers: 'followers',
-  tea: 'Hot tea! You run faster', guest: 'Bring the guests:', thanks: 'The guests say thank you!', stage: 'Join the Naadam games', stageW: 'Greet the capybara',
-  wrestle: 'Wrestle the capybara', push: 'Push!', pushHow: 'Tap the button very fast!', shoot: 'Archery', loose: 'Shoot!', shootHow: 'Tap when the bow points at the middle!', eat: 'Buuz eating race', bite: 'Eat!', eatHow: 'Tap the button very fast!', capy: 'Capybara', hero: 'Margad',
-  won: 'You win!', lost: 'The capybara wins!', retry: 'Try again later.', rank: 'Your title:', ranks: ['Falcon', 'Hawk', 'Elephant', 'Garuda', 'Lion', 'Champion'], uuhai: 'Uukhai!', hits: 'Hits:', stuffed: 'So full! The capybara says thank you.',
+  tea: 'Hot tea! You run faster', guest: 'Bring the guests:', thanks: 'The guests say thank you!', stage: 'Join the Naadam games', stageW: 'Greet Nomio',
+  wrestle: 'Wrestle Nomio', push: 'Push!', pushHow: 'Tap the button very fast!', shoot: 'Archery', loose: 'Shoot!', shootHow: 'Tap when the bow points at the middle!', eat: 'Buuz eating race', bite: 'Eat!', eatHow: 'Tap the button very fast!', capy: 'Nomio', hero: 'Margad',
+  won: 'You win!', lost: 'Nomio wins!', retry: 'Try again later.', rank: 'Your title:', ranks: ['Falcon', 'Hawk', 'Elephant', 'Garuda', 'Lion', 'Champion'], uuhai: 'Uukhai!', hits: 'Hits:', stuffed: 'So full! Nomio says thank you.',
   coins: 'Pick up your coins', stall: 'Put it on the shop table', wool: 'Get wool from the sheep', grow: 'The wool is growing', can: 'You can buy:', next: 'Next:', done: 'You are a real herder now!', film: 'You can film a vlog here', full: 'Basket is full. Sell it or make something',
 };
 /** Дундын хэсгийн (shared/engine.js) үгс. */

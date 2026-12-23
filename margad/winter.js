@@ -34,7 +34,7 @@ export const mn = {
     horse: ['Адуу', 'Адуу цасыг туурайгаараа малтаж, доорх өвсийг нь иддэг. Үүнийг төөлөх гэдэг.'],
     camel: ['Тэмээ', 'Тэмээ бөхөндөө өөх нөөцөлдөг, зузаан ноостой тул хүйтнийг сайн даадаг.'],
     newger: ['Өвлийн гэр', 'Өвөл гэрийн эсгийг давхарлаж, хаяаг нь цасаар шахаж дулаалдаг. Одоо энд зочид буулаа! Хүссэн зүйлийг нь аваачиж өгвөл 3 дахин их мөнгө төлнө.'],
-    naadam: ['Сар шинэдээ сайхан шинэлээрэй!', 'Цагаан сараар өвөл дуусч, хавар эхэлдэг. Ахмадтайгаа золгож, ул боов засдаг. Капибара зочин ирсэн байна, түүнтэй золгоод бууз идэх уралдаан хийгээрэй!'],
+    naadam: ['Сар шинэдээ сайхан шинэлээрэй!', 'Цагаан сараар өвөл дуусч, хавар эхэлдэг. Ахмадтайгаа золгож, ул боов засдаг. Номио зочин ирсэн байна, түүнтэй золгоод бууз идэх уралдаан хийгээрэй!'],
   },
   QUIZ: [
     ['Шагай хэдэн талтай вэ?', ['Дөрөв', 'Хоёр', 'Арав'], 'Морь, тэмээ, хонь, ямаа гэсэн дөрвөн талтай.'],
@@ -72,7 +72,7 @@ export const en = {
     horse: ['Horses', 'Horses dig through the snow with their hooves to reach the grass below.'],
     camel: ['Camel', 'Camels store fat in their humps and have thick wool, so they handle the cold very well.'],
     newger: ['Winter ger', 'In winter, herders add more layers of felt and pack snow around the bottom of the ger to keep it warm. Guests are staying here now! Bring them what they ask for and they pay 3 times more.'],
-    naadam: ['Happy Lunar New Year!', 'Tsagaan Sar ends the winter and starts the spring. People greet their elders and build a tower of cakes. A capybara guest has come. Greet it and have a buuz eating race!'],
+    naadam: ['Happy Lunar New Year!', 'Tsagaan Sar ends the winter and starts the spring. People greet their elders and build a tower of cakes. Your friend Nomio has come. Say hello and have a buuz eating race!'],
   },
   QUIZ: [
     ['How many sides does a shagai have?', ['Four', 'Two', 'Ten'], 'Horse, camel, sheep and goat.'],
