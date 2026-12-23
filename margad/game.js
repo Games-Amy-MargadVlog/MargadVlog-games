@@ -23,7 +23,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const money = n => `${Math.floor(n).toString().replace(/\B(?=(\d{3})+$)/g, ' ')}₮`;
+const money = n => `${Math.floor(n).toString().replace(/\B(?=(\d{3})+$)/g, '\u00a0')}₮`;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const S = { got: {}, paid: {}, clips: [], money: 0 };
 
@@ -430,7 +430,7 @@ if (W) {
 }
 {
   const p = [cyl(2.6, 2.7, 0.4, 0xc99a62, { y: 0.2 }, 28), cyl(2.45, 2.45, 0.03, W ? 0xc2352b : 0x2f8f6a, { y: 0.415 }, 28), part(new THREE.TorusGeometry(1.7, 0.08, 6, 30), 0xffd84d, { y: 0.43, rx: Math.PI / 2 })];
-  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, x = Math.cos(a) * 2.9, z = Math.sin(a) * 2.9; p.push(cyl(0.04, 0.05, 3, 0xffffff, { x, y: 1.5, z }, 6), box(0.75, 0.45, 0.03, [0xd1282b, 0x2f7fe0, 0xffc63a, 0x12814f][i % 4], { x: x + 0.38, y: 2.7, z })); }
+  for (let i = 0; i < 8; i++) { if (i === 2) continue; const a = i / 8 * 6.283, x = Math.cos(a) * 2.9, z = Math.sin(a) * 2.9; p.push(cyl(0.04, 0.05, 3, 0xffffff, { x, y: 1.5, z }, 6), box(0.75, 0.45, 0.03, [0xd1282b, 0x2f7fe0, 0xffc63a, 0x12814f][i % 4], { x: x + 0.38, y: 2.7, z })); }
   // Цагаан сарын ширээ: ул боов, бууз
   if (W) p.push(box(1.5, 0.1, 0.9, 0xc8562c, { x: 1.1, y: 0.95, z: 0.9 }), box(1.3, 0.5, 0.7, 0xe8a02c, { x: 1.1, y: 0.68, z: 0.9 }), ...[0, 1, 2, 3, 4].flatMap(i => [0, 1, 2, 3, 4, 5].map(j => ball(0.13, i % 2 ? 0xc98a42 : 0xdba052, { x: 0.8 + Math.cos(j * 1.047 + i * 0.5) * (0.27 - i * 0.03), y: 1.06 + i * 0.12, z: 0.9 + Math.sin(j * 1.047 + i * 0.5) * (0.27 - i * 0.03), sy: 0.55, sx: 1.35 }, 8))), ...[0, 1, 2, 3].map(j => box(0.12, 0.09, 0.12, 0xffffff, { x: 0.8 + (j % 2) * 0.14 - 0.07, y: 1.68, z: 0.84 + (j >> 1) * 0.14 })), cyl(0.3, 0.3, 0.04, 0x2f6fc0, { x: 1.5, y: 1.02, z: 0.9 }, 18), ...[[1.4, 0.8], [1.6, 0.8], [1.5, 1.02]].flatMap(([x, z]) => dumpling(x, 1.11, z)));
   add(merge(p), stage);
@@ -466,13 +466,13 @@ const flying = [];
 const fly = (k, from, to) => { const m = k === 'coin' ? new THREE.Mesh(coinGeo, coins.material) : itemMesh(k); m.position.copy(from); scene.add(m); flying.push({ m, from: from.clone(), to, t: 0 }); };
 
 // ---------- Хадгалалт ----------
-function save() { store.set(SAVE, { money: Math.floor(S.money + S.pile), got: S.got, paid: S.paid, clips: S.clips, followers: S.followers, sold: S.sold, quiz: S.quiz }); }
+function save() { store.set(SAVE, { money: Math.floor(S.money + S.pile), got: S.got, paid: S.paid, clips: S.clips, followers: S.followers, sold: S.sold, quiz: S.quiz, wins: S.wins }); }
 addEventListener('pagehide', () => { if (g.mode === 'play') save(); });
 function start() {
   if (S.live) save();
-  S.storm = null; S.stormIn = 45; S.game = null; S.boneIn = 0; S.sx = S.sz = 0; duel.hidden = true; for (const a of herd) { a.lost = a.safe = a.follow = false; if (W && !a.fixed) { a.fed = false; a.ready = 0; } }
+  S.storm = null; S.stormIn = 45; S.game = null; S.boneIn = 0; S.sx = S.sz = 0; duel.hidden = fest.hidden = true; S.guest = null; S.guestIn = 2; S.teaIn = 0; S.boost = 0; S.stageIn = 3; S.shootIn = 3; dog.root.visible = true; for (const a of herd) { a.lost = a.safe = a.follow = false; if (W && !a.fixed) { a.fed = false; a.ready = 0; } }
   const d = store.get(SAVE, null);
-  Object.assign(S, { money: 0, got: {}, paid: {}, clips: [], followers: 0, sold: 0, quiz: 0 }, d, { pile: 0, hint: '', live: false, rec: 0, card: false, spawn: 0, askIn: 25, saveIn: 5, t: 0, tune: 0, payT: 0 });
+  Object.assign(S, { money: 0, got: {}, paid: {}, clips: [], followers: 0, sold: 0, quiz: 0, wins: 0 }, d, { pile: 0, hint: '', live: false, rec: 0, card: false, spawn: 0, askIn: 25, saveIn: 5, t: 0, tune: 0, payT: 0 });
   closeCard(); rec.hidden = true; document.body.classList.remove('rec');
   for (const k of KINDS) stock[k] = 0;
   for (const s of stations) s.inn = s.out = s.t = 0;
@@ -489,7 +489,7 @@ function apply() {
   for (const k in fences) fences[k].visible = herd.some(a => a.kind === k && a.on());
   for (const s of stations) s.root.visible = s.on();
   helpers.forEach(h => { h.p.root.visible = has(h.id); });
-  shed.visible = has('shed'); mat2.visible = has('shagai'); if (W) { shed.visible &&= W; } newger.visible = has('newger'); stage.visible = has('naadam');
+  shed.visible = has('shed'); mat2.visible = has('shagai'); if (W) { shed.visible &&= W; } newger.visible = has('newger'); stage.visible = crowd.visible = has('naadam'); range.visible = !W && has('naadam'); for (const p of [...visitors, ...fans]) p.root.visible = has(p.need);
   hero.cap = 4 + (has('bag1') ? 4 : 0) + (has('bag2') ? 6 : 0); hero.speed = has('shoes') ? 6.6 : 5;
   const open = openPads(); for (const p of pads) p.m.visible = open.includes(p);
 }
@@ -616,6 +616,154 @@ function playDuel(dt) {
   if (won) { sound.trick(); fx.burst(50, V(P.shagai.x, 2, P.shagai.z), 0xffd84d, 3, 1); } voice.say(won ? 'right' : 'wrong'); card(`${won ? L.win : L.lose} +${money(prize)}`, L.again);
 }
 
+// Зурган заавар: юу хийхийг сумны дээр зургаар харуулна
+const PIC = {
+  cup: c => { c.fillStyle = '#ffc928'; c.strokeStyle = '#a87408'; c.lineWidth = 3; c.beginPath(); c.moveTo(16, 10); c.lineTo(48, 10); c.quadraticCurveTo(48, 36, 32, 38); c.quadraticCurveTo(16, 36, 16, 10); c.fill(); c.stroke(); c.beginPath(); c.arc(14, 19, 8, 1.4, 4.9); c.stroke(); c.beginPath(); c.arc(50, 19, 8, -1.7, 1.7); c.stroke(); c.fillRect(28, 38, 8, 9); c.fillRect(19, 47, 26, 8); },
+  hay: c => ICON.uvs(c), feed: c => ICON.uvs(c), argal: c => ICON.argal(c), ice: c => ICON.mos(c),
+  find: c => { c.fillStyle = '#d3202a'; c.font = '800 58px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText('!', 32, 53); },
+  home: c => { c.fillStyle = '#a9794a'; c.fillRect(12, 30, 40, 26); c.fillStyle = '#12814f'; c.beginPath(); c.moveTo(4, 32); c.lineTo(32, 8); c.lineTo(60, 32); c.fill(); c.fillStyle = '#ffd84d'; c.fillRect(25, 38, 14, 18); },
+  wool: c => ICON.noos(c),
+  coins: c => { c.fillStyle = '#ffc928'; c.strokeStyle = '#b07a10'; c.lineWidth = 4; c.beginPath(); c.arc(32, 32, 23, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#7a5206'; c.font = '700 30px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText('₮', 32, 43); },
+  stall: c => { c.fillStyle = '#b8814a'; c.fillRect(10, 36, 44, 20); c.fillRect(11, 14, 4, 30); c.fillRect(49, 14, 4, 30); for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff' : '#12814f'; c.fillRect(6 + i * 8.7, 8, 8.8, 16); } c.strokeStyle = '#0c5a37'; c.lineWidth = 2; c.strokeRect(6, 8, 52, 16); },
+  buy: c => { c.fillStyle = '#12814f'; c.beginPath(); c.arc(32, 32, 25, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(32, 13); c.lineTo(48, 32); c.lineTo(38, 32); c.lineTo(38, 49); c.lineTo(26, 49); c.lineTo(26, 32); c.lineTo(16, 32); c.fill(); },
+};
+const pic = sign(120, 120, 1.15); scene.add(pic);
+
+// ---------- Гэрүүд: өөрийн гэрт цай, зочны гэрт захиалга ----------
+const DOOR = { x: P.ger.x, z: P.ger.z + 4.3 }, GUEST = { x: P.newger.x, z: P.newger.z + 3.6 };
+const cup = sign(110, 110, 0.95); cup.position.set(DOOR.x, 2.9, P.ger.z + 3.6); scene.add(cup); cup.draw('t', (c, w, h) => { bubble(c, w, h); icon(c, 'tsai', 17, 6, 76); });
+const order = sign(220, 120, 1.25); order.position.set(GUEST.x, 3.1, GUEST.z - 0.6); scene.add(order);
+const extra = (look, x, z, a, need) => { const p = person(look); p.root.position.set(x, 0, z); p.root.rotation.y = a; p.need = need; p.at = z; return p; };
+const visitors = [extra({ deel: 0xe0672a, trim: 0x2a3a4a, sash: 0x2a3a4a, hair: 0x8a5a2c }, GUEST.x - 1.7, GUEST.z - 0.5, Math.PI + 0.2, 'newger'), extra({ deel: 0x2f8fb0, trim: 0xffffff, sash: 0xffffff, hair: 0xd8a848, s: 0.92 }, GUEST.x + 1.7, GUEST.z - 0.5, Math.PI - 0.2, 'newger')];
+function gers(dt) {
+  S.teaIn -= dt; S.boost -= dt;
+  if (S.teaIn <= 0 && S.sold >= 3 && !S.storm && dist(hero, DOOR) < 1.5) { S.teaIn = 60; S.boost = 25; sound.star(3); fx.burst(20, V(hero.x, 1.8, hero.z), 0xffe0b0, 1.8, 0.9); g.toast(L.tea); }
+  if (!has('newger')) return false;
+  if (!S.guest) { if ((S.guestIn -= dt) <= 0) S.guest = { k: pick(sells()), n: 2 + Math.floor(Math.random() * 3), cool: 0 }; return false; }
+  const q = S.guest; q.cool -= dt;
+  if (q.cool <= 0 && dist(hero, GUEST) < 2 && hero.stack.includes(q.k)) {
+    q.cool = 0.28; drop(hero, q.k, V(GUEST.x, 1, GUEST.z - 0.6)); const pay = GOODS[q.k].price * 3; S.money += pay; q.sum = (q.sum ?? 0) + pay; fly('coin', V(GUEST.x, 1.2, GUEST.z - 0.6), () => V(hero.x, 1.2, hero.z)); sound.tone(980, 1320, 0.09, 0.08, 'triangle');
+    if (--q.n <= 0) { S.guest = null; S.guestIn = 14; S.followers += 150; g.toast(`${L.thanks} +${money(q.sum)}`); sound.trick(); fx.burst(30, V(GUEST.x, 2.2, GUEST.z), 0xff6a8a, 2.4, 1); save(); }
+  }
+  return false;
+}
+
+// ---------- Наадам: барилдаан, сур харваа. Цагаан сар: бууз идэх уралдаан ----------
+const RANGE = { x: 7.4, z: -9 }, crowd = new THREE.Group(); scene.add(crowd);
+const fans = [[0xb3262e, 15.2, -7.4, 0.9], [0x2458a8, 15.6, -9.4, Math.PI / 2], [0x8a3a92, 15.1, -11.4, 2.2], [0x12814f, 12.6, -12.9, Math.PI], [0xe08a1e, 10.6, -12.7, Math.PI + 0.4]].map(([deel, x, z, a], i) => extra({ deel, trim: 0xffc63a, sash: 0xffc63a, hat: i % 2 ? deel : 0x3a2a40, s: i === 3 ? 0.8 : 1 }, x, z, a, 'naadam'));
+const range = group(RANGE.x, -13.8), surs = [];
+{
+  range.add(new THREE.Group()); add(merge([box(3, 0.08, 0.7, 0xc99a62, { y: 0.35 }), ...[-1.3, 1.3].map(x => cyl(0.07, 0.07, 0.35, 0x8a6240, { x, y: 0.17 }, 8)), box(3.4, 1.6, 0.08, 0xe9ddc6, { y: 1, z: -0.7 }), box(3.4, 0.14, 0.1, 0x2f6fd0, { y: 1.75, z: -0.7 })]), range);
+  // Сур: ширээр сүлжсэн жижиг цилиндрүүд, голынх нь улаан
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const x = (i - 4) * 0.29, m = add(cyl(0.125, 0.125, 0.22, Math.abs(i - 4) < 2 ? 0xd1282b : 0xf0dfbe, {}, 12), range); m.position.set(x, 0.5 + r * 0.23, 0); surs.push({ m, x, y: m.position.y, t: 0, down: false }); }
+}
+const bow = new THREE.Group(); scene.add(bow); add(merge([part(new THREE.TorusGeometry(0.55, 0.035, 8, 20, 2.4), 0x7a3a1c, { rz: Math.PI / 2 - 1.2, ry: -Math.PI / 2, z: 0.35 }), cyl(0.008, 0.008, 1, 0xffffff, { z: 0.15 }, 5)]), bow); bow.visible = false;
+const arrow3 = add(merge([cyl(0.018, 0.018, 0.95, 0xc99a62, { rx: Math.PI / 2 }, 7), ball(0.045, 0xf0dfbe, { z: -0.5 }, 8), box(0.13, 0.015, 0.16, 0xd1282b, { z: 0.42 }), box(0.015, 0.13, 0.16, 0xd1282b, { z: 0.42 })])); arrow3.visible = false;
+const badge = [[P.stage.x, 3.9, P.stage.z], [RANGE.x, 2.7, -13.4]].map(([x, y, z], i) => { const s = sign(110, 110, 1.1); s.position.set(x, y, z); scene.add(s); s.draw('b', (c, w, h) => { bubble(c, w, h, '#ffd84d'); if (i || W) { if (W) icon(c, 'buuz', 19, 8, 72); else { c.strokeStyle = '#7a3a1c'; c.lineWidth = 7; c.beginPath(); c.arc(42, 45, 28, -1.2, 1.2); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(52, 19); c.lineTo(52, 71); c.moveTo(24, 45); c.lineTo(88, 45); c.lineTo(78, 38); c.moveTo(88, 45); c.lineTo(78, 52); c.stroke(); } } else { c.save(); c.translate(19, 8); c.scale(1.12, 1.12); PIC.cup(c); c.restore(); } }); return s; });
+const fest = Object.assign(document.createElement('div'), { id: 'fest', hidden: true, innerHTML: '<div class="panel" role="dialog" aria-labelledby="festH"><h2 id="festH"></h2><div class="lane"><b></b><i><u></u></i></div><div class="lane"><b></b><i><u></u></i></div><p role="status"></p><button class="main"></button></div>' });
+document.body.append(fest);
+const festBtn = fest.querySelector('button'), festP = fest.querySelector('p'), festLanes = [...fest.querySelectorAll('.lane')];
+festLanes[0].querySelector('b').textContent = L.hero; festLanes[1].querySelector('b').textContent = L.capy;
+const bars = (a, b) => festLanes.forEach((l, i) => { l.querySelector('u').style.width = `${clamp(i ? b : a, 0, 1) * 100}%`; });
+function beginFest(kind) {
+  S.game = { kind, t: 0, ready: 1.1, p: 0.5, me: 0, capy: 0, push: 0, shots: 0, hits: 0, end: 0 }; hero.v = 0; dog.root.visible = false;
+  fest.querySelector('h2').textContent = L[kind]; festP.textContent = L[{ wrestle: 'pushHow', shoot: 'shootHow', eat: 'eatHow' }[kind]]; festBtn.textContent = L[{ wrestle: 'push', shoot: 'loose', eat: 'bite' }[kind]];
+  festLanes.forEach(l => { l.hidden = kind === 'shoot'; }); bars(kind === 'eat' ? 0 : 0.5, kind === 'eat' ? 0 : 0.5); fest.hidden = false; voice.say(kind); setTimeout(() => festBtn.focus({ preventScroll: true }), 200);
+  if (kind === 'shoot') { bow.visible = arrow3.visible = true; surs.forEach(s => { s.down = false; s.t = 0; }); }
+}
+/** Товч дарах бүрд. Дарангуут мэдрэгдэхийн тулд pointerdown дээр. */
+function tap() {
+  const q = S.game; if (!q?.kind || q.ready > 0 || q.end > 0 || g.mode !== 'play') return;
+  if (q.kind === 'shoot') { if (q.fly == null) { q.fly = 0; q.aimed = q.x; sound.thump(0.25, 2600); } return; }
+  q.push = 1; sound.tone(420 + q.p * 300, 520 + q.p * 300, 0.05, 0.07, 'triangle');
+  if (q.kind === 'wrestle') q.p += 0.05; else { q.me += 0.5; if (q.me % 1 === 0) fx.burst(5, V(hero.x, 1.8, hero.z + 0.3), 0xfff6e6, 1.2, 0.4); }
+}
+festBtn.addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+festBtn.addEventListener('click', e => { if (e.detail === 0) tap(); });
+const level = () => Math.min(5, S.wins || 0);
+function playFest(dt) {
+  const q = S.game; q.t += dt; q.push = Math.max(0, q.push - dt * 6);
+  if (q.ready > 0) { q.ready -= dt; return; }
+  if (q.end > 0) { if ((q.end -= dt) <= 0) closeFest(); return; }
+  if (q.kind === 'wrestle') {
+    q.p -= dt * (0.085 + level() * 0.018); bars(q.p, 1 - q.p);
+    if (q.p >= 1 || q.p <= 0) finish(q.p >= 1);
+  } else if (q.kind === 'eat') {
+    q.capy += dt * (0.95 + level() * 0.16); bars(q.me / 10, q.capy / 10);
+    if (q.me >= 10 || q.capy >= 10) finish(q.me >= 10);
+  } else {
+    q.x = Math.sin(q.t * (1.5 + q.shots * 0.22)) * 1.55;
+    if (q.fly == null) return;
+    q.fly += dt / 0.4;
+    if (q.fly < 1) return;
+    q.fly = null; q.shots++;
+    const hit = surs.filter(s => !s.down && Math.abs(s.x - q.aimed) < 0.3); hit.forEach(s => { s.down = true; });
+    if (hit.length) { q.hits++; const red = Math.abs(q.aimed) < 0.45; if (red) q.red = (q.red ?? 0) + 1; festP.textContent = `${L.uuhai} ${'🎯'.repeat(q.hits)}`; sound.star(q.hits + (red ? 3 : 0)); fx.burst(18, V(RANGE.x + q.aimed, 0.9, -13.6), red ? 0xff4a4a : 0xffd84d, 2.4, 0.8); } else { festP.textContent = '…'; sound.thump(0.2, 700); }
+    if (q.shots >= 4) finish(q.hits >= 2);
+  }
+}
+function finish(won) { const q = S.game; q.won = won; q.end = won ? 2.8 : 1.2; festBtn.disabled = true; if (won) { S.party = 2.6; sound.trick(); voice.say('right'); } else { sound.tone(300, 200, 0.25, 0.12, 'triangle'); voice.say('wrong'); } }
+function closeFest() {
+  const q = S.game, base = q.kind === 'shoot' ? 1500 + q.hits * 1500 + (q.red ?? 0) * 1000 : q.won ? 6000 + level() * 1500 : 2000;
+  S.game = null; fest.hidden = true; festBtn.disabled = false; bow.visible = arrow3.visible = false; dog.root.visible = true; S.money += base; if (q.won) S.followers += 300;
+  if (q.kind === 'shoot') { S.shootIn = 20; Object.assign(hero, { x: RANGE.x, z: RANGE.z + 1.9 }); card(`${L.hits} ${q.hits}/4, +${money(base)}`, q.won ? L.uuhai : L.retry); } else {
+    S.stageIn = 20; Object.assign(hero, { x: P.stage.x, z: P.stage.z + 3.9 }); if (q.won) S.wins = (S.wins || 0) + 1;
+    card(`${q.won ? L.won : L.lost} +${money(base)}`, q.kind === 'eat' ? (q.won ? L.stuffed : L.retry) : q.won ? `${L.rank} ${L.ranks[Math.min(5, S.wins - 1)]}` : L.retry);
+  }
+  save();
+}
+function festival(dt, len) {
+  if (!has('naadam') || S.storm) return false;
+  S.stageIn -= dt; S.shootIn -= dt;
+  if (len > 0.12 || S.on || (S.idle ?? 0) < 0.35) return false;
+  if (S.stageIn <= 0 && dist(hero, P.stage) < 4.2 && hero.z > P.stage.z) { beginFest(W ? 'eat' : 'wrestle'); return true; }
+  if (!W && S.shootIn <= 0 && dist(hero, RANGE) < 1.7) { beginFest('shoot'); return true; }
+  return false;
+}
+/** Гэр, наадмын чимэг, амьд хөдөлгөөн. */
+function liven(dt, time, title) {
+  const play = !title && !S.rec && !S.game && !S.storm, q = S.game;
+  cup.visible = play && S.teaIn <= 0 && S.sold >= 3; cup.position.y = 2.9 + Math.sin(time * 2.6) * 0.07;
+  order.visible = play && !!S.guest && has('newger'); if (order.visible) order.draw(S.guest.k + S.guest.n, (c, w, h) => { bubble(c, w, h, '#ffd84d'); icon(c, S.guest.k, 24, 14, 74); c.fillStyle = '#12281f'; c.font = '700 54px Rubik, sans-serif'; c.textAlign = 'left'; c.fillText('×' + S.guest.n, 114, 70); });
+  badge[0].visible = play && has('naadam') && S.stageIn <= 0; badge[1].visible = play && !W && has('naadam') && S.shootIn <= 0;
+  if (has('newger')) visitors.forEach((p, i) => walk(p, 0, dt, false, !!S.guest && Math.sin(time * 0.8 + i * 3) > 0));
+  if (!has('naadam')) return;
+  const cheer = q?.end > 0 && q.won; fans.forEach((p, i) => { walk(p, 0, dt, false, cheer || Math.sin(time * 0.7 + i * 1.9) > 0.55); p.root.position.y = Math.abs(Math.sin(time * (cheer ? 9 : 4) + i)) * (cheer ? 0.28 : 0.05); });
+  surs.forEach(s => { s.t = s.down ? Math.min(1, s.t + dt * 3) : 0; s.m.position.set(s.x, s.y - s.t * s.t * (s.y - 0.12), -s.t * 0.55); s.m.rotation.x = s.t * 1.5; });
+  const C = S.capy;
+  if (q?.kind === 'wrestle') {
+    const sway = (q.p - 0.5) * 1.5, shake = Math.sin(time * 22) * 0.02, r = hero.p.root;
+    if (q.end > 0) {
+      if (q.won) { r.position.set(P.stage.x - 0.7, 0.42 + Math.abs(Math.sin(time * 4)) * 0.12, P.stage.z + 0.5); r.rotation.y = time * 2.2; hero.p.arms[0].rotation.set(0, 0, -1.5 + Math.sin(time * 5) * 0.3); hero.p.arms[1].rotation.set(0, 0, 1.5 - Math.sin(time * 5) * 0.3); C.position.set(1.1, 0.5, -0.4); C.rotation.set(-1.25, 0.3, 0); } else { r.position.set(P.stage.x - 0.9, 0.42, P.stage.z + 0.6); r.rotation.y = Math.PI; C.position.set(0.7, 0.42 + Math.abs(Math.sin(time * 6)) * 0.2, 0); C.rotation.set(0, time * 3, 0); }
+    } else { r.position.set(P.stage.x - 0.62 + sway + shake, 0.42, P.stage.z + 0.3); r.rotation.set(-0.22 - q.push * 0.12, -Math.PI / 2, 0); hero.p.arms[0].rotation.set(1.4, 0, -0.1); hero.p.arms[1].rotation.set(1.4, 0, 0.1); C.position.set(0.5 + sway - shake, 0.42, 0.3); C.rotation.set(0.12, -Math.PI / 2, 0); }
+    if (q.end > 0) r.rotation.x = 0; return;
+  }
+  hero.p.root.rotation.x = 0;
+  if (q?.kind === 'eat') {
+    const r = hero.p.root, bite = q.push, nom = q.end > 0 ? 0 : Math.abs(Math.sin(time * 5)); r.position.set(P.stage.x - 0.55, 0.42 + (q.end > 0 && q.won ? Math.abs(Math.sin(time * 7)) * 0.25 : 0), P.stage.z + 1.05); r.rotation.y = Math.PI - 0.35;
+    if (q.ready > 0) { hero.p.arms[0].rotation.set(1.3, 0, 0); hero.p.arms[1].rotation.set(1.3, 0, 0); r.rotation.y = Math.PI + 0.6; } else if (q.end > 0) { hero.p.arms[1].rotation.set(0.15, 0, 2.5); } else { hero.p.arms[1].rotation.set(1.2 + bite * 1.1, 0, -0.25); hero.p.head.rotation.x = -bite * 0.15; }
+    C.position.set(0.15, 0.42 + nom * 0.05, -0.25); C.rotation.set(nom * 0.12, 0.15, 0); return;
+  }
+  hero.p.head.rotation.x = 0;
+  if (W) { C.position.set(0, 0.42 + Math.abs(Math.sin(time * 2)) * 0.06, 0); C.rotation.set(Math.max(0, Math.sin(time * 1.2)) * 0.3, 0.3, 0); } else { const a = time * 0.7; C.position.set(Math.cos(a) * 1.15, 0.42 + Math.abs(Math.sin(time * 4.2)) * 0.2, Math.sin(a) * 1.15); C.rotation.set(0, S.rec > 0 ? 0.4 : -a, Math.sin(time * 4.2) * 0.16); if (S.rec > 0) C.position.set(0, C.position.y, 0); }
+  if (q?.kind === 'shoot') {
+    const r = hero.p.root; r.position.set(RANGE.x - 0.45, 0, RANGE.z); r.rotation.y = 0; hero.p.arms[0].rotation.set(1.5, 0, 0); hero.p.arms[1].rotation.set(1.35, 0, -0.35);
+    const aim = q.fly != null ? q.aimed : q.x ?? 0, yaw = Math.atan2(-aim, 4.4); bow.position.set(RANGE.x, 1.12, RANGE.z - 0.55); bow.rotation.set(0, yaw, 0);
+    const f = q.fly ?? 0; arrow3.visible = q.end <= 0; arrow3.position.set(RANGE.x + aim * (0.08 + f * 0.92), 1.12 - f * 0.4 + Math.sin(f * Math.PI) * 0.25, RANGE.z - 0.55 - f * 3.95); arrow3.rotation.set(0, yaw, 0);
+  }
+}
+function festCam(k) {
+  const tall = camera.aspect < 0.8;
+  if (S.game.kind === 'shoot') { wantEye.set(RANGE.x + 0.5, tall ? 3.2 : 2.4, RANGE.z + (tall ? 3.6 : 2.6)); wantLook.set(RANGE.x, tall ? -0.6 : 0.35, -13.8); return tall ? 50 : 42; }
+  wantEye.set(P.stage.x, tall ? 3.8 : 3, P.stage.z + (tall ? 9 : 6.6)); wantLook.set(P.stage.x, tall ? 0.35 : 0.55, P.stage.z); return 42;
+}
+/** Дараагийн хийх сонирхолтой зүйл: зочны захиалга, наадам. */
+function extras() {
+  S.extra = null; if (S.storm || S.sold < 6) return;
+  const free = !S.aim || !openPads().length;
+  if (S.guest && has('newger') && hero.stack.includes(S.guest.k)) { S.extra = 'guest'; S.aim = GUEST; S.hint = `${L.guest} ${GOODS[S.guest.k].name}`; } else if (free && has('naadam') && S.stageIn <= 0 && S.pile <= 1500) { S.extra = W ? 'eat' : 'wrestle'; S.aim = { x: P.stage.x, z: P.stage.z + 3.7 }; S.hint = W ? L.stageW : L.stage; }
+}
+
 function shop(dt) {
   S.spawn -= dt;
   const off = buyers.filter(b => b.state === 'off'), used = buyers.filter(b => b.state === 'come' || b.state === 'wait').map(b => b.slot), free = [0, 1, 2, 3].slice(0, slots()).filter(i => !used.includes(i));
@@ -678,17 +826,6 @@ function endVlog() {
   sound.trick(); voice.say('follow', { gap: 40 }); g.toast(`+${n} ${L.followers}, +${money(n)}`); fx.burst(40, V(hero.x, 2.2, hero.z), 0xff5a8a, 3, 1);
 }
 
-// Зурган заавар: юу хийхийг сумны дээр зургаар харуулна
-const PIC = {
-  hay: c => ICON.uvs(c), feed: c => ICON.uvs(c), argal: c => ICON.argal(c), ice: c => ICON.mos(c),
-  find: c => { c.fillStyle = '#d3202a'; c.font = '800 58px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText('!', 32, 53); },
-  home: c => { c.fillStyle = '#a9794a'; c.fillRect(12, 30, 40, 26); c.fillStyle = '#12814f'; c.beginPath(); c.moveTo(4, 32); c.lineTo(32, 8); c.lineTo(60, 32); c.fill(); c.fillStyle = '#ffd84d'; c.fillRect(25, 38, 14, 18); },
-  wool: c => ICON.noos(c),
-  coins: c => { c.fillStyle = '#ffc928'; c.strokeStyle = '#b07a10'; c.lineWidth = 4; c.beginPath(); c.arc(32, 32, 23, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#7a5206'; c.font = '700 30px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText('₮', 32, 43); },
-  stall: c => { c.fillStyle = '#b8814a'; c.fillRect(10, 36, 44, 20); c.fillRect(11, 14, 4, 30); c.fillRect(49, 14, 4, 30); for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff' : '#12814f'; c.fillRect(6 + i * 8.7, 8, 8.8, 16); } c.strokeStyle = '#0c5a37'; c.lineWidth = 2; c.strokeRect(6, 8, 52, 16); },
-  buy: c => { c.fillStyle = '#12814f'; c.beginPath(); c.arc(32, 32, 25, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(32, 13); c.lineTo(48, 32); c.lineTo(38, 32); c.lineTo(38, 49); c.lineTo(26, 49); c.lineTo(26, 32); c.lineTo(16, 32); c.fill(); },
-};
-const pic = sign(120, 120, 1.15); scene.add(pic);
 function guide() {
   const v = subject(), openList = openPads(), rich = openList.filter(p => S.money >= p.cost - (S.paid[p.id] || 0)).sort((a, b) => a.cost - b.cost)[0];
   S.aim = null; S.cue = null;
@@ -719,7 +856,7 @@ function guide() {
 }
 /** Дэлгэцийн зааврыг дуугаар: өөрчлөгдөхөд нэг, удаан гацвал дахин хэлнэ. */
 function coach(dt) {
-  const id = W ? (S.cue === 'find' ? 'storm' : S.cue) : { [L.coins]: 'coins', [L.stall]: 'stall', [L.wool]: 'wool', [L.film]: 'vlog', [L.full]: 'full' }[S.hint] ?? (S.hint.startsWith(L.can) ? 'buy' : S.askIn <= 0 && S.sold >= 6 ? 'grandpa' : null);
+  const id = S.extra ? S.extra : W ? (S.cue === 'find' ? 'storm' : S.cue) : { [L.coins]: 'coins', [L.stall]: 'stall', [L.wool]: 'wool', [L.film]: 'vlog', [L.full]: 'full' }[S.hint] ?? (S.hint.startsWith(L.can) ? 'buy' : S.askIn <= 0 && S.sold >= 6 ? 'grandpa' : null);
   S.guide = id ?? S.guide; S.sayIn -= dt;
   if (!id || S.sayIn > 0 || voice.talking) return;
   if (id !== S.said) { S.said = id; S.sayIn = 2.5; voice.say(id, { gap: S.sold < 6 ? 6 : 45 }); } else if ((S.nag = (S.nag ?? 0) + dt) > 14) { S.nag = 0; voice.say(id, { gap: 25 }); }
@@ -734,15 +871,16 @@ function update(dt) {
   if (g.pressed.has('KeyV')) { vlog(); if (S.rec > 0) return; }
   const k = (...c) => (c.some(x => g.keys.has(x)) ? 1 : 0);
   const mx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + g.stick.x, mz = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp') - g.stick.y, len = Math.min(1, Math.hypot(mx, mz));
-  if (S.game) { playDuel(dt); return; }
+  if (S.game) { if (S.game.kind) playFest(dt); else playDuel(dt); return; }
   if (W) {
     // Мөсөн дээр хурдалж гулгана
     const ice = onIce(hero), r = 1 - Math.exp(-dt * (ice ? 1.6 : 14)), on = ice && len > 0.12; S.sx += ((on ? mx * hero.speed * 0.7 : 0) - S.sx) * r; S.sz += ((on ? mz * hero.speed * 0.7 : 0) - S.sz) * r; hero.x += S.sx * dt; hero.z += S.sz * dt;
     storm(dt); S.boneIn -= dt;
     if (has('shagai') && S.boneIn <= 0 && !S.storm && len < 0.12 && dist(hero, P.shagai) < 1.5 && !S.on) { beginDuel(); return; }
   }
+  if (gers(dt) || festival(dt, len)) return;
   hero.v = 0;
-  if (len > 0.12) { move(hero, Math.atan2(-mx, -mz), hero.speed * len, dt); S.idle = 0; } else { S.idle = (S.idle ?? 0) + dt; if (S.idle > 1.2) hero.a += clamp(wrap(Math.PI - hero.a), -5 * dt, 5 * dt); }
+  if (len > 0.12) { move(hero, Math.atan2(-mx, -mz), hero.speed * len * (S.boost > 0 ? 1.35 : 1), dt); S.idle = 0; } else { S.idle = (S.idle ?? 0) + dt; if (S.idle > 1.2) hero.a += clamp(wrap(Math.PI - hero.a), -5 * dt, 5 * dt); }
   hero.x = clamp(hero.x, -19, 13.6); hero.z = clamp(hero.z, -14.5, 19); collide(hero);
   work(hero, dt);
   for (const h of helpers) helper(h, dt);
@@ -760,7 +898,7 @@ function update(dt) {
     break;
   }
   S.askIn -= dt; if (S.askIn <= 0 && S.sold >= 6 && dist(hero, P.grandpa) < 1.9 && !S.storm) { quiz(); return; }
-  guide(); coach(dt);
+  guide(); extras(); coach(dt);
   if ((S.saveIn -= dt) <= 0) { S.saveIn = 5; save(); }
   if ((S.tune -= dt) <= 0) {
     S.tune += W ? 0.4 : 0.34; const i = S.beat = ((S.beat ?? -1) + 1) % TUNE.length, n = TUNE[i], q = voice.talking ? 0.35 : 1;
@@ -795,11 +933,11 @@ function render(dt, time) {
   const title = g.mode === 'title' || g.mode === 'board', k = r => 1 - Math.exp(-dt * r);
   if (S.card) dt = 0;
   for (const a of herd) if (a.root.visible) graze(a, dt, time);
-  drawAgent(hero, dt, S.rec > 0 || title);
+  drawAgent(hero, dt, S.rec > 0 || title); liven(dt, time, title);
   for (const h of helpers) if (has(h.id)) drawAgent(h, dt);
   for (const b of buyers) if (b.state !== 'off') {
     b.p.root.position.set(b.x, 0, b.z); b.p.root.rotation.y = b.a; walk(b.p, S.rec > 0 ? 0 : b.v, dt);
-    b.s.visible = b.state !== 'leave' && !S.rec; if (b.s.visible) b.s.draw(b.kind + b.n, (c, w, h) => { bubble(c, w, h); icon(c, b.kind, 22, 14, 72); c.fillStyle = '#12281f'; c.font = '700 50px Rubik, sans-serif'; c.textAlign = 'left'; c.fillText('×' + b.n, 108, 68); });
+    b.s.visible = b.state !== 'leave' && !S.rec && !S.game; if (b.s.visible) b.s.draw(b.kind + b.n, (c, w, h) => { bubble(c, w, h); icon(c, b.kind, 22, 14, 72); c.fillStyle = '#12281f'; c.font = '700 50px Rubik, sans-serif'; c.textAlign = 'left'; c.fillText('×' + b.n, 108, 68); });
   }
   walk(grandpa, 0, dt); grandpa.head.rotation.z = Math.sin(time * 1.4) * 0.06;
   ask.visible = S.askIn <= 0 && S.sold >= 6 && !S.rec && !title && !S.storm && !S.game; ask.position.y = 2.6 + Math.sin(time * 3) * 0.1;
@@ -813,18 +951,20 @@ function render(dt, time) {
   coins.count = Math.min(48, Math.ceil(S.pile / 250));
   for (const p of pads) if (p.m.visible) { p.draw(); p.m.scale.setScalar(S.on === p ? 1.07 : 1); }
   arrow.visible = pointer.visible = !!S.aim && g.mode === 'play' && !S.rec && !S.game;
-  const what = W ? S.cue : S.aim && { [L.coins]: 'coins', [L.stall]: 'stall', [L.wool]: 'wool' }[S.hint] || 'buy';
+  const what = S.extra ? (S.extra === 'guest' ? 'guest' : 'cup') : W ? S.cue : S.aim && { [L.coins]: 'coins', [L.stall]: 'stall', [L.wool]: 'wool' }[S.hint] || 'buy';
   pic.visible = arrow.visible && !S.card;
-  if (pic.visible) { pic.position.set(S.aim.x, 3 + Math.sin(time * 4) * 0.08 + (S.aim.kind ? 0.6 : 0), S.aim.z); pic.draw(what, (c, w, h) => { bubble(c, w, h); PIC[what](c = (c.translate(20, 12), c.scale(1.25, 1.25), c)); }); }
+  if (what === 'guest' && S.guest) PIC.guest = ICON[S.guest.k];
+  if (pic.visible) { pic.position.set(S.aim.x, 3 + Math.sin(time * 4) * 0.08 + (S.aim.kind ? 0.6 : 0), S.aim.z); pic.draw(what + (what === 'guest' ? S.guest?.k : ''), (c, w, h) => { bubble(c, w, h); PIC[what](c = (c.translate(20, 12), c.scale(1.25, 1.25), c)); }); }
   document.body.classList.toggle('canfilm', S.hint === L.film);
   if (S.aim) { arrow.position.set(S.aim.x, 1.7 + Math.abs(Math.sin(time * 4)) * 0.4 + (S.aim.kind ? 0.6 : 0), S.aim.z); arrow.rotation.y = time * 2; pointer.position.set(hero.x, 0, hero.z); pointer.rotation.y = Math.atan2(-(S.aim.x - hero.x), -(S.aim.z - hero.z)); if (dist(hero, S.aim) < 3) pointer.visible = false; }
-  if (has('naadam')) { S.capy.rotation.z = Math.sin(time * 2.4) * 0.16; S.capy.position.y = 0.42 + Math.abs(Math.sin(time * 2.4)) * 0.12; if ((S.party = (S.party ?? 0) - dt) > 0 && Math.random() < dt * 14) fx.burst(16, V(P.stage.x + Math.random() * 5 - 2.5, 4.5, P.stage.z), pick([0xffd84d, 0xff5a7a, 0x4fc3ff, 0x5fe08a]), 3, 1.6); }
+  if (has('naadam')) { if ((S.party = (S.party ?? 0) - dt) > 0 && Math.random() < dt * 14) fx.burst(16, V(P.stage.x + Math.random() * 5 - 2.5, 4.5, P.stage.z), pick([0xffd84d, 0xff5a7a, 0x4fc3ff, 0x5fe08a]), 3, 1.6); }
   for (let i = flying.length; i--;) { const f = flying[i]; f.t += dt / 0.28; if (f.t >= 1) { scene.remove(f.m); flying.splice(i, 1); continue; } f.m.position.lerpVectors(f.from, f.to(), f.t); f.m.position.y += Math.sin(f.t * Math.PI) * 1.1; }
   fx.update(dt); S.wind(time); S.alive(time); weather(dt); S.clouds.rotation.y = time * 0.004; dome.position.copy(camera.position);
-  followers.textContent = `${S.followers.toLocaleString('en').replace(/,/g, ' ')} ${L.followers}, vlog ${S.clips.length}/${Object.keys(CLIPS).length}`;
+  document.getElementById('score').style.setProperty('--len', money(S.money).length * 0.86);
+  followers.textContent = `${S.followers.toLocaleString('en').replace(/,/g, '\u00a0')} ${L.followers}, vlog ${S.clips.length}/${Object.keys(CLIPS).length}`;
 
   let fov = 40;
-  if (S.game) { dog.root.visible = false; { const z = camera.aspect < 0.8 ? 1.45 : 1; wantEye.set(P.shagai.x, 5 * z, P.shagai.z + 4.1 * z); } wantLook.set(P.shagai.x, camera.aspect < 0.8 ? -1.3 : -0.55, P.shagai.z + 0.2); hero.a = Math.PI; hero.x += (P.shagai.x - 2 - hero.x) * k(5); hero.z += (P.shagai.z + 0.3 - hero.z) * k(5); } else if (title) {
+  if (S.game?.kind) fov = festCam(k); else if (S.game) { dog.root.visible = false; { const z = camera.aspect < 0.8 ? 1.45 : 1; wantEye.set(P.shagai.x, 5 * z, P.shagai.z + 4.1 * z); } wantLook.set(P.shagai.x, camera.aspect < 0.8 ? -1.3 : -0.55, P.shagai.z + 0.2); hero.a = Math.PI; hero.x += (P.shagai.x - 2 - hero.x) * k(5); hero.z += (P.shagai.z + 0.3 - hero.z) * k(5); } else if (title) {
     hero.a = Math.PI + 0.25; fov = 42;
     wantEye.set(hero.x - 0.7 + Math.sin(time * 0.3) * 0.2, 1.75, hero.z + 4.6); wantLook.set(hero.x - 0.1, 1.35, hero.z - 2);
     if (camera.aspect < 0.8) { wantEye.set(hero.x, 2, hero.z + 6.6); wantLook.set(hero.x, -0.75, hero.z); }
