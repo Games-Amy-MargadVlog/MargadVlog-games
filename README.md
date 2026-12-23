@@ -1,6 +1,6 @@
-# Games Amy Margadvlog
+# MargadVlog-Games
 
-https://games-amy-margadvlog.github.io
+https://margad.app
 
 - `index.html`: тоглоомуудын жагсаалт
 - `margad/`: Margad Vlog (`data.js` монгол, `winter.js` өвлийн улирал, `en.js` англи текст, `phrases.js` Маргадын хэлэх үгс, `voice/` дуу бичих хуудас ба дууны файлууд)
