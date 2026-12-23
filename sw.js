@@ -1,10 +1,10 @@
 // MargadVlog-Games service worker.
 // Сайтын өөрийн файлууд: эхлээд интернэтээс авна (шинэчлэл шууд харагдана), интернэтгүй бол хадгалснаа өгнө.
 // Хувилбартай гадны сангууд (three, MediaPipe, PeerJS, фонт, загвар): нэг удаа татаад хадгална.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SITE = 'site-' + VERSION;
 const LIBS = 'libs-' + VERSION;
-const CORE = ['/', '/index.html', '/manifest.webmanifest?v=2', '/apple-touch-icon.png?v=2', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2'];
+const CORE = ['/', '/index.html', '/manifest.webmanifest?v=3', '/apple-touch-icon.png?v=2', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2'];
 const LIB_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'storage.googleapis.com'];
 
 self.addEventListener('install', e => {
