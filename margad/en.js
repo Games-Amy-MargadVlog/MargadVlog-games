@@ -35,7 +35,7 @@ export const UI = {
   note: 'Your progress is saved on this device.',
   welcome: 'Welcome, Margad!', first: 'Go to the sheep', ok: 'Got it', reset: 'Start over', sure: 'This erases everything. Tap again', go: 'Play', more: 'Continue', listen: 'Listen again',
   ask: "Grandpa's question", right: 'Correct!', answer: 'The answer:', allDone: 'You filmed everything!', near: 'Go next to something new', followers: 'followers',
-  tea: 'Hot tea! You run faster', guest: 'Bring the guests:', thanks: 'The guests say thank you!', stage: 'Join the Naadam games', stageW: 'Greet Mimi',
+  riddle: "Grandma's riddle", bonus: '3 stars! Bonus', stars: 'Stars', tea: 'Hot tea! You run faster', guest: 'Bring the guests:', thanks: 'The guests say thank you!', stage: 'Join the Naadam games', stageW: 'Greet Mimi',
   wrestle: 'Wrestle Mimi', push: 'Push!', pushHow: 'Tap the button very fast!', shoot: 'Archery', loose: 'Shoot!', shootHow: 'Tap when the bow points at the middle!', eat: 'Buuz eating race', bite: 'Eat!', eatHow: 'Tap the button very fast!', capy: 'Mimi', hero: 'Margad',
   won: 'You win!', lost: 'Mimi wins!', retry: 'Try again later.', rank: 'Your title:', ranks: ['Falcon', 'Hawk', 'Elephant', 'Garuda', 'Lion', 'Champion'], uuhai: 'Uukhai!', hits: 'Hits:', stuffed: 'So full! Mimi says thank you.',
   coins: 'Pick up your coins', stall: 'Put it on the shop table', wool: 'Get wool from the sheep', grow: 'The wool is growing', can: 'You can buy:', next: 'Next:', wants: 'A customer wants:', done: 'You are a real herder now!', film: 'You can film a vlog here', full: 'Basket is full. Sell it or make something',

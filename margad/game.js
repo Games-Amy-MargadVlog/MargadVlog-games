@@ -9,6 +9,8 @@ import * as winter from './winter.js';
 import { PHRASES } from './phrases.js';
 import { Voice } from './voice.js';
 import { orderOf } from './quiz.js';
+import { RIDDLES, orderOf as mixOf, riddleId } from './riddles.js';
+import { pic as art } from '../shared/learn/art.js';
 import { DEELS, HATS, TEXT, WHY, WHO, EMOTES, FRIENDS } from './extra.js';
 import { Room, newCode, cleanCode, goodCode } from './net.js';
 
@@ -70,7 +72,7 @@ function card(title, text, buttons = [[L.ok]], line) {
   info.hidden = false;
   if (buttons.length === 1) setTimeout(() => info.querySelector('button')?.focus({ preventScroll: true }), 350);
 }
-function closeCard() { S.card = false; info.hidden = true; }
+function closeCard() { S.card = false; info.hidden = true; info.querySelector('.row').classList.remove('pics'); }
 const fresh = document.createElement('button');
 fresh.className = 'small grow';
 document.querySelector('#title .row:last-child').append(fresh);
@@ -110,7 +112,7 @@ const add = (geo, parent = scene, m = mat) => { const o = new THREE.Mesh(geo, m)
 const group = (x, z, parent = scene) => { const o = new THREE.Group(); o.position.set(x, 0, z); parent.add(o); return o; };
 
 // ---------- Байрлал ----------
-const P = { ger: V(0, 0, -10), stall: V(12, 0, 1), coins: V(10.3, 0, 5.6), rack: V(4.6, 0, 3), felt: V(-5, 0, -1.5), airag: V(6.5, 0, 9.5), ovoo: V(-14, 0, -11), grandpa: V(4.6, 0, -6.4), stage: V(12, 0, -9.5), newger: V(-8.5, 0, -10.5) };
+const P = { ger: V(0, 0, -10), stall: V(12, 0, 1), coins: V(10.3, 0, 5.6), rack: V(4.6, 0, 3), felt: V(-5, 0, -1.5), airag: V(6.5, 0, 9.5), ovoo: V(-14, 0, -11), grandpa: V(4.6, 0, -6.4), grandma: V(-3.3, 0, -6.6), stage: V(12, 0, -9.5), newger: V(-8.5, 0, -10.5) };
 const FIELDS = W ? { sheep: [-13.5, 3, 2.4, 2], goat: [-13.5, -4.2, 2.4, 1.9], cow: [-3, 9, 3, 1.5], horse: [-13.5, 9.4, 2.6, 2], camel: [-13.5, 9.4, 2.6, 2] } : { sheep: [-12, 4, 3.6, 3], cow: [-2.5, 8.5, 3.4, 2.2], goat: [-13, -4.2, 3, 2], mare: [0.5, 15.5, 4.2, 2], camel: [-11.5, 14, 3.6, 2.4] };
 if (W) Object.assign(P, { tea: P.rack, knit: P.felt, buuz: P.airag, hay: V(0.2, 0, 3.8), sack: V(-8, 0, -2), flour: V(9.6, 0, 9.8), shed: V(-7.2, 0, 3.2), shagai: V(4.8, 0, -3.4), snowman: V(8.2, 0, -1.3), lake: V(0, 0, 17.6) });
 const LAKE = [10, 3.9], onIce = a => W && ((a.x - P.lake.x) / LAKE[0]) ** 2 + ((a.z - P.lake.z) / LAKE[1]) ** 2 < 1;
@@ -239,8 +241,8 @@ const bubble = (c, w, h, fill = '#fff') => { c.fillStyle = fill; c.beginPath(); 
 
 // ---------- Хүн ----------
 const FRONT = -1;   // дүр -z зүг харна
-function person({ deel, trim, sash, hat, cap, hair = 0x17120f, girl, grey, s = 1 }) {
-  if (W && !girl) hat ??= 0x5a3a26;
+function person({ deel, trim, sash, hat, cap, scarf, hair = 0x17120f, girl, grey, s = 1 }) {
+  if (W && !girl && !scarf) hat ??= 0x5a3a26;
   const root = new THREE.Group(), skin = 0xf8d2ac, H = grey ? 0xd8d6d2 : hair; root.scale.setScalar(s); scene.add(root);
   const body = add(merge([
     cyl(0.2, 0.37, 0.66, deel, { y: 0.63 }, 18), cyl(0.375, 0.385, 0.07, trim, { y: 0.31 }, 18), cyl(0.262, 0.277, 0.12, sash, { y: 0.68 }, 18), ball(0.2, deel, { y: 0.93, sy: 0.55 }, 14),
@@ -269,7 +271,11 @@ function person({ deel, trim, sash, hat, cap, hair = 0x17120f, girl, grey, s = 1
     parts.push(ball(0.362, H, { y: 0.05, z: 0.04 }, 18));
     if (hat) parts.push(cyl(0.3, 0.37, 0.12, trim, { y: 0.2, z: 0.02 }, 18), cone(0.29, 0.28, hat, { y: 0.38, z: 0.02 }, 18), ball(0.05, 0xd1282b, { y: 0.54, z: 0.02 }, 8));
     if (grey === 'm') parts.push(cone(0.09, 0.2, H, { y: -0.31, z: -0.27, rx: Math.PI }, 8), box(0.17, 0.03, 0.03, H, { y: -0.09, z: -0.355 }));
-    if (grey === 'f') parts.push(ball(0.14, H, { y: 0.12, z: 0.4 }, 12));
+    if (grey === 'f' && !scarf) parts.push(ball(0.14, H, { y: 0.12, z: 0.4 }, 12));
+    // Эмээ: алчуур, нүдний шил, инээсэн үрчлээ
+    if (scarf) parts.push(ball(0.385, scarf, { y: 0.075, z: 0.07 }, 24), part(new THREE.TorusGeometry(0.335, 0.04, 8, 28), trim, { y: 0.03, z: -0.12, rx: -0.2 }), ...[-1, 1].map(k => cone(0.075, 0.2, scarf, { x: k * 0.09, y: -0.36, z: -0.24, rz: k * 0.75 }, 10)), ball(0.06, trim, { y: -0.31, z: -0.26 }, 10),
+      ...[[0, 0.42, 0.2], [0.24, 0.3, 0.24], [-0.24, 0.3, 0.24], [0.33, 0.08, 0.24], [-0.33, 0.08, 0.24], [0, 0.2, 0.43], [0.2, 0, 0.4], [-0.2, 0, 0.4], [0.15, 0.42, 0], [-0.15, 0.42, 0]].map(([x, y, z]) => ball(0.032, 0xffffff, { x, y, z }, 8)),
+      ...[-1, 1].flatMap(k => [part(new THREE.TorusGeometry(0.085, 0.011, 6, 20), 0xc79a2e, { x: k * 0.13, y: 0.01, z: -0.375, ry: k * -0.25 }), part(new THREE.TorusGeometry(0.05, 0.007, 5, 8, 1.6), 0xd99a78, { x: k * 0.235, y: -0.05, z: -0.3, ry: k * -0.7, rz: k > 0 ? -0.8 : 2.35 })]), box(0.07, 0.011, 0.011, 0xc79a2e, { y: 0.02, z: -0.385 }));
   }
   add(merge(parts), head);
   const limb = (geo, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); add(geo, p); root.add(p); return p; };
@@ -395,7 +401,7 @@ function drawSteed(q, dt) {
   q.root.position.set(q.x, (q.y ?? 0) + (q.v > 0.3 ? Math.abs(Math.sin(q.legs.value.x)) * 0.09 : 0), q.z); q.root.rotation.y = q.a;
 }
 add(steedGeo, steed.root, softMaterial({ legs: steed.legs })); blob(steed.root, 0.95, 1.5);
-const HOME = { x: -4.4, z: -5.9 };
+const HOME = { x: -6.1, z: -6.1 };
 
 // ---------- Боловсруулах цэгүүд ----------
 const drawPlate = (c, w, h, text) => { c.fillStyle = '#12281f'; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 18); c.fill(); c.fillStyle = '#fff'; c.font = '700 34px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText(text, w / 2, 45, w - 24); };
@@ -451,12 +457,16 @@ const sells = low => KINDS.filter(k => GOODS[k].price && (low || !GOODS[k].low) 
 const agent = (look, x, z) => ({ p: person(look), x, z, a: 0, v: 0, stack: [], meshes: [], cool: 0, cap: 4, speed: 3 });
 const hero = Object.assign(agent(lookOf(S.look), 0, -4), { player: true, y: 0, vy: 0 });
 const helpers = [
-  Object.assign(agent({ deel: 0x7a3f8a, trim: 0xf0c4e0, sash: 0xf0c4e0, grey: 'f' }, -2, -5), { id: 'emee', jobs: W ? [['tea', 'stall'], ['ice', 'tea'], ['buuz', 'stall'], ['flour', 'buuz'], ['cow', 'stall']] : [['airag', 'stall'], ['rack', 'stall'], ['cow', 'rack'], ['mare', 'airag'], ['cow', 'stall']] }),
+  Object.assign(agent({ deel: 0x7a3f8a, trim: 0xf0c4e0, sash: 0xffc63a, grey: 'f', scarf: 0xc8385a, s: 0.98 }, P.grandma.x, P.grandma.z), { id: 'emee', jobs: W ? [['tea', 'stall'], ['ice', 'tea'], ['buuz', 'stall'], ['flour', 'buuz'], ['cow', 'stall']] : [['airag', 'stall'], ['rack', 'stall'], ['cow', 'rack'], ['mare', 'airag'], ['cow', 'stall']] }),
   Object.assign(agent({ deel: 0x9a4a24, trim: 0x2a1a12, sash: 0xffc63a, hat: 0x5a2c16 }, 2, -5), { id: 'ah', jobs: W ? [['hay', 'feed'], ['knit', 'stall'], ['sack', 'knit'], ['camel', 'stall'], ['sheep', 'stall'], ['goat', 'stall']] : [['felt', 'stall'], ['goat', 'stall'], ['sheep', 'felt'], ['camel', 'stall'], ['sheep', 'stall']] }),
 ];
 const grandpa = person({ deel: 0x2f5f9a, trim: 0xffc63a, sash: 0xffc63a, hat: 0x24406a, grey: 'm', s: 1.05 }); grandpa.root.position.copy(P.grandpa); grandpa.root.rotation.y = Math.PI;
 const ask = sign(96, 96, 0.9); ask.position.copy(P.grandpa).setY(2.6); scene.add(ask);
 ask.draw('?', (c, w, h) => { bubble(c, w, h, '#ffd84d'); c.fillStyle = '#12281f'; c.font = '800 56px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText('?', w / 2, 58); });
+
+const emee = helpers[0], ask3 = sign(96, 96, 0.9); scene.add(ask3);
+ask3.draw('?', (c, w, h) => { bubble(c, w, h, '#ffb3d1'); c.fillStyle = '#12281f'; c.font = '800 56px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText('?', w / 2, 58); });
+const riddling = () => S.riddleIn <= 0 && S.sold >= 3 && !S.storm;
 
 // ---------- Томрох зүйлс ----------
 const newger = add(gerGeo(2.7, 0x12814f)); newger.position.copy(P.newger);
@@ -523,19 +533,20 @@ const flying = [];
 const fly = (k, from, to) => { const m = k === 'coin' ? new THREE.Mesh(coinGeo, coins.material) : itemMesh(k); m.position.copy(from); scene.add(m); flying.push({ m, from: from.clone(), to, t: 0 }); };
 
 // ---------- Хадгалалт ----------
-function save() { if (!guest()) store.set(SAVE, { money: Math.floor(S.money + S.pile), got: S.got, paid: S.paid, clips: S.clips, followers: S.followers, sold: S.sold, quiz: S.quiz, wins: S.wins }); }
+function save() { if (!guest()) store.set(SAVE, { money: Math.floor(S.money + S.pile), got: S.got, paid: S.paid, clips: S.clips, followers: S.followers, sold: S.sold, quiz: S.quiz, riddle: S.riddle, star: S.star, snowed: S.snowed, wins: S.wins }); }
 addEventListener('pagehide', () => { if (g.mode === 'play') save(); });
 function start() {
   for (const b of herd) b.net = null; for (const h of [...helpers, ...buyers]) h.net = null;
   if (S.live) save();
   S.storm = null; S.stormIn = 45; S.game = null; S.boneIn = 0; S.sx = S.sz = 0; duel.hidden = fest.hidden = true; S.guest = null; S.guestIn = 2; S.teaIn = 0; S.boost = 0; S.stageIn = 3; S.shootIn = 3; dog.root.visible = true; for (const a of herd) { a.lost = a.safe = a.follow = false; if (W && !a.fixed) { a.fed = false; a.ready = 0; } }
   const d = guest() ? null : store.get(SAVE, null);
-  Object.assign(S, { money: 0, got: {}, paid: {}, clips: [], followers: 0, sold: 0, quiz: 0, wins: 0 }, d, { pile: 0, hint: '', live: false, rec: 0, card: false, spawn: 0, askIn: 25, saveIn: 5, t: 0, tune: 0, payT: 0 });
+  Object.assign(S, { money: 0, got: {}, paid: {}, clips: [], followers: 0, sold: 0, quiz: 0, riddle: 0, star: 0, snowed: 0, wins: 0 }, d, { pile: 0, hint: '', live: false, rec: 0, card: false, spawn: 0, askIn: 25, riddleIn: 12, snowIn: 6, dig: null, saveIn: 5, t: 0, tune: 0, payT: 0 });
+  for (const q of drifts) q.left = q.show = 0;
   closeCard(); rec.hidden = true; document.body.classList.remove('rec');
   for (const k of KINDS) stock[k] = 0;
   for (const s of stations) s.inn = s.out = s.t = 0;
   for (const b of buyers) { b.state = 'off'; b.p.root.visible = false; }
-  [[hero, 1.4, -3.6], [helpers[0], -2, -5], [helpers[1], 3, -5]].forEach(([a, x, z]) => { a.stack.length = 0; Object.assign(a, { x, z, v: 0, a: Math.PI }); });
+  [[hero, 1.4, -3.6], [emee, P.grandma.x, P.grandma.z], [helpers[1], 3, -5]].forEach(([a, x, z]) => { a.stack.length = 0; Object.assign(a, { x, z, v: 0, a: Math.PI }); });
   Object.assign(dog, { x: 2.6, z: -3 }); Object.assign(mimi, { x: 0.95, z: -2.7, a: Math.PI, job: null, bag: null, rest: 8 }); hero.ride = false; hero.y = hero.vy = 0; Object.assign(steed, HOME, { a: -0.6, v: 0, y: 0, call: false }); S.yaw = 0; S.pitch = 0.34; S.dress = false; wear.hidden = true;
   document.getElementById('playKeys').textContent = d ? L.more : L.go;
   fresh.hidden = !d; fresh.armed = false; fresh.textContent = L.reset;
@@ -546,7 +557,7 @@ function apply() {
   dog.root.visible = mimi.root.visible = grandpa.root.visible = true;
   for (const k in fences) fences[k].visible = herd.some(a => a.kind === k && a.on());
   for (const s of stations) s.root.visible = s.on();
-  helpers.forEach(h => { h.p.root.visible = has(h.id); });
+  helpers.forEach(h => { h.p.root.visible = has(h.id) || h === emee; });
   shed.visible = has('shed'); mat2.visible = has('shagai'); if (W) { shed.visible &&= W; } newger.visible = has('newger'); stage.visible = crowd.visible = has('naadam'); range.visible = !W && has('naadam'); for (const p of [...visitors, ...fans]) p.root.visible = has(p.need);
   hero.cap = 4 + (has('bag1') ? 4 : 0) + (has('bag2') ? 6 : 0); hero.speed = has('shoes') ? 6.6 : 5;
   const open = openPads(); for (const p of pads) p.m.visible = open.includes(p);
@@ -599,6 +610,8 @@ function collide(a) {
   for (const [x, z, r, need] of solids) { if (need && !has(need)) continue; const dx = a.x - x, dz = a.z - z, d = Math.hypot(dx, dz), m = r + 0.35; if (d < m && d > 0) { a.x += dx / d * (m - d); a.z += dz / d * (m - d); } }
 }
 function helper(h, dt) {
+  // Эмээ оньсого асуухаар бол хүүхэд ойртоход зогсоод хүлээнэ
+  if (h === emee && (!has(h.id) || riddling() && team().some(a => !a.ride && dist(a, h) < 3))) { h.v = 0; const a = team().sort((p, q) => dist(p, h) - dist(q, h))[0], near = a && dist(a, h) < 6; h.a += clamp(wrap((near ? Math.atan2(-(a.x - h.x), -(a.z - h.z)) : Math.PI) - h.a), -4 * dt, 4 * dt); return; }
   if (!has(h.id)) return;
   const target = n => stations.find(s => s.id === n), can = (from, to) => {
     if (to === 'feed') return herd.filter(hungry).length > 1 && !S.storm ? herd[0] : null;
@@ -650,7 +663,7 @@ function storm(dt) {
   q.t -= dt; const left = flock().length; if (left && q.t > 0) return;
   const saved = q.n - left, prize = saved * (150 + Object.keys(S.got).length * 60);
   for (const a of herd) if (a.lost || a.safe) { a.lost = a.safe = a.follow = false; a.fed = true; a.wait = 1; const f = FIELDS[a.kind]; a.tx = f[0]; a.tz = f[1]; }
-  S.storm = null; S.stormIn = 100; S.money += prize; S.followers += saved * 60; save();
+  S.storm = null; S.stormIn = 100; S.snowIn = Math.min(S.snowIn, 4); S.money += prize; S.followers += saved * 60; save();
   if (left) g.toast(`${L.calm} +${money(prize)}`); else { sound.trick(); voice.say('saved'); g.toast(`${L.saved} +${money(prize)}`); fx.burst(60, V(P.shed.x, 2.4, P.shed.z), 0xffd84d, 4, 1.2); }
 }
 
@@ -684,6 +697,7 @@ function playDuel(dt) {
 
 // Зурган заавар: юу хийхийг сумны дээр зургаар харуулна
 const PIC = {
+  snow: c => { c.fillStyle = '#e6f0fb'; c.strokeStyle = '#7f9fbd'; c.lineWidth = 3; c.beginPath(); c.moveTo(4, 56); c.quadraticCurveTo(10, 30, 26, 36); c.quadraticCurveTo(38, 20, 46, 38); c.quadraticCurveTo(58, 40, 60, 56); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#a9794a'; c.lineWidth = 5; c.beginPath(); c.moveTo(50, 6); c.lineTo(32, 32); c.stroke(); c.fillStyle = '#d1282b'; c.beginPath(); c.moveTo(24, 26); c.lineTo(40, 36); c.lineTo(28, 52); c.lineTo(14, 42); c.fill(); },
   cup: c => { c.fillStyle = '#ffc928'; c.strokeStyle = '#a87408'; c.lineWidth = 3; c.beginPath(); c.moveTo(16, 10); c.lineTo(48, 10); c.quadraticCurveTo(48, 36, 32, 38); c.quadraticCurveTo(16, 36, 16, 10); c.fill(); c.stroke(); c.beginPath(); c.arc(14, 19, 8, 1.4, 4.9); c.stroke(); c.beginPath(); c.arc(50, 19, 8, -1.7, 1.7); c.stroke(); c.fillRect(28, 38, 8, 9); c.fillRect(19, 47, 26, 8); },
   hay: c => ICON.uvs(c), feed: c => ICON.uvs(c), argal: c => ICON.argal(c), ice: c => ICON.mos(c),
   find: c => { c.fillStyle = '#d3202a'; c.font = '800 58px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText('!', 32, 53); },
@@ -838,9 +852,11 @@ const pace = () => (hero.ride ? Math.max(8.6, hero.speed * 1.3) : hero.speed * (
 function needsFeet() {
   if (!hero.ride || S.storm || S.game || S.card || S.rec > 0) return null;
   if (S.askIn <= 0 && S.sold >= 6 && dist(hero, P.grandpa) < 3.4) return ['grandpa', P.grandpa, 1.6];
+  if (riddling() && dist(hero, emee) < 3) return ['grandma', emee, 1.5];
   if (W && has('shagai') && S.boneIn <= 0 && dist(hero, P.shagai) < 3) return ['shagai', P.shagai, 1.2];
   if (has('naadam') && S.stageIn <= 0 && dist(hero, P.stage) < 5.4 && hero.z > P.stage.z) return ['stage', { x: P.stage.x, z: P.stage.z + 3.7 }, 0.3];
   if (!W && has('naadam') && S.shootIn <= 0 && dist(hero, RANGE) < 2.8) return ['range', RANGE, 1.2];
+  const snow = drifts.find(q => q.left > 0 && dist(hero, q) < 1.8); if (snow) return ['snow', snow, 1];
   return null;
 }
 const off = Object.assign(document.createElement('button'), { id: 'off', hidden: true, onclick: () => { off.blur(); const q = needsFeet(); dismount(); if (q) step(q); } });
@@ -948,6 +964,54 @@ function quiz() {
   }]), voice.has(`q_${W ? 'w' : 's'}${at}`) && `q_${W ? 'w' : 's'}${at}`);
 }
 
+// ---------- Эмээгийн оньсого ----------
+/** Гурван зургаас сонгоно. Буруу бол дахин бодно. Эхний оролдлогоор таавал од авна, 3 од бол бонус. */
+function riddle() {
+  const at = S.riddle % RIDDLES.length, [mnText, enText, pics, mnWhy, enWhy] = RIDDLES[at], id = riddleId(at), prize = 200 + Object.keys(S.got).length * 120;
+  let first = true; S.riddleIn = 50; S.riddle++; voice.say(id);
+  card(L.riddle, EN ? enText : mnText, [], voice.has(id) && id);
+  const row = info.querySelector('.row'); row.classList.add('pics');
+  for (const i of mixOf(at)) {
+    const b = Object.assign(document.createElement('button'), { className: 'pick', innerHTML: art(pics[i]) }); b.setAttribute('aria-label', `${mixOf(at).indexOf(i) + 1}`);
+    b.onclick = () => {
+      if (i) { first = false; b.classList.add('no'); b.disabled = true; sound.tone(300, 220, 0.22, 0.1, 'triangle'); voice.say('again'); return; }
+      closeCard(); const win = first ? prize : prize / 2; if (first) S.star++;
+      const full = S.star >= 3, bonus = full ? prize * 3 : 0, stars = S.star; if (full) S.star = 0;
+      earn(win + bonus); sound.trick(); voice.say('right'); fx.burst(full ? 90 : 40, V(hero.x, 2, hero.z), full ? 0xff7ab0 : 0xffd84d, 3, 1);
+      card(`${L.right} +${money(win)}`, EN ? enWhy : mnWhy); const s = Object.assign(document.createElement('div'), { className: 'stars', innerHTML: [0, 1, 2].map(n => (n < stars ? '⭐' : '<i>⭐</i>')).join('') }); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${L.stars} ${stars}/3`); row.prepend(s);
+      if (full) s.after(Object.assign(document.createElement('b'), { textContent: `${L.bonus} +${money(bonus)}` })); save();
+    };
+    row.append(b);
+  }
+}
+
+// ---------- Цас цэвэрлэх (өвөл) ----------
+const DIG = 2.2, drifts = (W ? [[2.2, -6.9], [-1.2, -2.4], [9.2, -2.6], [3, 1], [-4, 2.6], [8, 6.4]] : []).map(([x, z], i) => {
+  const root = group(x, z), n = i * 1.7;
+  add(merge([ball(0.8, 0xfafdff, { y: 0.02, sy: 0.72 }, 20), ...[0, 1, 2, 3, 4].map(j => { const a = n + j * 1.257, r = 0.42 + (j * 7 % 3) * 0.06; return ball(r, j % 2 ? 0xffffff : 0xe6f0fb, { x: Math.cos(a) * 0.68, y: 0.02, z: Math.sin(a) * 0.6, sy: 0.7 }, 14); }), ball(0.36, 0xffffff, { x: 0.1, y: 0.5, z: -0.05, sy: 0.7 }, 14)]), root);
+  root.visible = false; return { x, z, root, left: 0, show: 0 };
+});
+const shovel = W ? add(merge([cyl(0.028, 0.028, 1.15, 0xa9794a, { y: 0.1 }, 8), box(0.42, 0.4, 0.05, 0xd1282b, { y: -0.62 }), box(0.42, 0.06, 0.06, 0xe9eef4, { y: -0.82 }), cyl(0.03, 0.03, 0.22, 0x6b4526, { y: 0.68, rz: Math.PI / 2 }, 8)])) : null; if (shovel) shovel.visible = false;
+/** Цас цаг цагаар ба шуурганы дараа бөөгнөрнө. Явган дэргэд нь очиход өөрөө хүрздэнэ. */
+function snowJob(dt) {
+  S.dig = null; if (!W || S.storm || S.sold < 3) return;
+  if (!drifts.some(q => q.left > 0)) { if ((S.snowIn -= dt) > 0) return; S.snowIn = 75; for (const q of drifts) q.left = 1; if (S.snowed) g.toast(L.snow); return; }
+  if (hero.ride || hero.y > 0) return;
+  const q = drifts.find(d => d.left > 0 && dist(d, hero) < 1.35); if (!q) return;
+  S.dig = q; const was = q.left; q.left = Math.max(0, was - dt / DIG); if (!hero.v) hero.a += clamp(wrap(Math.atan2(-(q.x - hero.x), -(q.z - hero.z)) - hero.a), -9 * dt, 9 * dt);
+  if (Math.floor(was * 5) !== Math.floor(q.left * 5)) { fx.burst(12, V(q.x, 0.8, q.z), 0xffffff, 2.6, 0.7); sound.thump(0.2, 1300); }
+  if (q.left > 0) return;
+  const n = Object.keys(S.got).length, last = !drifts.some(d => d.left > 0), pay = 100 + n * 50, bonus = last ? 300 + n * 150 : 0;
+  S.snowed++; earn(pay + bonus, last ? 40 : 0); fly('coin', V(q.x, 0.3, q.z), () => V(hero.x, 1.2, hero.z)); sound.star(drifts.filter(d => d.left <= 0).length); S.dig = null;
+  if (last) { g.toast(`${L.clean} +${money(bonus)}`); sound.trick(); voice.say('yay', { gap: 20 }); fx.burst(50, V(hero.x, 2.2, hero.z), 0xffd84d, 3, 1); save(); }
+}
+function drawSnow(dt, time) {
+  for (const q of drifts) { q.show += (q.left - q.show) * Math.min(1, dt * 7); q.root.visible = q.show > 0.03; if (q.root.visible) q.root.scale.set(0.45 + q.show * 0.55, Math.max(0.05, q.show), 0.45 + q.show * 0.55); }
+  if (!shovel) return; shovel.visible = !!S.dig && !S.rec && !S.card; if (!shovel.visible) return;
+  if (shovel.parent !== hero.p.root) hero.p.root.add(shovel);
+  const t = Math.sin(time * 9); shovel.position.set(0.24, 0.72 + t * 0.08, -0.42); shovel.rotation.set(0.75 + t * 0.35, 0, -0.12); hero.p.arms.forEach((a, i) => a.rotation.set(0.95 + t * 0.3, 0, i ? 0.1 : 0.45));
+}
+
 // ---------- Хажуугийн самбар: захиалга, хувцас, харагдац ----------
 const pics = {}, picOf = k => (pics[k] ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; ICON[k](c.getContext('2d')); return c.toDataURL(); })());
 const panel = Object.assign(document.createElement('div'), { id: 'side', innerHTML: '<div class="row"></div><ul></ul>' }); panel.dataset.for = 'play'; panel.hidden = true;
@@ -959,7 +1023,7 @@ const tool = (icon, label, fn) => { const b = Object.assign(document.createEleme
 tool('👗', X.wear, () => { dismount(); S.dress = S.card = true; wear.hidden = false; });
 tool('👁️', X.view, () => { setView(S.view === 'top' ? 'back' : 'top'); store.set('view', S.view); g.stick.x = g.stick.y = 0; g.toast(S.view === 'top' ? X.viewTop : X.viewBack); });
 function redress() {
-  hero.p.root.traverse(o => o.geometry && !hero.meshes.some(e => e.m === o) && o.geometry.dispose()); scene.remove(hero.p.root); hero.meshes = []; hero.p = person(lookOf(S.look)); if (guest()) S.room.net.all({ t: 'look', look: myLook() });
+  hero.p.root.traverse(o => o.geometry && !hero.meshes.some(e => e.m === o) && o.geometry.dispose()); scene.remove(hero.p.root); if (shovel) scene.add(shovel); hero.meshes = []; hero.p = person(lookOf(S.look)); if (guest()) S.room.net.all({ t: 'look', look: myLook() });
   wear.querySelectorAll('button[data-k]').forEach(b => b.setAttribute('aria-pressed', S.look[b.dataset.k] === b.value));
 }
 {
@@ -1171,7 +1235,8 @@ function guide() {
       if (S.pile > 0) cue('coins', P.coins); else if (goods >= 2) cue('stall', { x: 10.6, z: 1 }); else if (hay && wait.length) cue('feed', near(wait)); else if (ready && hero.stack.length < hero.cap) cue('argal', ready); else if (goods) cue('stall', { x: 10.6, z: 1 }); else if (wait.length) cue('hay', P.hay); else S.hint = L.argal;
     } else if (rich) cue('buy', rich, `${L.can} ${rich.name}`); else if (S.pile > 1500) cue('coins', P.coins); else if (has('tea') && !(S.iced ||= stock.tsai > 0 || stations[0].inn > 0)) cue('ice', near(herd.filter(h => h.kind === 'ice'))); else {
       const next = openList.sort((a, b) => a.cost - b.cost)[0]; S.hint = next ? `${L.next} ${next.name}` : L.done;
-      if (v) { S.hint = L.film; S.cue = 'vlog'; } else if (has('shagai') && S.boneIn <= 0) S.cue = 'shagai'; else if (S.askIn <= 0) S.cue = 'grandpa'; else if (hero.stack.length >= hero.cap) { S.hint = L.full; S.cue = 'full'; }
+      if (v) { S.hint = L.film; S.cue = 'vlog'; } else if (has('shagai') && S.boneIn <= 0) S.cue = 'shagai'; else if (S.askIn <= 0) S.cue = 'grandpa'; else if (riddling()) S.cue = 'grandma'; else if (hero.stack.length >= hero.cap) { S.hint = L.full; S.cue = 'full'; }
+      const heap = !v && !S.snowed && near(drifts.filter(q => q.left > 0)); if (heap) { cue('snow', heap); return; }   // анх удаа л зааж өгнө
       const w = !v && wanted(); if (w) { S.aim = w.at; if (S.cue !== 'full') S.hint = `${L.wants} ${GOODS[w.k].name}`; }
     }
     return;
@@ -1189,7 +1254,7 @@ function guide() {
 }
 /** Дэлгэцийн зааврыг дуугаар: өөрчлөгдөхөд нэг, удаан гацвал дахин хэлнэ. */
 function coach(dt) {
-  const id = S.extra ? S.extra : W ? (S.cue === 'find' ? 'storm' : S.cue) : { [L.coins]: 'coins', [L.stall]: 'stall', [L.wool]: 'wool', [L.film]: 'vlog', [L.full]: 'full' }[S.hint] ?? (S.hint.startsWith(L.can) ? 'buy' : S.askIn <= 0 && S.sold >= 6 ? 'grandpa' : null);
+  const id = S.extra ? S.extra : W ? (S.cue === 'find' ? 'storm' : S.cue) : { [L.coins]: 'coins', [L.stall]: 'stall', [L.wool]: 'wool', [L.film]: 'vlog', [L.full]: 'full' }[S.hint] ?? (S.hint.startsWith(L.can) ? 'buy' : S.askIn <= 0 && S.sold >= 6 ? 'grandpa' : riddling() ? 'grandma' : null);
   S.guide = id ?? S.guide; S.sayIn -= dt;
   if (!id || S.sayIn > 0 || voice.talking) return;
   if (id !== S.said) { S.said = id; S.sayIn = 2.5; voice.say(id, { gap: S.sold < 6 ? 6 : 45 }); } else if ((S.nag = (S.nag ?? 0) + dt) > 14) { S.nag = 0; voice.say(id, { gap: 25 }); }
@@ -1254,6 +1319,8 @@ function update(dt) {
   S.on = openPads().find(p => onPad(hero, p)) ?? null;
   if (!guest()) world(dt, true);
   S.askIn -= dt; if (S.askIn <= 0 && S.sold >= 6 && !hero.ride && dist(hero, P.grandpa) < 1.9 && !S.storm) { quiz(); return; }
+  S.riddleIn -= dt; if (riddling() && !hero.ride && len < 0.12 && dist(hero, emee) < 1.9) { riddle(); return; }
+  snowJob(dt);
   guide(); extras(); coach(dt);
   if ((S.tune -= dt) <= 0) {
     S.tune += W ? 0.4 : 0.34; const i = S.beat = ((S.beat ?? -1) + 1) % TUNE.length, n = TUNE[i], q = voice.talking ? 0.35 : 1;
@@ -1293,13 +1360,15 @@ function render(dt, time) {
   for (const a of herd) if (a.root.visible) graze(a, dt, time);
   if (guest()) for (const o of [...helpers, ...buyers]) puppet(o, dt);
   drawMates(dt, time); drawAgent(hero, dt, S.rec > 0 || title); liven(dt, time, title);
-  for (const h of helpers) if (has(h.id)) drawAgent(h, dt);
+  for (const h of helpers) if (has(h.id) || h === emee) drawAgent(h, dt);
+  drawSnow(dt, time);
   for (const b of buyers) if (b.state !== 'off') {
     b.p.root.position.set(b.x, 0, b.z); b.p.root.rotation.y = b.a; walk(b.p, S.rec > 0 ? 0 : b.v, dt);
     b.s.visible = b.state !== 'leave' && !S.rec && !S.game; if (b.s.visible) b.s.draw(b.kind + b.n, (c, w, h) => { bubble(c, w, h); icon(c, b.kind, 22, 14, 72); c.fillStyle = '#12281f'; c.font = '700 50px Rubik, sans-serif'; c.textAlign = 'left'; c.fillText('×' + b.n, 108, 68); });
   }
   walk(grandpa, 0, dt); grandpa.head.rotation.z = Math.sin(time * 1.4) * 0.06;
   ask.visible = S.askIn <= 0 && S.sold >= 6 && !S.rec && !title && !S.storm && !S.game; ask.position.y = 2.6 + Math.sin(time * 3) * 0.1;
+  ask3.visible = riddling() && !S.rec && !title && !S.game; ask3.position.set(emee.x, 2.5 + Math.sin(time * 3 + 1) * 0.1, emee.z);
   // Нохой дагана
   {
     const c = Math.cos(hero.a), n = Math.sin(hero.a), back = S.view === 'back', tx = hero.x + (back ? c * 1.2 + n * 0.8 : 1.2), tz = hero.z + (back ? c * 0.8 - n * 1.2 : 0.9), far = dist(dog, hero);
@@ -1319,7 +1388,7 @@ function render(dt, time) {
   coins.count = Math.min(48, Math.ceil(S.pile / 250));
   for (const p of pads) if (p.m.visible) { p.draw(); p.m.scale.setScalar(S.on === p ? 1.07 : 1); p.m.rotation.y = S.view === 'back' ? S.yaw : 0; }
   arrow.visible = pointer.visible = !!S.aim && g.mode === 'play' && !S.rec && !S.game;
-  const what = S.extra ? (S.extra === 'guest' ? 'guest' : 'cup') : W ? S.cue : S.aim && { [L.coins]: 'coins', [L.stall]: 'stall', [L.wool]: 'wool' }[S.hint] || 'buy';
+  const what = S.extra ? (S.extra === 'guest' ? 'guest' : 'cup') : W ? (S.cue in PIC ? S.cue : 'buy') : S.aim && { [L.coins]: 'coins', [L.stall]: 'stall', [L.wool]: 'wool' }[S.hint] || 'buy';
   pic.visible = arrow.visible && !S.card;
   if (what === 'guest' && S.guest) PIC.guest = ICON[S.guest.k];
   if (pic.visible) { pic.position.set(S.aim.x, 3 + Math.sin(time * 4) * 0.08 + (S.aim.kind ? 0.6 : 0), S.aim.z); pic.draw(what + (what === 'guest' ? S.guest?.k : ''), (c, w, h) => { bubble(c, w, h); PIC[what](c = (c.translate(20, 12), c.scale(1.25, 1.25), c)); }); }

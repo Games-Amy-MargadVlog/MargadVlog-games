@@ -51,7 +51,7 @@ export const mn = {
   UI: {
     lead: 'Хөдөө цас орлоо! Маргадтай хамт малаа өвсөөр тэжээж, мөсөөр цай чанаж, шуурганаас малаа авраарай!',
     moves: [['Өвс ав', 'өлссөн малдаа өг'], ['Аргал цуглуул', 'лангуу дээр зарж мөнгө олно'], ['Шуурга болбол', 'төөрсөн малаа хороонд оруул'], ['Vlog товч (V)', 'өвлийн 12 зүйлийг бичээрэй']],
-    first: 'Өвсний овоолго руу очоорой', hay: 'Өвс аваарай', feed: 'Малдаа өвс өгөөрэй', argal: 'Аргалаа аваарай', ice: 'Нуурнаас мөс аваарай', storm: 'Цасан шуурга!', find: 'Төөрсөн малаа олоорой', home: 'Малаа хороонд оруулаарай', saved: 'Бүх малаа аварлаа!', calm: 'Шуурга намжлаа',
+    first: 'Өвсний овоолго руу очоорой', hay: 'Өвс аваарай', feed: 'Малдаа өвс өгөөрэй', argal: 'Аргалаа аваарай', ice: 'Нуурнаас мөс аваарай', storm: 'Цасан шуурга!', find: 'Төөрсөн малаа олоорой', home: 'Малаа хороонд оруулаарай', snow: 'Хотоо цаснаас цэвэрлээрэй', clean: 'Хот цэвэрхэн боллоо! Бонус', saved: 'Бүх малаа аварлаа!', calm: 'Шуурга намжлаа',
     done: 'Чи жинхэнэ өвлийн баатар!', me: 'Маргад', opa: 'Өвөө', toss: 'Шагай орхих', race: 'Морь уралдуулах', wait: 'Өвөө шагайгаа орхиж байна', berh: 'Дөрвөн бэрх! +3', win: 'Чи яллаа!', lose: 'Өвөө яллаа!', again: 'Дараа дахин наадаарай.', sides: ['Хонь', 'Морь', 'Ямаа', 'Тэмээ'],
   },
 };
@@ -89,7 +89,7 @@ export const en = {
   UI: {
     lead: 'Snow has come to the countryside! Help Margad feed the animals, make tea from ice and rescue the herd from snowstorms!',
     moves: [['Get some hay', 'and feed the hungry animals'], ['Collect argal', 'and sell it at the shop'], ['In a snowstorm', 'bring lost animals to the shelter'], ['Vlog button (V)', 'film 12 winter things']],
-    first: 'Go to the haystack', hay: 'Get some hay', feed: 'Feed the animals', argal: 'Pick up the argal', ice: 'Get ice from the lake', storm: 'Snowstorm!', find: 'Find the lost animals', home: 'Bring them to the shelter', saved: 'You saved them all!', calm: 'The storm is over',
+    first: 'Go to the haystack', hay: 'Get some hay', feed: 'Feed the animals', argal: 'Pick up the argal', ice: 'Get ice from the lake', storm: 'Snowstorm!', find: 'Find the lost animals', home: 'Bring them to the shelter', snow: 'Clear the snow', clean: 'The camp is clean! Bonus', saved: 'You saved them all!', calm: 'The storm is over',
     done: 'You are a real winter hero!', me: 'Margad', opa: 'Grandpa', toss: 'Throw', race: 'Shagai horse race', wait: 'Grandpa is throwing', berh: 'All four different! +3', win: 'You win!', lose: 'Grandpa wins!', again: 'Play again later.', sides: ['Sheep', 'Horse', 'Goat', 'Camel'],
   },
 };
