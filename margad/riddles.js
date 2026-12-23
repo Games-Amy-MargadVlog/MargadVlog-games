@@ -18,6 +18,13 @@ export const RIDDLES = [
   ['Далавчтай, жиргэдэг, үүрэндээ өндөглөдөг. Энэ юу вэ?', 'I have wings, I sing, and I lay eggs in a nest. What am I?', ['bird', 'fish', 'sheep'], 'Шувуу! Хавар дулаан орноос буцаж ирдэг.', 'A bird! Many birds come back in spring.'],
   ['Өдөр нээгдэж, шөнө хаагддаг хоёр цонх. Энэ юу вэ?', 'Two little windows, open all day and closed at night. What are they?', ['eyeball', 'ear', 'hand'], 'Нүд! Унтахдаа нүдээ аньдаг.', 'Eyes! You close them when you sleep.'],
 ];
+/** Зураг бүрийн доорх нэр: [монгол, англи] */
+export const NAMES = {
+  sheep: ['Хонь', 'Sheep'], horse: ['Морь', 'Horse'], dog: ['Нохой', 'Dog'], goat: ['Ямаа', 'Goat'], camel: ['Тэмээ', 'Camel'], bird: ['Шувуу', 'Bird'], fish: ['Загас', 'Fish'],
+  sun: ['Нар', 'Sun'], moon: ['Сар', 'Moon'], cloud: ['Үүл', 'Cloud'], snow: ['Цас', 'Snow'], ice: ['Мөс', 'Ice'], flower: ['Цэцэг', 'Flower'], tree: ['Мод', 'Tree'], feather: ['Өд', 'Feather'],
+  ger: ['Гэр', 'Ger'], van: ['Машин', 'Van'], deel: ['Дээл', 'Deel'], shoe: ['Пүүз', 'Shoe'], candle: ['Лаа', 'Candle'], khuur: ['Морин хуур', 'Horse fiddle'],
+  buuz: ['Бууз', 'Buuz'], airag: ['Айраг', 'Airag'], egg: ['Өндөг', 'Egg'], candy: ['Чихэр', 'Candy'], apple: ['Алим', 'Apple'], eyeball: ['Нүд', 'Eyes'], ear: ['Чих', 'Ear'], hand: ['Гар', 'Hand'],
+};
 // Зөв зураг үргэлж нэг газар гарахгүй
 const ORDER = [[1, 0, 2], [0, 2, 1], [2, 1, 0], [1, 2, 0], [2, 0, 1], [0, 1, 2]];
 export const orderOf = i => ORDER[i % ORDER.length];

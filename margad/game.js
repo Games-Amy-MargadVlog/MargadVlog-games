@@ -9,7 +9,7 @@ import * as winter from './winter.js';
 import { PHRASES } from './phrases.js';
 import { Voice } from './voice.js';
 import { orderOf } from './quiz.js';
-import { RIDDLES, orderOf as mixOf, riddleId } from './riddles.js';
+import { RIDDLES, NAMES as THINGS, orderOf as mixOf, riddleId } from './riddles.js';
 import { pic as art } from '../shared/learn/art.js';
 import { DEELS, HATS, TEXT, WHY, WHO, EMOTES, FRIENDS } from './extra.js';
 import { Room, newCode, cleanCode, goodCode } from './net.js';
@@ -972,7 +972,7 @@ function riddle() {
   card(L.riddle, EN ? enText : mnText, [], voice.has(id) && id);
   const row = info.querySelector('.row'); row.classList.add('pics');
   for (const i of mixOf(at)) {
-    const b = Object.assign(document.createElement('button'), { className: 'pick', innerHTML: art(pics[i]) }); b.setAttribute('aria-label', `${mixOf(at).indexOf(i) + 1}`);
+    const b = Object.assign(document.createElement('button'), { className: 'pick', innerHTML: `${art(pics[i])}<span>${THINGS[pics[i]][EN ? 1 : 0]}</span>` });
     b.onclick = () => {
       if (i) { first = false; b.classList.add('no'); b.disabled = true; sound.tone(300, 220, 0.22, 0.1, 'triangle'); voice.say('again'); return; }
       closeCard(); const win = first ? prize : prize / 2; if (first) S.star++;
