@@ -1,4 +1,4 @@
-// Маргадын хэлэх үгс. id нь дууны файлын нэр: voice/mn/<id>.mp3, voice/en/<id>.mp3
+// Маргадын хэлэх үгс. Дөрөв дэх утга 'w' бол зөвхөн өвлийн улиралд. id нь дууны файлын нэр: voice/mn/<id>.mp3, voice/en/<id>.mp3
 export const PHRASES = [
   ['hi', 'Сайн уу! Margad Vlog-т тавтай морил!', 'Hi! Welcome to Margad Vlog!'],
   ['wool', 'Хонины ноосыг аваарай!', 'Get some wool from the sheep!'],
@@ -25,4 +25,21 @@ export const PHRASES = [
   ['clip_felt', 'Эсгий! Ноосоор хийдэг.', 'Felt! We make it from wool.'],
   ['clip_airag', 'Хөхүүр! Орж гарах бүрдээ бүлдэг.', 'A khokhuur! Everyone gives it a stir when passing by.'],
   ['clip_naadam', 'Наадам! Капибара бөх хүртэл ирчихсэн.', 'Naadam! Even a capybara wrestler is here.'],
+  ['w_hi', 'Хөдөө цас орлоо! Малаа тэжээцгээе!', "It is snowing! Let's feed the animals!", 'w'],
+  ['hay', 'Өвс аваарай!', 'Get some hay!', 'w'],
+  ['feed', 'Мал өлсөж байна! Өвс өгөөрэй!', 'The animals are hungry! Give them hay!', 'w'],
+  ['argal', 'Аргалаа аваарай!', 'Pick up the argal!', 'w'],
+  ['ice', 'Нуурнаас мөс аваарай!', 'Get some ice from the lake!', 'w'],
+  ['storm', 'Цасан шуурга боллоо! Төөрсөн малаа олоорой!', 'A snowstorm! Find the lost animals!', 'w'],
+  ['home', 'Малаа хороонд оруулаарай!', 'Take them to the shelter!', 'w'],
+  ['saved', 'Бүх малаа аварлаа! Баяртай байна!', 'We saved them all! I am so happy!', 'w'],
+  ['shagai', 'Өвөөтэй шагай наадъя!', "Let's play shagai with Grandpa!", 'w'],
+  ['w_win', 'Сар шинэдээ сайхан шинэлээрэй!', 'Happy Lunar New Year!', 'w'],
+  ['clip_snowman', 'Цасан хүн! Бид хоёр адилхан малгайтай.', 'A snowman! We have matching hats.', 'w'],
+  ['clip_ice', 'Хөлдсөн нуур! Гулгахад үнэхээр хөгжилтэй.', 'A frozen lake! Sliding on it is so much fun.', 'w'],
+  ['clip_tea', 'Сүүтэй цай! Мөс хайлуулж чанасан.', 'Milk tea! We made it from melted ice.', 'w'],
+  ['clip_buuz', 'Бууз! Би өөрөө чимхсэн.', 'Buuz! I made these dumplings myself.', 'w'],
+  ['clip_knit', 'Ноосон оймс! Хөл огт даарахгүй.', 'Wool socks! My feet are never cold.', 'w'],
+  ['clip_shagai', 'Шагай! Морь, тэмээ, хонь, ямаа.', 'Shagai! Horse, camel, sheep and goat.', 'w'],
+  ['clip_sar', 'Цагаан сар! Капибара золгохоор ирчихсэн.', 'Lunar New Year! The capybara came to visit us.', 'w'],
 ];

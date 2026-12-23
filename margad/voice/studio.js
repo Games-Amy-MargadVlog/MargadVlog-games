@@ -52,9 +52,9 @@ const stopPlay = () => { try { player?.stop(); } catch { /* дууссан */ } 
 async function play(key) { const data = await local.get(key); stopPlay(); if (!data) return; const s = player = audio().createBufferSource(); s.buffer = await ctx.decodeAudioData(data.slice(0)); s.connect(ctx.destination); s.start(); }
 
 function draw() {
-  $('list').replaceChildren(...PHRASES.map(([id, mn, en]) => {
+  $('list').replaceChildren(...PHRASES.map(([id, mn, en, season]) => {
     const key = `${lang}/${id}`, li = document.createElement('li'), p = document.createElement('p'), row = Object.assign(document.createElement('div'), { className: 'row' }), on = live?.id === id, has = have.has(key);
-    p.textContent = lang === 'en' ? en : mn; p.lang = lang;
+    p.textContent = `${season ? '❄️ ' : ''}${lang === 'en' ? en : mn}`; p.lang = lang;
     const b = (text, fn, cls = '') => { const q = Object.assign(document.createElement('button'), { textContent: text, className: cls, onclick: fn }); row.append(q); };
     b(on ? 'Болсон' : has ? 'Дахин бичих' : 'Бичих', () => record(id), 'rec');
     if (has && !on) { b('Сонсох', () => play(key)); b('Устгах', async () => { await local.del(key); have.delete(key); draw(); }); }

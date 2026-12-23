@@ -28,22 +28,23 @@ export function softMaterial({ rim = 0.35, legs } = {}) {
 export const tagLeg = (g, hip, z, sign) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([hip, z, sign], i * 3); g.setAttribute('leg', new THREE.BufferAttribute(a, 3)); return g; };
 export const mergeBeast = parts => geo.merge(parts.map(g => (g.attributes.leg ? g : tagLeg(g, 0, 0, 0))));
 
-export function sky(scene, sunDir) {
+export function sky(scene, sunDir, low = 0xccedf7, high = 0x5cadec) {
+  const rgb = h => new THREE.Vector3((h >> 16) / 255, (h >> 8 & 255) / 255, (h & 255) / 255);
   const m = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: sunDir.clone().normalize() } },
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: sunDir.clone().normalize() }, low: { value: rgb(low) }, high: { value: rgb(high) }, storm: { value: 0 } },
     vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 d; uniform vec3 sun;
+    fragmentShader: `varying vec3 d; uniform vec3 sun, low, high; uniform float storm;
       void main(){ vec3 n = normalize(d); float h = clamp(n.y, 0.0, 1.0);
-        vec3 c = mix(vec3(0.80, 0.93, 0.97), vec3(0.36, 0.68, 0.93), pow(h, 0.55));
+        vec3 c = mix(low, high, pow(h, 0.55));
         float s = max(dot(n, sun), 0.0); c += vec3(1.0, 0.85, 0.55) * (pow(s, 12.0) * 0.22 + pow(s, 500.0) * 1.2);
-        gl_FragColor = vec4(c, 1.0); }`,
+        c = mix(c, vec3(0.80, 0.85, 0.90), storm); gl_FragColor = vec4(c, 1.0); }`,
   });
   const o = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), m); o.renderOrder = -10; o.frustumCulled = false; scene.add(o); return o;
 }
 
 /** Салхинд найгах өвс. free(x, z): тавьж болох эсэх. */
-export function meadow(scene, n, free) {
-  const blade = [], col = [], root = new THREE.Color(0x6fa83c), tip = new THREE.Color(0xb9e06a);
+export function meadow(scene, n, free, rootCol = 0x6fa83c, tipCol = 0xb9e06a) {
+  const blade = [], col = [], root = new THREE.Color(rootCol), tip = new THREE.Color(tipCol);
   for (let i = 0; i < 7; i++) {
     const a = i * 2.4, r = 0.03 + i * 0.022, h = 0.2 + (i * 5 % 4) * 0.055, x = Math.cos(a) * r, z = Math.sin(a) * r, w = 0.024, lx = Math.cos(a) * 0.08, lz = Math.sin(a) * 0.08, c = Math.cos(i * 1.3) * w, s = Math.sin(i * 1.3) * w;
     blade.push(x - c, 0, z - s, x + c, 0, z + s, x + lx, h, z + lz);
@@ -79,12 +80,33 @@ export function blob(parent, r, long = 1) {
 }
 
 /** Яндангийн утаа, эрвээхэй. */
-export function life(scene, chimney) {
+export function life(scene, chimney, butterflies = true) {
   const dot = geo.softDot(), puffs = Array.from({ length: 7 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xf4f6f8, transparent: true, depthWrite: false })); s.off = i / 7; scene.add(s); return s; });
   const wing = new THREE.CircleGeometry(0.11, 10).rotateX(-Math.PI / 2).translate(0.1, 0, 0);
-  const flies = [0xff8ac0, 0xffd23c, 0x7fc4ff, 0xffffff, 0xffa24a].map((c, i) => { const o = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }), a = new THREE.Mesh(wing, m), b = new THREE.Group(); b.add(new THREE.Mesh(wing, m)); b.rotation.y = Math.PI; const l = new THREE.Group(); l.add(a); o.add(l, b); o.l = l; o.b = b; o.c = [-9 + i * 4.6, (i * 7) % 11 - 1]; scene.add(o); return o; });
+  const flies = (butterflies ? [0xff8ac0, 0xffd23c, 0x7fc4ff, 0xffffff, 0xffa24a] : []).map((c, i) => { const o = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }), a = new THREE.Mesh(wing, m), b = new THREE.Group(); b.add(new THREE.Mesh(wing, m)); b.rotation.y = Math.PI; const l = new THREE.Group(); l.add(a); o.add(l, b); o.l = l; o.b = b; o.c = [-9 + i * 4.6, (i * 7) % 11 - 1]; scene.add(o); return o; });
   return t => {
     for (const s of puffs) { const k = (t * 0.16 + s.off) % 1; s.position.set(chimney.x + k * k * 1.6, chimney.y + k * 3, chimney.z + Math.sin(k * 5 + s.off * 9) * 0.15); s.scale.setScalar(0.35 + k * 1.3); s.material.opacity = 0.65 * Math.min(1, k * 6) * (1 - k); }
     flies.forEach((o, i) => { const a = t * 0.35 + i * 2; o.position.set(o.c[0] + Math.sin(a) * 2.4 + Math.sin(t * 1.9 + i) * 0.3, 0.9 + Math.sin(t * 2.3 + i) * 0.3, o.c[1] + Math.cos(a * 1.3) * 2); o.rotation.y = -a; const f = Math.sin(t * 17 + i) * 0.95; o.l.rotation.z = f; o.b.rotation.z = f; });
   };
+}
+
+/** Камерын эргэн тойронд орох цас. Буцаах функц: (цаг, төв, шуурга 0..1). */
+export function snowfall(scene, n = 2000) {
+  const g = new THREE.BufferGeometry(), a = new Float32Array(n * 3); for (let i = 0; i < a.length; i++) a[i] = Math.random();
+  g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { shift: { value: new THREE.Vector3() }, at: { value: new THREE.Vector3() }, storm: { value: 0 }, map: { value: geo.softDot() }, px: { value: 1 } },
+    vertexShader: `uniform vec3 shift, at; uniform float storm, px; varying float a;
+      void main(){ vec3 b = vec3(34.0, 17.0, 34.0); vec3 p = mod(position * b + shift * (0.75 + 0.5 * fract(position.x * 7.0)) - at, b) + at - b * vec3(0.5, 0.12, 0.5);
+        a = step(fract(position.z * 13.0), 0.25 + storm * 0.75); vec4 v = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = min(30.0, (1.0 + storm * 0.9) * px * (0.07 + 0.07 * fract(position.y * 11.0)) / -v.z); }`,
+    fragmentShader: 'uniform sampler2D map; varying float a; void main(){ gl_FragColor = vec4(1.0, 1.0, 1.0, texture2D(map, gl_PointCoord).a * a * 0.95); }',
+  });
+  const o = new THREE.Points(g, m); o.frustumCulled = false; scene.add(o); const u = m.uniforms;
+  return (dt, center, storm, height) => { u.shift.value.x += dt * (0.5 + storm * 9); u.shift.value.y -= dt * (1.7 + storm * 4); u.shift.value.z += dt * storm * 2; u.at.value.copy(center); u.storm.value = storm; u.px.value = height * 1.25; };
+}
+/** Цастай шинэс мод. */
+export function forest(scene, mat, spots) {
+  const g = geo.merge([geo.cyl(0.16, 0.22, 1.1, 0x6a4a34, { y: 0.55 }, 7), ...[0, 1, 2].flatMap(i => [geo.cone(1.25 - i * 0.3, 1.5, 0x2f6a52, { y: 1.6 + i * 0.85 }, 9), geo.cone(1.02 - i * 0.26, 1.08, 0xf6fbff, { y: 1.86 + i * 0.85 }, 9)])]);
+  const im = new THREE.InstancedMesh(g, mat, spots.length), o = new THREE.Object3D();
+  spots.forEach(([x, y, z, k], i) => { o.position.set(x, y, z); o.scale.setScalar(k); o.rotation.y = i; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
 }
