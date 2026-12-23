@@ -1,9 +1,10 @@
 // Дуу бичих хуудас: бичнэ, чимээгүй хэсгийг тайрна, чангыг тэгшилнэ, WAV болгож энэ төхөөрөмж дээр хадгална.
 import { PHRASES } from '../phrases.js';
 import { QUIZ_LINES } from '../quiz.js';
+import { ABC_LINES, NUM_LINES } from '../../shared/learn/words.js';
 import { local } from '../voice.js';
 
-const $ = id => document.getElementById(id), RATE = 24000, MAX = 15000, SETS = { margad: PHRASES, quiz: QUIZ_LINES };
+const $ = id => document.getElementById(id), RATE = 24000, MAX = 15000, SETS = { margad: PHRASES, quiz: QUIZ_LINES, abc: ABC_LINES, num: NUM_LINES }, MN_ONLY = ['abc', 'num'];
 let lang = 'mn', set = 'margad', live = null, have = new Set(), url;
 // Энгийн <audio>-гаар тоглуулна: iPhone-ы чимээгүй товч асаалттай, чихэвч салгасан үед ч чанга яригчаар гарна
 const player = new Audio(), OFF = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -65,7 +66,8 @@ async function play(key) {
 }
 
 function draw() {
-  $('quizNote').hidden = set !== 'quiz';
+  for (const k of ['quiz', 'abc', 'num']) $(k + 'Note').hidden = set !== k;
+  const solo = MN_ONLY.includes(set); $('langs').hidden = solo;
   $('list').replaceChildren(...SETS[set].map(([id, mn, en, season]) => {
     const key = `${lang}/${id}`, li = document.createElement('li'), p = document.createElement('p'), row = Object.assign(document.createElement('div'), { className: 'row' }), on = live?.id === id, has = have.has(key);
     p.textContent = `${season ? '❄️ ' : ''}${lang === 'en' ? en : mn}`; p.lang = lang;
@@ -75,10 +77,10 @@ function draw() {
     li.className = `${on ? 'on ' : ''}${has ? 'has' : ''}`; li.dataset.id = id; li.append(p, row); return li;
   }));
   const n = l => SETS[set].filter(q => have.has(`${l}/${q[0]}`)).length;
-  $('count').textContent = `Монгол ${n('mn')}/${SETS[set].length}, English ${n('en')}/${SETS[set].length}`; $('export').disabled = !n(lang); $('export').textContent = lang === 'en' ? 'English файл авах' : 'Монгол файл авах';
+  $('count').textContent = `Монгол ${n('mn')}/${SETS[set].length}${solo ? '' : `, English ${n('en')}/${SETS[set].length}`}`; $('export').disabled = !n(lang); $('export').textContent = lang === 'en' ? 'English файл авах' : 'Монгол файл авах';
   for (const t of document.querySelectorAll('.tabs button')) { t.setAttribute('aria-pressed', t.dataset.lang ? t.dataset.lang === lang : t.dataset.set === set); t.disabled = !!live; }
 }
-for (const t of document.querySelectorAll('.tabs')) t.onclick = e => { const d = e.target.dataset; if (live || !(d.lang || d.set)) return; lang = d.lang ?? lang; set = d.set ?? set; draw(); };
+for (const t of document.querySelectorAll('.tabs')) t.onclick = e => { const d = e.target.dataset; if (live || !(d.lang || d.set)) return; lang = d.lang ?? lang; set = d.set ?? set; if (MN_ONLY.includes(set)) lang = 'mn'; draw(); };
 
 // Бүх бичлэгийг нэг zip файл болгоно (шахалтгүй)
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
@@ -97,10 +99,11 @@ function zip(files) {
 }
 $('export').onclick = async () => {
   const files = await Promise.all(SETS[set].map(q => `${lang}/${q[0]}`).filter(k => have.has(k)).map(async k => [k.replace('/', '_') + '.wav', await local.get(k)]));
-  const file = new File([zip(files)], `margad-voice-${lang}${set === 'quiz' ? '-quiz' : ''}.zip`, { type: 'application/zip' });
+  const file = new File([zip(files)], `margad-voice-${lang}${set === 'margad' ? '' : `-${set}`}.zip`, { type: 'application/zip' });
   try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   say(`${file.name} файл татагдлаа.`);
 };
+if (SETS[location.hash.slice(1)]) set = location.hash.slice(1);
 have = new Set(await local.keys().catch(() => { say('Энэ хөтөч бичлэг хадгалахыг зөвшөөрөхгүй байна. Нууц (private) цонх биш, энгийн цонхоор нээгээрэй.', true); return []; }));
 draw();

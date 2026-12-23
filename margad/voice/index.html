@@ -14,7 +14,7 @@ main{max-width:640px;margin:auto;padding:24px 16px 120px}
 h1{font:800 28px/1.1 Unbounded,Rubik,sans-serif;margin:0 0 12px}p{margin:0 0 12px}
 button,.btn{font:700 17px/1.2 Rubik,system-ui,sans-serif;min-height:52px;padding:12px 18px;border:0;border-radius:14px;background:#fff;color:#12281f;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #d3202a;outline-offset:3px}
-.tabs{display:flex;gap:8px;margin:18px 0}.tabs button{flex:1}.tabs [aria-pressed=true]{background:#0f6b45;color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.tabs button{flex:1 1 40%}.tabs [aria-pressed=true]{background:#0f6b45;color:#fff}
 #msg{background:#fff;border-radius:14px;padding:12px 16px;font-weight:500}#msg.bad{color:#a32108}
 ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 li{background:#fff;border-radius:18px;padding:16px}
@@ -30,10 +30,12 @@ footer div{max-width:608px;margin:auto;display:flex;gap:12px;align-items:center;
   <h1>Маргадын дуу бичих өрөө</h1>
   <p>Улаан товчийг дарж өгүүлбэрээ хэлээд, дуусмагц дахин дарна. Чимээгүй өрөөнд, утсаа нэг төө орчим зайд барина.</p>
   <p>Бичсэн дуу зөвхөн энэ төхөөрөмж дээр хадгалагдах бөгөөд <b>энд тоглоход шууд сонсогдоно</b>. Бусад хүнд сонсгох бол доорх товчоор файлаа аваад явуулна.</p>
-  <p><a class="btn" href="../">Тоглоом руу буцах</a></p>
-  <div class="tabs"><button data-set="margad" aria-pressed="true">Маргадын үг</button><button data-set="quiz" aria-pressed="false">👴 Өвөөгийн асуулт</button></div>
+  <p><a class="btn" href="../../">Бүх тоглоом</a></p>
+  <div class="tabs"><button data-set="margad" aria-pressed="true">Маргадын үг</button><button data-set="quiz" aria-pressed="false">👴 Өвөөгийн асуулт</button><button data-set="abc" aria-pressed="false">🔤 Цагаан толгой</button><button data-set="num" aria-pressed="false">🐑 Тоо</button></div>
   <p id="quizNote" hidden>Асуултаа уншаад, гурван хариултыг <b>бичсэн дарааллаар нь</b> тод хэлнэ. Аль нь зөв болохыг бүү хэлээрэй. Өвөө нь эсвэл аав нь уншвал бүр гоё.</p>
-  <div class="tabs"><button data-lang="mn" aria-pressed="true">Монгол</button><button data-lang="en" aria-pressed="false">English</button></div>
+  <p id="abcNote" hidden>Эхлээд үсгээ, бага зэрэг завсарлаад үгээ хэлнэ: <b>«А… Алим»</b>. Дүү чинь давтаж хэлэх тул удаан, тод хэлээрэй.</p>
+  <p id="numNote" hidden>Тоо бүрийг богино, тод хэлнэ. Эдгээр нь хонь тоолох бүрд сонсогдоно.</p>
+  <div class="tabs" id="langs"><button data-lang="mn" aria-pressed="true">Монгол</button><button data-lang="en" aria-pressed="false">English</button></div>
   <p>Сонсогдохгүй бол утасныхаа дууг нэмээд, «Сонсох»-ыг дахин дараарай.</p>
   <p id="msg" role="status" hidden></p>
   <ol id="list"></ol>

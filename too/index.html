@@ -2,243 +2,47 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
+<title>Хонь тоолъё</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>1-р анги: нэмэх, хасах</title>
-<meta name="description" content="1-р ангийн хүүхдэд зориулсан 20 хүртэлх тооны нэмэх, хасах интерактив хичээл. Тоог сонгоод аравтын хүрээн дэх цэгээр харах, нэмэх болон хасах тест, тоон товчоор хариу бичих холимог шалгалт гэсэн дөрвөн хэсэгтэй. Тоглоомлог, бараан хүрээтэй өнгөлөг карттай, утсанд тохирсон том товчтой. Math addition and subtraction within 20 for first graders with ten frames.">
-<meta property="og:title" content="Нэмэх, хасах">
+<meta name="description" content="4-6 насны хүүхдэд зориулсан тооны тоглоом: хонь тоолж, хороонд нь оруулж, бэлчээрт гаргаж нэмэх, хасахыг ойлгоно.">
+<meta property="og:title" content="Хонь тоолъё">
 <meta property="og:image" content="https://games-amy-margadvlog.github.io/covers/too.jpg">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Unbounded:wght@800&display=swap">
+<link rel="stylesheet" href="../shared/learn/learn.css">
 <style>
-:root{color-scheme:light;--bg:#fff6e9;--ink:#2b2550;--soft:#6b6590;--line:#2b2550;--v:#e63950;--c:#2563d9;--gold:#ffd23f;--ok:#22b07d;--mint:#c9f2e1;--lilac:#ece6ff;--pur:#7b5cff;--org:#ff7a45}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100vh;background:var(--bg) radial-gradient(#f0dcbd 1.6px,transparent 1.7px) 0 0/22px 22px;color:var(--ink);font:800 17px/1.4 "Nunito",system-ui,sans-serif;overflow-x:clip}
-button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
-button:focus-visible{outline:3px solid var(--pur);outline-offset:2px}
-.wrap{max-width:560px;margin:0 auto;padding:14px 14px 110px;display:flex;flex-direction:column;gap:16px}
-.v{color:var(--v)}.c{color:var(--c)}.hide{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.home{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;background:#fff;color:var(--ink);border:3px solid var(--line);border-radius:16px;text-decoration:none;font-size:15px;box-shadow:3px 3px 0 var(--line)}
+.menu{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+.menu h1{font-size:clamp(30px,5.6vw,52px)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%}
+.modes button{border-radius:32px;padding:16px;display:grid;gap:10px;justify-items:center;font-size:clamp(18px,2.6vw,28px)}
+.modes .mini{background:#5fb552;border-radius:22px;padding:8px;align-items:center;display:grid;grid-template-columns:repeat(2,1fr);width:100%;height:min(24vh,170px)}
+.modes .mini .art{height:min(12vh,84px)}.modes .in{animation:walkin 1.8s ease-in-out infinite}.modes .out{animation:walkin 1.8s ease-in-out infinite reverse}@keyframes walkin{from{transform:translateX(34px);opacity:.2}60%,to{transform:none;opacity:1}}
+.lv{display:flex;gap:12px}.lv button{min-width:92px;min-height:72px;font:800 30px/1 Unbounded,Rubik,sans-serif}.lv [aria-pressed=true]{background:var(--gold)}
+.menu .friends{height:min(20vh,150px)}
+.play{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px}
+.land{position:relative;min-height:280px}
+.fold,.grass{position:absolute;border-radius:30px}
+.fold{left:0;top:0;width:58%;height:100%;background:#c98a4a;border:12px solid #7a4e28;box-shadow:var(--fall)}
+.fold::before,.fold::after{content:"";position:absolute;inset:6px;border:4px solid #a9743f;border-radius:16px}.fold::after{display:none}
+.gate{position:absolute;right:-12px;top:50%;height:38%;width:12px;translate:0 -50%;background:var(--gold);border-radius:4px}
+.grass{right:0;top:0;width:39%;height:100%;background:#5fb552}
+.sheep{position:absolute;left:0;top:0;background:none;box-shadow:none;transition:transform .7s ease-in-out;padding:0}.sheep:active{translate:none;box-shadow:none}
+.sheep b{position:absolute;left:50%;top:-6%;translate:-60% 0;background:var(--paper);border-radius:50%;width:1.55em;height:1.55em;display:grid;place-items:center;font-size:clamp(17px,2.6vw,28px);box-shadow:0 3px 0 rgba(27,36,71,.25)}
+.still .sheep{transition:none}
+.sheep.go .leg{animation:step .18s linear infinite alternate;transform-box:fill-box;transform-origin:50% 0}.sheep.go .l1{animation-direction:alternate-reverse}@keyframes step{from{rotate:-20deg}to{rotate:20deg}}
+.sheep.hop>.art{animation:jump .45s ease-out}
+.slot{position:absolute;border:5px dashed rgba(255,250,240,.75);border-radius:26px}
+.ask{min-height:112px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.sum{display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:26px;box-shadow:var(--fall);padding:12px 20px;font-size:clamp(38px,6vw,60px)}
+.sum i{font-style:normal;color:#66708f}.sum .q{color:var(--red);min-width:1.1em;text-align:center}
+.pick{display:flex;gap:14px}.pick button{width:clamp(86px,14vw,120px);height:clamp(86px,14vw,104px);font:800 clamp(40px,6vw,56px)/1 Unbounded,Rubik,sans-serif;background:var(--gold)}
+.pick .off{opacity:.35}.pick .yes{background:var(--leaf);color:#fff}
+@media(orientation:portrait){.fold{width:100%;height:57%;top:43%}.grass{width:100%;height:39%}.gate{right:auto;left:50%;top:-12px;height:12px;width:38%;translate:-50% 0}.modes{gap:10px}.modes button{padding:10px;border-radius:24px}.modes .mini{grid-template-columns:1fr;height:auto}.modes .mini .art{height:64px}.menu .friends{height:17vh}}
+@media(orientation:landscape) and (max-height:520px){.land{min-height:0}.play{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) auto}.ask{flex-direction:column;flex-wrap:nowrap;min-width:150px;gap:8px}.sum{font-size:28px;padding:8px 12px;gap:6px}.pick{flex-direction:column;gap:8px}.pick button{width:110px;height:min(62px,17vh);font-size:32px}.menu{gap:12px}.menu h1{font-size:26px}.menu .modes~.friends{display:none}.modes button{padding:8px;gap:6px}.modes .mini{height:30vh}.modes .mini .art{height:12vh}.lv button{min-height:54px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<a class="home" href="../">Бүх тоглоом</a>
-
-<style>
-header{position:relative;overflow:hidden;background:var(--org);color:#fff;border:3px solid var(--line);border-radius:28px 28px 28px 8px;padding:14px 18px;box-shadow:5px 5px 0 var(--line)}
-header::after{content:"5+3";position:absolute;right:-2px;top:-12px;font-size:80px;font-weight:900;opacity:.18;transform:rotate(-10deg);pointer-events:none}
-header .sm{font-size:14px;opacity:.95}
-h1{margin:0;font-size:36px;line-height:1.05;font-weight:900}
-header p{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px}
-header p span{background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:1px 10px;font-size:13px}
-#lv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#lv button{min-height:54px;border-radius:18px;background:#fff;border:3px solid var(--line);box-shadow:0 4px 0 var(--line);font-size:22px;font-weight:900}
-#lv button[aria-pressed=true]{background:var(--gold)}
-#lv button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
-nav{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(536px,calc(100% - 24px));z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#fff;border:3px solid var(--line);border-radius:24px;padding:6px;box-shadow:4px 4px 0 var(--line)}
-nav button{min-height:58px;border-radius:18px;background:transparent;font-size:13px;line-height:1.1;color:var(--soft);padding:4px}
-nav button b{display:block;font-size:21px;color:var(--ink)}
-nav button.sel{background:var(--gold);color:var(--ink)}
-nav button:active{transform:scale(.94)}
-</style>
-<header><div class="sm">1-р анги</div><h1>Нэмэх, хасах</h1><p><span class="v">● эхний тоо</span><span class="c">● хоёр дахь тоо</span></p></header>
-<div id="lv" role="group" aria-label="Тооны хязгаар"><button data-m="10" aria-pressed="false">0-10</button><button data-m="20" aria-pressed="true">0-20</button></div>
-<nav id="tabs">
-  <button data-t="look" class="sel"><b>5+3</b>Харах</button>
-  <button data-t="add"><b>+</b>Нэмэх</button>
-  <button data-t="sub"><b>−</b>Хасах</button>
-  <button data-t="mix"><b>?</b>Шалгалт</button>
-</nav>
-
-<style>
-.box{background:#fff;border:3px solid var(--line);border-radius:26px;padding:16px;box-shadow:5px 5px 0 var(--line)}
-.lead{margin:0 0 12px;text-align:center;font-size:16px;background:var(--lilac);border-radius:16px;padding:8px 12px}
-.eq{display:flex;align-items:center;justify-content:center;gap:8px;font-size:clamp(46px,14vw,72px);font-weight:900;line-height:1;margin:6px 0 14px}
-.eq .op{color:var(--pur);font-size:.7em}
-.eq .ans{min-width:1.3em;text-align:center;border:3px dashed var(--line);border-radius:18px;padding:4px 8px;background:var(--lilac)}
-.eq .ans.ok{border-style:solid;background:var(--mint);color:var(--ok)}
-.frames.one{grid-template-columns:minmax(0,1fr);max-width:320px;margin-inline:auto}
-.frames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 12px}
-.fr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:#fff;border:2.5px solid var(--line);border-radius:14px;padding:6px}
-.fr i{aspect-ratio:1;border-radius:50%;border:2px dashed #d8d2ef;position:relative}
-.fr i.r{background:var(--v);border:2px solid var(--line)}
-.fr i.b{background:var(--c);border:2px solid var(--line)}
-.fr i.x{background:#bcd0f5;border:2px solid #8aa6dc}
-.fr i.x::after{content:"";position:absolute;inset:-3px;background:linear-gradient(45deg,transparent 43%,var(--line) 43% 57%,transparent 57%)}
-.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
-.step{display:flex;align-items:center;justify-content:space-between;border:2.5px solid var(--line);border-radius:16px;padding:4px;background:#fff}
-.step button{width:40px;height:44px;border-radius:12px;background:var(--lilac);border:2px solid var(--line);font-size:24px;line-height:1}
-.step span{font-size:32px;font-weight:900}
-.ops{display:flex;gap:4px}
-.ops button{width:46px;height:52px;border-radius:14px;background:#fff;border:2.5px solid var(--line);font-size:28px;line-height:1}
-.ops button.sel{background:var(--gold)}
-.big{display:block;margin:14px auto 0;min-height:54px;border-radius:18px;background:var(--v);color:#fff;font-size:18px;font-weight:900;padding:0 22px;border:3px solid var(--line);box-shadow:0 5px 0 var(--line)}
-.big:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
-.cnt{text-align:center;color:var(--soft);font-size:15px;margin:0}
-</style>
-<section id="look" class="box">
-  <p class="lead">Тоонуудаа сонгоод цэгүүдийг тоолж бодоорой</p>
-  <div class="eq" id="leq"></div>
-  <div class="frames" id="lfr"></div>
-  <p class="cnt" id="lcnt"></p>
-  <div class="ctl" style="margin-top:12px">
-    <div class="step"><button data-d="a-" aria-label="Эхний тоог багасгах">−</button><span class="v" id="la"></span><button data-d="a+" aria-label="Эхний тоог нэмэгдүүлэх">+</button></div>
-    <div class="ops" id="lops"><button data-op="+" class="sel" aria-label="Нэмэх">+</button><button data-op="-" aria-label="Хасах">−</button></div>
-    <div class="step"><button data-d="b-" aria-label="Хоёр дахь тоог багасгах">−</button><span class="c" id="lb"></span><button data-d="b+" aria-label="Хоёр дахь тоог нэмэгдүүлэх">+</button></div>
-  </div>
-  <button class="big" id="reveal">Хариуг харах</button>
-</section>
-
-<style>
-.prog{display:flex;gap:4px;justify-content:center;margin-bottom:10px}
-.prog i{width:22px;height:12px;border-radius:6px;background:#fff;border:2px solid var(--line)}
-.prog i.on{background:var(--gold)}
-.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.opts button,.pad button{min-height:72px;border-radius:22px;background:#fff;border:3px solid var(--line);box-shadow:0 5px 0 var(--line);font-size:clamp(34px,10vw,44px);font-weight:900;line-height:1}
-.opts button:active,.pad button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
-.opts button.good{background:var(--mint);color:var(--ok)}
-.opts button.bad{background:#ffd3d7;animation:shake .4s}
-@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-.tools{display:flex;justify-content:center;margin-top:12px}
-.tools button{min-height:44px;border-radius:14px;background:var(--lilac);border:2.5px solid var(--line);padding:0 16px;font-size:15px}
-.msg{text-align:center;min-height:26px;margin:10px 0 0;color:var(--soft)}
-.end{text-align:center;padding:8px 0}
-.end h2{margin:0;font-size:40px;line-height:1.05;color:var(--pur)}
-.end .st{font-size:48px;letter-spacing:6px;color:#e6e1f5}.end .st .s{color:var(--gold);-webkit-text-stroke:2px var(--line)}
-.ansbox{margin:0 auto 12px;width:min(180px,60%);height:76px;display:grid;place-items:center;border:3px solid var(--line);border-radius:20px;background:var(--lilac);font-size:52px;font-weight:900}
-.ansbox.good{background:var(--mint);color:var(--ok)}
-.ansbox.bad{background:#ffd3d7;animation:shake .4s}
-.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.pad button{min-height:58px;font-size:30px;border-radius:18px}
-.pad button[data-k=ok]{background:var(--ok);color:#fff}
-.pad button[data-k=del]{background:var(--lilac)}
-</style>
-<section id="add" class="box hide">
-  <div class="prog"></div>
-  <div class="play">
-    <p class="lead">Зөв хариултаа дараарай</p>
-    <div class="eq"></div>
-    <div class="frames hide"></div>
-    <div class="opts"></div>
-    <div class="tools"><button class="hintb">Цэгээр харах</button></div>
-    <p class="msg"></p>
-  </div>
-  <div class="end hide"></div>
-</section>
-
-<section id="sub" class="box hide">
-  <div class="prog"></div>
-  <div class="play">
-    <p class="lead">Зөв хариултаа дараарай</p>
-    <div class="eq"></div>
-    <div class="frames hide"></div>
-    <div class="opts"></div>
-    <div class="tools"><button class="hintb">Цэгээр харах</button></div>
-    <p class="msg"></p>
-  </div>
-  <div class="end hide"></div>
-</section>
-
-<section id="mix" class="box hide">
-  <div class="prog"></div>
-  <div class="play">
-    <p class="lead">Хариугаа бичээд OK дараарай</p>
-    <div class="eq"></div>
-    <div class="frames hide"></div>
-    <div class="ansbox" aria-live="polite"></div>
-    <div class="pad">
-      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
-      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
-      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
-      <button data-k="del" aria-label="Арилгах">⌫</button><button data-k="0">0</button><button data-k="ok">OK</button>
-    </div>
-    <div class="tools"><button class="hintb">Цэгээр харах</button></div>
-    <p class="msg"></p>
-  </div>
-  <div class="end hide"></div>
-</section>
-
-<style>canvas{position:fixed;inset:0;pointer-events:none;z-index:9}</style>
-<canvas id="fx"></canvas>
-</div>
-
-<script>
-{
-const $=id=>document.getElementById(id);
-const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-
-// sound
-let audio=null;function tone(f,d,when=0,type='sine'){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+when;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d)}catch(e){}}
-const ding=()=>{tone(784,.15);tone(1175,.3,.1)},buzz=()=>tone(180,.22,0,'square'),fan=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,i*.13,'triangle'));
-
-// 0-10 эсвэл 0-20
-let MAX=20;try{if(localStorage.getItem('too.max')==='10')MAX=10}catch(e){}
-// shared drawing
-const sign=op=>op==='+'?'+':'−';
-const eqHTML=(p,ans,done)=>`<span class="v">${p.a}</span><span class="op">${sign(p.op)}</span><span class="c">${p.b}</span><span class="op">=</span><span class="ans${done?' ok':''}">${ans}</span>`;
-function frames(p){const cells=Array.from({length:20},(_,k)=>p.op==='+'?(k<p.a?'r':k<p.a+p.b?'b':''):(k<p.a-p.b?'r':k<p.a?'x':''));
- return (MAX===10?[0]:[0,10]).map(s=>`<div class="fr">${cells.slice(s,s+10).map(c=>`<i class="${c}"></i>`).join('')}</div>`).join('')}
-const prog=(el,n,i)=>el.innerHTML=Array.from({length:n},(_,k)=>`<i class="${k<i?'on':''}"></i>`).join('');
-function endScreen(el,miss,n,again){const st=miss===0?3:miss<=2?2:1;fan();confetti();
- el.innerHTML=`<h2>${st===3?'Гайхалтай!':'Сайн байна!'}</h2><div class="st">${[0,1,2].map(i=>`<span class="${i<st?'s':''}">★</span>`).join('')}</div><p class="msg">${n-miss} / ${n} бодлогыг анхны оролдлогоор зөв бодлоо</p><button class="big">Дахин тоглох</button>`;
- el.querySelector('button').onclick=again}
-
-// tabs
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;
- $('tabs').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));['look','add','sub','mix'].forEach(id=>$(id).classList.toggle('hide',id!==t));tone(600,.05);
- if(Q[t]&&!Q[t].started())Q[t].start()});
-
-// 1. look
-const L={a:5,b:3,op:'+',shown:false};
-function drawLook(){if(L.op==='+'&&L.a+L.b>MAX)L.b=MAX-L.a;if(L.op==='-'&&L.b>L.a)L.b=L.a;
- const ans=L.op==='+'?L.a+L.b:L.a-L.b;
- $('la').textContent=L.a;$('lb').textContent=L.b;
- $('leq').innerHTML=eqHTML(L,L.shown?ans:'?',L.shown);$('lfr').innerHTML=frames(L);
- $('lcnt').textContent=L.op==='+'?`${L.a} улаан, ${L.b} хөх цэгийг нийлүүлээд тоол`:`${L.a} цэгээс ${L.b}-ийг зурж хасаад үлдсэн улааныг тоол`;
- $('lops').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x.dataset.op===L.op));
- $('reveal').textContent=L.shown?'Нуух':'Хариуг харах'}
-document.querySelectorAll('#look .step').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const[k,d]=[b.dataset.d[0],b.dataset.d[1]];
- L[k]=Math.max(0,Math.min(MAX,L[k]+(d==='+'?1:-1)));if(k==='a'&&L.op==='+'&&L.a+L.b>MAX)L.a=MAX-L.b;L.shown=false;tone(k==='a'?660:520,.06);drawLook()}));
-$('lops').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;L.op=b.dataset.op;L.shown=false;tone(600,.06);drawLook()});
-$('reveal').onclick=()=>{L.shown=!L.shown;if(L.shown)ding();drawLook()};
-drawLook();
-
-// 2-4. quizzes
-function gen(kind){const op=kind==='mix'?(Math.random()<.5?'+':'-'):kind==='add'?'+':'-';
- if(op==='+'){const a=rnd(1,MAX-1),b=rnd(1,MAX-a);return{a,b,op,ans:a+b}}
- const a=rnd(2,MAX),b=rnd(1,a);return{a,b,op,ans:a-b}}
-function choices(ans){const s=new Set([ans]);while(s.size<4){const d=ans+shuffle([-3,-2,-1,1,2,3])[0];if(d>=0&&d<=MAX)s.add(d)}return shuffle([...s])}
-function mk(id){const r=$(id),N=10,el=s=>r.querySelector(s);let qs=[],i=0,miss=0,first=true,lock=false,typed='';
- function start(){const seen=new Set();qs=[];while(qs.length<N){const p=gen(id),k=p.a+p.op+p.b;if(!seen.has(k)){seen.add(k);qs.push(p)}}i=0;miss=0;el('.play').classList.remove('hide');el('.end').classList.add('hide');ask()}
- function ask(){const p=qs[i];first=true;lock=false;typed='';prog(el('.prog'),N,i);el('.eq').innerHTML=eqHTML(p,'?');el('.msg').textContent='';
-  const f=el('.frames');f.classList.add('hide');f.innerHTML=frames(p);
-  if(el('.opts'))el('.opts').innerHTML=choices(p.ans).map(n=>`<button data-n="${n}">${n}</button>`).join('');
-  if(el('.ansbox')){el('.ansbox').textContent='';el('.ansbox').className='ansbox'}}
- function right(){lock=true;ding();const p=qs[i];el('.eq').innerHTML=eqHTML(p,p.ans,true);el('.msg').textContent=first?'Зөв! Гайхалтай!':'Зөв!';
-  const run=qs;setTimeout(()=>{if(run!==qs)return;i++;if(i<N)ask();else{prog(el('.prog'),N,N);el('.play').classList.add('hide');el('.end').classList.remove('hide');endScreen(el('.end'),miss,N,start)}},1100)}
- function wrong(){buzz();if(first)miss++;first=false;el('.msg').textContent='Дахиад бодоорой. Цэгүүдийг тоолоод үзээрэй';el('.frames').classList.remove('hide')}
- el('.hintb').onclick=()=>el('.frames').classList.toggle('hide');
- const o=el('.opts');if(o)o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||lock||b.classList.contains('bad'))return;
-  if(+b.dataset.n===qs[i].ans){b.classList.add('good');right()}else{b.classList.add('bad');wrong()}});
- const pad=el('.pad');if(pad)pad.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||lock)return;const k=b.dataset.k,box=el('.ansbox');
-  if(k==='ok'){if(!typed)return;if(+typed===qs[i].ans){box.classList.add('good');right()}else{box.classList.remove('bad');void box.offsetWidth;box.classList.add('bad');typed='';box.textContent='';wrong()}return}
-  if(k==='del')typed=typed.slice(0,-1);else if(typed.length<2)typed=(typed==='0'?'':typed)+k;
-  box.classList.remove('bad');tone(500,.05);box.textContent=typed});
- return{start,started:()=>qs.length>0,stale(){qs=[]}}}
-const Q={add:mk('add'),sub:mk('sub'),mix:mk('mix')};
-
-function setMax(m){MAX=m;try{localStorage.setItem('too.max',m)}catch(e){}
- document.querySelectorAll('#lv button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===m));document.querySelectorAll('.frames').forEach(f=>f.classList.toggle('one',m===10));
- L.a=Math.min(L.a,m);L.shown=false;drawLook();for(const k in Q){if(!$(k).classList.contains('hide'))Q[k].start();else Q[k].stale()}}
-$('lv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||+b.dataset.m===MAX)return;tone(600,.05);setMax(+b.dataset.m)});
-setMax(MAX);
-
-// confetti
-const cv=$('fx'),cx=cv.getContext('2d');let parts=[];
-function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;cv.width=innerWidth;cv.height=innerHeight;for(let i=0;i<120;i++)parts.push({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,vx:Math.random()*2-1,vy:2+Math.random()*3,c:['#e63950','#2563d9','#ffd23f','#22b07d'][i%4],r:Math.random()*6.3});if(parts.length===120)loop()}
-function loop(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(p=>p.y<cv.height+20);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.r+=.1;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-5,-3,10,6);cx.restore()}if(parts.length)requestAnimationFrame(loop);else cx.clearRect(0,0,cv.width,cv.height)}
-}
-</script>
+<main id="app"></main>
+<script type="module" src="app.js"></script>
 </body>
 </html>
