@@ -7,6 +7,7 @@ import * as mn from './data.js';
 import * as en from './en.js';
 import * as winter from './winter.js';
 import { PHRASES } from './phrases.js';
+import { shagaiGeo } from './shagai.js';
 import { alarm, howl } from './howl.js';
 import { Voice } from './voice.js';
 import { orderOf } from './quiz.js';
@@ -378,7 +379,11 @@ function stray(a, dt, time) {
   let v = 0;
   const go = (tx, tz, sp, stop) => { const dx = tx - a.x, dz = tz - a.z, q = Math.hypot(dx, dz); if (q < stop) return; v = Math.min(sp, q * 3); a.a += clamp(wrap(Math.atan2(-dx, -dz) - a.a), -8 * dt, 8 * dt); a.x += dx / q * v * dt; a.z += dz / q * v * dt; };
   const lead = a.lead && (a.lead === hero || mates.has(a.lead.id)) ? a.lead : hero;
-  if (guest()) v = puppet(a, dt); else if (a.safe) go(a.tx, a.tz, 3, 0.15); else if (a.follow) { go(lead.x, lead.z, Math.max(hero.speed * 1.06, lead.v * 0.95), 1.5); collide(a); }
+  if (guest()) v = puppet(a, dt); else if (a.safe) {
+    // Хана нэвтлэхгүй: ард, хажууд нь байвал тойрч урд талын онгорхойгоор орно
+    const dx = a.x - P.shed.x, dz = a.z - P.shed.z, k = dx < 0 ? -1 : 1;
+    if (a.inside || (a.inside = Math.abs(dx) < 2.1 && dz > -2 && dz < 3)) go(a.tx, a.tz, 3, 0.15); else if (dz < 2.2 && Math.abs(dx) < 3.1) go(P.shed.x + k * 3.6, a.z, 5, 0.1); else if (dz < 2.2) go(P.shed.x + k * 3.6, P.shed.z + 2.8, 5, 0.1); else go(P.shed.x, P.shed.z + 2.5, 5, 0.1);
+  } else if (a.follow) v = chase(a, lead.x, lead.z, Math.max(hero.speed * 1.06, lead.v * 0.95), dt, 1.5);
   if (!guest()) for (const o of herd) if (o !== a && (o.lost || o.safe)) { const q = dist(a, o); if (q < 1 && q > 0) { a.x += (a.x - o.x) / q * (1 - q) * 3 * dt; a.z += (a.z - o.z) / q * (1 - q) * 3 * dt; } }
   a.legs.value.x += dt * 13; a.legs.value.y += ((v > 0.3 ? 0.65 : 0) - a.legs.value.y) * Math.min(1, dt * 8);
   a.root.position.set(a.x + (a.lost && !a.follow ? Math.sin(time * 40) * 0.02 : 0), 0, a.z); a.root.rotation.set(0, a.a, 0);
@@ -482,6 +487,8 @@ const riddling = () => S.riddleIn <= 0 && S.sold >= 3 && !S.storm;
 
 // ---------- Томрох зүйлс ----------
 const newger = add(gerGeo(2.7, 0x12814f)); newger.position.copy(P.newger);
+// Шагай: 0 хонь (өргөн гүдгэр), 1 морь (нарийн тэгш), 2 ямаа (өргөн хонхор), 3 тэмээ (нарийн хонхор). REST: тал бүрээрээ буухад голын өндөр
+const BONE = 0.58, REST = [0.52, 0.56, 0.6, 0.56].map(v => 0.08 + v * BONE / 2);
 const stage = group(P.stage.x, P.stage.z), shed = group(P.shed?.x ?? 0, P.shed?.z ?? 0), mat2 = group(P.shagai?.x ?? 0, P.shagai?.z ?? 0), bones = [];
 if (W) {
   // Гурван талдаа модон ханатай, сүрэл дэвссэн хороо
@@ -491,8 +498,8 @@ if (W) {
   add(merge(p), shed);
   // Шагайн дэвсгэр
   add(merge([box(2.3, 0.05, 1.7, 0x12814f, { y: 0.04 }), box(2, 0.06, 1.4, 0xe9ddc6, { y: 0.045 }), box(1.5, 0.065, 0.12, 0xd1282b, { y: 0.05, z: 0.5 }), box(1.5, 0.065, 0.12, 0xd1282b, { y: 0.05, z: -0.5 })]), mat2);
-  const bone = merge([box(0.4, 0.17, 0.24, 0xf0dfbe, {}), ball(0.12, 0xf6e9cd, { x: 0.13, y: 0.05, sx: 1, sy: 0.9 }, 12), ball(0.12, 0xf6e9cd, { x: -0.13, y: 0.05, sy: 0.9 }, 12), box(0.2, 0.05, 0.13, 0xb58f5e, { y: -0.075 }), box(0.24, 0.05, 0.05, 0xb58f5e, { z: -0.115 }), box(0.12, 0.09, 0.05, 0xf6e9cd, { x: 0.1, z: 0.12 })]);
-  for (let i = 0; i < 4; i++) { const o = add(bone, mat2); o.position.set((i - 1.5) * 0.45, 0.17, 0.05); bones.push(o); }
+  const bone = shagaiGeo(BONE);
+  for (let i = 0; i < 4; i++) { const o = add(bone, mat2); o.rotation.order = 'YXZ'; o.position.set((i - 1.5) * 0.54, REST[i], i % 2 ? -0.2 : 0.2); o.rotation.set(i * Math.PI / 2, 0.3 - i * 0.2, 0); bones.push(o); }
 }
 {
   const p = [cyl(2.6, 2.7, 0.4, 0xc99a62, { y: 0.2 }, 28), cyl(2.45, 2.45, 0.03, W ? 0xc2352b : 0x2f8f6a, { y: 0.415 }, 28), part(new THREE.TorusGeometry(1.7, 0.08, 6, 30), 0xffd84d, { y: 0.43, rx: Math.PI / 2 })];
@@ -668,14 +675,15 @@ function warn() {
   g.toast(L.storm); S.howlIn = 7; if (sound.ctx) alarm(sound.ctx, sound.noise, sound.out);
   setTimeout(() => { if (S.storm && g.mode === 'play') voice.say('storm'); }, 2700);
 }
+/** Хүүхэд хороондоо ойртмогц дагаж явсан бүх мал өөрөө үргэлжлүүлэн орно. */
 function storm(dt) {
   if (!has('shed')) return;
   if (!S.storm) { if ((S.stormIn -= dt) <= 0) beginStorm(); return; }
   const q = S.storm;
   for (const a of flock()) {
-    const near = !a.follow && team().find(p => dist(a, p) < 2.4), inside = a.follow && dist(a.lead ?? hero, P.shed) < 3;
+    const near = !a.follow && team().find(p => dist(a, p) < 2.4), led = a.follow && dist(a.lead ?? hero, P.shed) < 4.2;
     if (near) { a.follow = true; a.lead = near; sound.tone(520, 430, 0.28, 0.06, 'sawtooth'); fx.burst(8, V(a.x, 1.6, a.z), 0xff7a9a, 1.5, 0.8); }
-    if (a.follow && (dist(a, P.shed) < 2.2 || (inside && dist(a, P.shed) < 3.6))) { const i = herd.filter(b => b.safe).length; Object.assign(a, { lost: false, safe: true, follow: false, tx: P.shed.x - 1.5 + (i % 4), tz: P.shed.z - 0.9 + Math.floor(i / 4) * 1.4 }); sound.star(i); fx.burst(14, V(a.x, 1.5, a.z), 0xffd84d, 2, 0.8); }
+    if (a.follow && (dist(a, P.shed) < 2.6 || (led && dist(a, P.shed) < 7.5))) { const i = herd.filter(b => b.safe).length; Object.assign(a, { lost: false, safe: true, follow: false, inside: false, tx: P.shed.x - 1.5 + (i % 4), tz: P.shed.z - 0.9 + Math.floor(i / 4) * 1.4 }); sound.star(i); fx.burst(14, V(a.x, 1.5, a.z), 0xffd84d, 2, 0.8); }
   }
   q.t -= dt; const left = flock().length; if (left && q.t > 0) return;
   const saved = q.n - left, prize = saved * (150 + Object.keys(S.got).length * 60);
@@ -685,27 +693,27 @@ function storm(dt) {
 }
 
 // ---------- Шагайгаар морь уралдуулах ----------
-const SIDE = ['🐑', '🐴', '🐐', '🐫'], GOAL = 5;
+const GOAL = 5, falls = (sides, note = '') => { duelFall.innerHTML = sides.map(s => `<span${s === 1 ? ' class="hit"' : ''}><img src="shagai/${s}.webp" alt="" width="72" height="60">${L.sides[s]}</span>`).join('') + (note ? `<b>${note}</b>` : ''); };
 const duel = Object.assign(document.createElement('div'), { id: 'duel', hidden: true, innerHTML: '<div class="panel" role="dialog" aria-labelledby="duelH"><h2 id="duelH"></h2><div class="lane"><b></b><i><span>🐴</span></i></div><div class="lane"><b></b><i><span>🐎</span></i></div><p class="fall" role="status"></p><button class="main"></button></div>' });
 document.body.append(duel);
 const [duelMe, duelOpa] = duel.querySelectorAll('.lane'), duelBtn = duel.querySelector('button'), duelFall = duel.querySelector('p');
 duel.querySelector('h2').textContent = L.race ?? ''; duelMe.querySelector('b').textContent = L.me ?? ''; duelOpa.querySelector('b').textContent = L.opa ?? '';
-function beginDuel() { dismount(); S.game = { me: 0, opa: 0, turn: 'me', t: -1, wait: 0 }; hero.v = 0; duelFall.textContent = SIDE.join(' '); duel.hidden = false; lanes(); setTimeout(() => duelBtn.focus({ preventScroll: true }), 350); }
+function beginDuel() { dismount(); S.game = { me: 0, opa: 0, turn: 'me', t: -1, wait: 0 }; hero.v = 0; falls([0, 1, 2, 3]); duel.hidden = false; lanes(); setTimeout(() => duelBtn.focus({ preventScroll: true }), 350); }
 function lanes() { const q = S.game; for (const [el, n] of [[duelMe, q.me], [duelOpa, q.opa]]) el.querySelector('span').style.left = `${Math.min(1, n / GOAL) * 86}%`; duelBtn.disabled = q.turn !== 'me' || q.t >= 0; duelBtn.textContent = q.turn === 'me' ? L.toss : L.wait; }
 function toss() {
   const q = S.game; q.t = 0; q.side = bones.map(() => Math.floor(Math.random() * 4));
-  q.to = bones.map((_, i) => [(i - 1.5) * 0.48 + (Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 1.1]); q.spin = bones.map(() => 9 + Math.random() * 9);
-  duelFall.textContent = '…'; sound.thump(0.2, 2200); lanes();
+  q.to = bones.map((_, i) => [(i - 1.5) * 0.54 + (Math.random() - 0.5) * 0.06, (i % 2 ? -0.24 : 0.24) + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 1.1]); q.spin = bones.map(() => 9 + Math.random() * 9);
+  duelFall.classList.add('fly'); sound.thump(0.2, 2200); lanes();
 }
 duelBtn.onclick = () => { if (S.game?.turn === 'me' && S.game.t < 0) toss(); };
 function playDuel(dt) {
   const q = S.game;
   if (q.t < 0) { if (q.turn === 'opa' && (q.wait -= dt) <= 0) toss(); return; }
   q.t = Math.min(1, q.t + dt / 0.95); const k = q.t, from = q.turn === 'me' ? 1.5 : -1.8;
-  bones.forEach((o, i) => { const [x, z, yaw] = q.to[i], r = 1 - k; o.position.set(x * k, 0.17 + Math.abs(Math.sin(k * Math.PI * (k < 0.7 ? 1 / 0.7 : 1 / 0.3) )) * (k < 0.7 ? 1.3 : 0.18), z * k + from * r); o.rotation.set(q.side[i] * Math.PI / 2 + r * q.spin[i], yaw + r * 5, r * q.spin[i] * 0.6); });
+  bones.forEach((o, i) => { const [x, z, yaw] = q.to[i], r = 1 - k; o.position.set(x * k, REST[q.side[i]] + Math.abs(Math.sin(k * Math.PI * (k < 0.7 ? 1 / 0.7 : 1 / 0.3) )) * (k < 0.7 ? 1.3 : 0.18), z * k + from * r); o.rotation.set(q.side[i] * Math.PI / 2 + r * q.spin[i], yaw + r * 5, r * q.spin[i] * 0.6); });
   if (k < 1) return;
   const n = q.side.filter(s => s === 1).length, berh = new Set(q.side).size === 4, step = berh ? 3 : n, who = q.turn;
-  duelFall.textContent = q.side.map(s => SIDE[s]).join(' ') + (berh ? `  ${L.berh}` : step ? `  +${step}` : ''); sound.thump(0.3, 1600); if (berh) sound.trick(); else if (step) sound.star(step + 1);
+  duelFall.classList.remove('fly'); falls(q.side, berh ? L.berh : step ? `+${step}` : ''); sound.thump(0.3, 1600); if (berh) sound.trick(); else if (step) sound.star(step + 1);
   q[who] += step; q.t = -1; q.turn = who === 'me' ? 'opa' : 'me'; q.wait = 1.5; lanes();
   if (q[who] < GOAL) return;
   const won = who === 'me', prize = (400 + Object.keys(S.got).length * 250) * (won ? 2 : 1); earn(prize); S.boneIn = 60; S.game = null; dog.root.visible = true; duel.hidden = true; save();
@@ -1423,7 +1431,7 @@ function render(dt, time) {
   followers.textContent = `${S.followers.toLocaleString('en').replace(/,/g, '\u00a0')} ${L.followers}, vlog ${S.clips.length}/${Object.keys(CLIPS).length}`;
 
   let fov = 40;
-  if (S.game?.kind) fov = festCam(k); else if (S.game) { dog.root.visible = false; { const z = camera.aspect < 0.8 ? 1.45 : 1; wantEye.set(P.shagai.x, 5 * z, P.shagai.z + 4.1 * z); } wantLook.set(P.shagai.x, camera.aspect < 0.8 ? -1.3 : -0.55, P.shagai.z + 0.2); hero.a = Math.PI; hero.x += (P.shagai.x - 2 - hero.x) * k(5); hero.z += (P.shagai.z + 0.3 - hero.z) * k(5); } else if (title) {
+  if (S.game?.kind) fov = festCam(k); else if (S.game) { dog.root.visible = false; { const z = camera.aspect < 0.8 ? 1.45 : 1; wantEye.set(P.shagai.x + (camera.aspect > 1 ? 1.35 : 0), 5 * z, P.shagai.z + 4.1 * z); } wantLook.set(P.shagai.x + (camera.aspect > 1 ? 1.35 : 0), camera.aspect < 0.8 ? -1.3 : camera.aspect > 1 ? 0 : -0.55, P.shagai.z + 0.2); hero.a = Math.PI; hero.x += (P.shagai.x - 2 - hero.x) * k(5); hero.z += (P.shagai.z + 0.3 - hero.z) * k(5); } else if (title) {
     hero.a = Math.PI + 0.25; fov = 42;
     wantEye.set(hero.x - 0.7 + Math.sin(time * 0.3) * 0.2, 1.75, hero.z + 4.6); wantLook.set(hero.x - 0.1, 1.35, hero.z - 2);
     if (camera.aspect < 0.8) { wantEye.set(hero.x, 2, hero.z + 6.6); wantLook.set(hero.x, -0.75, hero.z); }

@@ -1,7 +1,7 @@
 // Эмээгийн оньсого: 4-7 насныханд зориулсан, хариу нь зураг. Бүгдийг энэ тоглоомд зориулж шинээр бичсэн.
 // [монгол, англи, [зөв зураг, буруу, буруу], тайлал, тайлал (англи)]. Зургууд: shared/learn/art.js
 export const RIDDLES = [
-  ['Зөөлөн цагаан ноостой, «маа» гэж майлдаг. Энэ юу вэ?', 'I have soft white wool and I say "baa". What am I?', ['sheep', 'horse', 'dog'], 'Хонь! Ноосоор нь эсгий, оймс хийдэг.', 'A sheep! We make felt and socks from the wool.'],
+  ['Зөөлөн цагаан ноостой, «май» гэж майлдаг. Энэ юу вэ?', 'I have soft white wool and I say "baa". What am I?', ['sheep', 'horse', 'dog'], 'Хонь! Ноосоор нь эсгий, оймс хийдэг.', 'A sheep! We make felt and socks from the wool.'],
   ['Өдөр гэрэлтэж, бүгдийг дулаацуулдаг. Энэ юу вэ?', 'I shine all day and keep everyone warm. What am I?', ['sun', 'cloud', 'flower'], 'Нар! Гэрийн хаалгыг нар луу харуулж барьдаг.', 'The sun! The door of a ger faces the sunny south.'],
   ['Нуруун дээрээ хоёр бөхтэй, урт хүзүүтэй. Энэ юу вэ?', 'I have two humps on my back and a long neck. What am I?', ['camel', 'sheep', 'goat'], 'Тэмээ! Говийн халуун, хүйтнийг сайн даадаг.', 'A camel! Camels live well in the hot and cold Gobi.'],
   ['Дугуй цагаан байшин, эсгий хувцастай. Энэ юу вэ?', 'I am a round white home that wears felt. What am I?', ['ger', 'tree', 'van'], 'Гэр! Буулгаад, өөр газар нүүгээд дахин барьж болдог.', 'A ger! You can take it down, move and build it again.'],

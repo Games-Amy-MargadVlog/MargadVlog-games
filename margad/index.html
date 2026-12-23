@@ -49,7 +49,7 @@ body.canfilm #pads button{animation:ping .9s infinite}
 #duel .lane{display:grid;grid-template-columns:82px 1fr;gap:10px;align-items:center;text-align:left}
 #duel .lane i{position:relative;display:block;height:40px;border-radius:12px;background:linear-gradient(90deg,var(--row) 88%,#ffd84d 88%)}
 #duel .lane span{position:absolute;left:0;top:2px;font:26px/36px sans-serif;transition:left .5s;transform:scaleX(-1)}
-#duel .fall{font-size:26px;font-weight:700;min-height:39px}
+#duel .fall{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 6px;margin:0;font-size:14px;font-weight:700;min-height:106px;align-content:start}#duel .fall span{display:grid;justify-items:center;border-radius:12px;padding:4px 2px}#duel .fall .hit{background:#ffe9a8;color:#12281f}#duel .fall img{width:min(72px,17vw);height:auto}#duel .fall b{grid-column:1/-1;font-size:18px;line-height:1.1}#duel .fall.fly{opacity:.25}@media (min-aspect-ratio:1/1){#duel{place-items:end}#duel .panel{width:min(440px,46vw)}}@media (min-aspect-ratio:1/1) and (max-height:480px){#duel{padding:10px}#duel h2{display:none}#duel .panel{gap:6px;padding:10px 12px}#duel .lane{grid-template-columns:62px 1fr}#duel .lane i{height:28px}#duel .lane span{font-size:20px;line-height:24px}#duel .fall{min-height:84px;font-size:13px}#duel .fall img{width:52px}#duel .fall b{font-size:15px}#duel button{min-height:44px;padding:8px}}
 #duel .panel{gap:10px;padding:16px}#duel h2{font-size:20px}
 #info{background:rgba(10,30,22,.45);z-index:6}
 #info .row{flex-direction:column;align-items:stretch}
