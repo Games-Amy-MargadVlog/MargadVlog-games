@@ -39,6 +39,8 @@ const tag = (s, n) => { s.e.querySelector('b')?.remove(); if (n != null) s.e.app
 function move(s, at, i, n) { s.at = at; s.i = i; s.n = n; s.e.classList.add('go'); layout(); setTimeout(() => s.e.classList.remove('go'), 720); }
 
 async function play(mode) {
+  // Тооны дууг урьдчилж ачаална: хонинд хүрэхэд шууд сонсогдоно
+  if (sound.ctx) for (let i = 0; i <= level; i++) voice.load(`n${i}`).catch(() => {});
   const seen = new Set();
   for (let round = 0; round < ROUNDS; round++) { bar.setBack(home); if (!await turn(mode, make(mode, seen), round)) return; }
   const me = scene(), box = el('div', 'menu', friends()); bar.steps(ROUNDS, ROUNDS); const again = go(ICON.again, () => play(mode)); again.setAttribute('aria-label', 'Дахин тоглох'); box.firstChild.style.height = 'min(40vh,58vw)'; box.append(again); app.append(box); confetti(80); sound.trick(); await say('yay', 1500); if (me === run) hint(again, 2500);
@@ -60,17 +62,17 @@ async function turn(mode, { a, b }, round) {
   await ready; await wait(1300); if (me !== run) return false;
   // Одоо хэд болсныг асууна
   flock.forEach(s => tag(s)); say(mode === 'sub' ? 'm_left' : 'm_many');
-  const near = shuffle([-2, -1, 1, 2, 3].map(d => answer + d).filter(v => v >= 0 && v <= Math.max(level, answer))).slice(0, 2), pick = el('div', 'pick'); let busy = false, right; const solved = new Promise(r => { right = r; });
+  const near = shuffle([-2, -1, 1, 2, 3].map(d => answer + d).filter(v => v >= 0 && v <= Math.max(level, answer))).slice(0, 2), pick = el('div', 'pick'); let busy = false, right, tally = 0; const solved = new Promise(r => { right = r; });
   for (const v of [answer, ...near].sort((x, y) => x - y)) {
     const btn = el('button', '', v); btn.dataset.n = v; pick.append(btn);
     btn.onclick = async () => {
-      if (busy || btn.classList.contains('off')) return; hint(null); busy = true;
-      if (v !== answer) { btn.classList.add('no', 'off'); oops(); await say('m_again', 700); if (me !== run) return; await recount(me); if (me === run) { busy = false; hint(() => pick.querySelector(`[data-n="${answer}"]`), 3500); } return; }
-      btn.classList.add('yes'); const q = ask.querySelector('.q'); if (q) q.textContent = v; flock.filter(s => s.at === 'fold').forEach((s, i) => setTimeout(() => s.e.classList.add('hop'), i * 45)); baa(); sound.trick(); confetti(26); await say(`n${v}`, 500); if (me === run) { await say('right', 1100); right(); }
+      if (busy || btn.classList.contains('off')) return; hint(null); const mine = ++tally, live = () => me === run && mine === tally;   // дахин тоолж байхад ч хариулж болно
+      if (v !== answer) { btn.classList.add('no', 'off'); oops(); await say('m_again', 700); if (live()) await recount(live); if (live()) { hint(() => pick.querySelector(`[data-n="${answer}"]`), 3500); } return; }
+      busy = true; btn.classList.add('yes'); const q = ask.querySelector('.q'); if (q) q.textContent = v; flock.filter(s => s.at === 'fold').forEach((s, i) => setTimeout(() => s.e.classList.add('hop'), i * 45)); baa(); sound.trick(); confetti(26); await say(`n${v}`, 500); if (me === run) { await say('right', 1100); right(); }
     };
   }
   ask.append(pick); await solved; return me === run;
 }
 /** Хороон дахь хонийг нэг нэгээр нь хамт тоолно. */
-async function recount(me) { const list = flock.filter(s => s.at === 'fold').sort((x, y) => x.i - y.i); for (let i = 0; i < list.length; i++) { if (me !== run) return; tag(list[i], i + 1); list[i].e.classList.remove('hop'); void list[i].e.offsetWidth; list[i].e.classList.add('hop'); ding(i); await say(`n${i + 1}`, 430); } }
+async function recount(live) { const list = flock.filter(s => s.at === 'fold').sort((x, y) => x.i - y.i); for (let i = 0; i < list.length; i++) { if (!live()) return; tag(list[i], i + 1); list[i].e.classList.remove('hop'); void list[i].e.offsetWidth; list[i].e.classList.add('hop'); ding(i); await Promise.race([say(`n${i + 1}`, 430), wait(1000)]); } }
 home();
