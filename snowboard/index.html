@@ -6,7 +6,7 @@
 <meta name="claude:search" content="A 3D snowboarding game controlled by body movement through the webcam, in Mongolian. Lean left or right to steer, jump to jump, crouch to speed up; dodge trees and rocks, clear fences, collect stars. Free ride with three lives or a 60-second race with a top-10 board kept on the device. Sunny low-poly mountain slope with pines and gers. Also plays with arrow keys or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Unbounded:wght@700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Montserrat:wght@700;800&display=swap">
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
@@ -27,7 +27,7 @@ window.SNOWBOARD_ASSETS = {
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:#8fc4ec;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
-h1,h2,.num{font-family:Unbounded,Rubik,system-ui,sans-serif;line-height:1.05;margin:0}
+h1,h2,.num{font-family:Montserrat,Rubik,system-ui,sans-serif;line-height:1.05;margin:0}
 p{margin:0}
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:700 17px/1.2 Rubik,system-ui,sans-serif;min-height:52px;padding:12px 24px;border:0;border-radius:14px;cursor:pointer;color:var(--ink);background:var(--snow)}
@@ -67,7 +67,7 @@ input[type=range]{accent-color:var(--red);width:130px;height:44px}
 #hearts svg{width:32px;height:32px;fill:var(--red);stroke:#fff;stroke-width:2}
 #hearts .lost{fill:rgba(13,33,64,.35)}
 #hud button{pointer-events:auto}
-#toast{position:fixed;top:20%;left:50%;translate:-50% 0;width:max-content;max-width:90vw;text-align:center;background:var(--sun);border-radius:16px;font:800 clamp(20px,3vw,30px)/1.1 Unbounded,Rubik,sans-serif;opacity:0;pointer-events:none;padding:12px 22px}
+#toast{position:fixed;top:20%;left:50%;translate:-50% 0;width:max-content;max-width:90vw;text-align:center;background:var(--sun);border-radius:16px;font:800 clamp(20px,3vw,30px)/1.1 Montserrat,Rubik,sans-serif;opacity:0;pointer-events:none;padding:12px 22px}
 #toast.go{animation:pop 1.3s}
 @keyframes pop{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1.06)}20%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-24px)}}
 

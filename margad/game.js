@@ -1,3 +1,4 @@
+import '../shared/fonts.js';
 import { createGame } from '../shared/engine.js';
 import * as THREE from 'three';
 import { part, merge, cone, Particles, canvasTexture, ball as ball0, cyl as cyl0 } from '../shared/geo.js';
@@ -478,19 +479,18 @@ if (W) {
   if (W) p.push(box(1.5, 0.1, 0.9, 0xc8562c, { x: 1.1, y: 0.95, z: 0.9 }), box(1.3, 0.5, 0.7, 0xe8a02c, { x: 1.1, y: 0.68, z: 0.9 }), ...[0, 1, 2, 3, 4].flatMap(i => [0, 1, 2, 3, 4, 5].map(j => ball(0.13, i % 2 ? 0xc98a42 : 0xdba052, { x: 0.8 + Math.cos(j * 1.047 + i * 0.5) * (0.27 - i * 0.03), y: 1.06 + i * 0.12, z: 0.9 + Math.sin(j * 1.047 + i * 0.5) * (0.27 - i * 0.03), sy: 0.55, sx: 1.35 }, 8))), ...[0, 1, 2, 3].map(j => box(0.12, 0.09, 0.12, 0xffffff, { x: 0.8 + (j % 2) * 0.14 - 0.07, y: 1.68, z: 0.84 + (j >> 1) * 0.14 })), cyl(0.3, 0.3, 0.04, 0x2f6fc0, { x: 1.5, y: 1.02, z: 0.9 }, 18), ...[[1.4, 0.8], [1.6, 0.8], [1.5, 1.02]].flatMap(([x, z]) => dumpling(x, 1.11, z)));
   add(merge(p), stage);
   // Мими: од гарагаас ирсэн цэнхэр бөх, боксын тоглоомын найз
-  const F = 0x2f8fd6, F2 = 0x45a6e6, C = 0xd4f3ff, Y = 0xffc63a; S.capy = group(0, 0, stage); S.capy.position.y = 0.42; S.capy.rotation.y = 0.4;
+  const F = 0x2f8fd6, F2 = 0x45a6e6, C = 0xd4f3ff, Y = 0xffc63a; S.capy = group(0, 0, stage); S.capy.position.y = 0.42; S.capy.rotation.y = 0.4; S.capy.scale.setScalar(0.62);
   /** walk: дагаж явдаг Мими. Хөл нь савлаж, гар нь тусдаа хөдөлнө. */
   const mimiParts = walk => [ball(0.55, F, { y: 0.78, sx: 0.76, sy: 1.16, sz: 0.72 }, 22), ball(0.42, C, { y: 0.86, z: 0.12, sx: 0.74, sy: 1.02, sz: 0.72 }, 20), ...[-0.2, 0.2].flatMap(x => [cyl(0.16, 0.14, 0.34, F, { x, y: 0.17 }), cyl(0.205, 0.225, 0.24, 0x14235c, { x, y: 0.33 }, 18), cyl(0.229, 0.229, 0.035, 0xffffff, { x, y: 0.22 }, 18)].map(q => (walk ? tagLeg(q, 0.45, 0, Math.sign(x)) : q))),
     part(new THREE.SphereGeometry(0.565, 18, 8, 0, 6.3, 1.9, 1.24), 0x14235c, { y: 0.78, sx: 0.8, sy: 1.16, sz: 0.76 }), ...[0, 1, 2, 3].map(k => { const a = k * Math.PI / 2; return cone(0.045, 0.14, Y, { x: -Math.sin(a) * 0.078, y: 0.96 + Math.cos(a) * 0.078, z: 0.42, rz: a, sz: 0.4 }, 4); }), ball(0.045, Y, { y: 0.96, z: 0.42, sz: 0.45 }, 10),
     ball(0.4, F2, { y: 1.6, sx: 1.12, sy: 0.96 }, 22), ball(0.24, C, { y: 1.47, z: 0.21, sx: 1.25, sy: 0.72 }, 16), ball(0.04, 0xff7aa0, { y: 1.56, z: 0.435, sx: 1.3, sy: 0.8 }, 10), part(new THREE.TorusGeometry(0.09, 0.013, 6, 16, Math.PI), 0x1c4f8c, { y: 1.485, z: 0.448, rz: Math.PI, rx: 0.2 }), ...[-1, 1].map(k => box(0.041, 0.054, 0.02, 0xffffff, { x: k * 0.023, y: 1.376, z: 0.428 })),
-    ...(W ? [] : [[-0.12, 1.96], [0, 2.01], [0.12, 1.96]].map(([x, y]) => ball(0.11, C, { x, y, z: 0.05 }, 12))),
     ...[-1, 1].flatMap(k => [ball(0.105, 0xffffff, { x: k * 0.17, y: 1.69, z: 0.31, sy: 1.12, sz: 0.5 }, 14), ball(0.075, 0x8a3fd0, { x: k * 0.16, y: 1.685, z: 0.352, sy: 1.1, sz: 0.4 }, 12), ball(0.045, 0x101820, { x: k * 0.155, y: 1.685, z: 0.375, sy: 1.1, sz: 0.4 }, 10), ball(0.02, 0xffffff, { x: k * 0.155 + 0.022, y: 1.715, z: 0.392, sz: 0.4 }, 7),
-      ball(0.18, F, { x: k * 0.54, y: 1.7, z: -0.02, sx: 1.55, sy: 0.72, sz: 0.4, rz: k * -0.42 }, 14), ball(0.115, 0xffa9c4, { x: k * 0.54, y: 1.7, z: 0.05, sx: 1.5, sy: 0.6, sz: 0.3, rz: k * -0.42 }, 12), ball(0.075, Y, { x: k * 0.77, y: 1.6, z: 0 }, 10),
+      ball(0.18, F, { x: k * 0.55, y: 1.48, z: -0.02, sx: 1.9, sy: 0.72, sz: 0.4, rz: k * -1.2 }, 14), ball(0.115, 0xffd98a, { x: k * 0.56, y: 1.46, z: 0.05, sx: 1.9, sy: 0.62, sz: 0.3, rz: k * -1.2 }, 12),
       cyl(0.013, 0.018, W ? 0.5 : 0.3, 0x1c4f8c, { x: k * (W ? 0.25 : 0.19), y: W ? 2.12 : 2.06, z: 0.02, rz: k * -0.35 }, 6), ball(0.06, Y, { x: k * (W ? 0.34 : 0.245), y: W ? 2.38 : 2.22, z: 0.02 }, 12),
       ...(walk ? [] : [cyl(0.11, 0.125, 0.75, F, { x: k * 0.63, y: 1.15, rz: k * 1.9 }, 10)]), box(0.13, 0.46, 0.34, 0xd1282b, { x: k * 0.33, y: 1.09, z: -0.05, rz: k * 0.35 })])];
   add(merge(mimiParts(false)), S.capy);
   // Маргадыг банхартай хамт дагадаг Мими
-  const inner = new THREE.Group(); inner.rotation.y = Math.PI; inner.scale.setScalar(0.62); mimi.root.add(inner); mimi.inner = inner; blob(mimi.root, 0.42, 1.2);
+  const inner = new THREE.Group(); inner.rotation.y = Math.PI; inner.scale.setScalar(0.5); mimi.root.add(inner); mimi.inner = inner; blob(mimi.root, 0.36, 1.2);
   add(mergeBeast(mimiParts(true)), inner, softMaterial({ legs: mimi.legs }));
   if (W) add(merge([ball(0.6, 0x2458a8, { y: 0.84, sx: 0.8, sy: 0.95, sz: 0.8 }, 22), cyl(0.485, 0.485, 0.14, Y, { y: 0.78 }, 22), box(0.08, 0.5, 0.05, Y, { x: 0.1, y: 1.12, z: 0.42, rz: 0.4, rx: -0.45 }), cyl(0.33, 0.37, 0.13, 0x6a4a34, { y: 1.88 }, 18), cone(0.3, 0.3, 0x2458a8, { y: 2.08 }, 18)]), inner);
   mimi.arms = [-1, 1].map(k => { const p = new THREE.Group(); p.position.set(k * 0.37, 1.18, 0); add(merge([cyl(0.105, 0.12, 0.5, W ? 0x2458a8 : F, { y: -0.24 }, 12), ball(0.125, F2, { y: -0.5 }, 12)]), p); inner.add(p); return p; });
@@ -511,7 +511,7 @@ const pads = UPGRADES.map(u => {
     c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 35px Rubik, sans-serif';
     const w = u.name.split(' '), lines = []; for (const q of w) { if (lines.length && c.measureText(lines.at(-1) + ' ' + q).width < 262) lines[lines.length - 1] += ' ' + q; else lines.push(q); }
     lines.forEach((l, i) => c.fillText(l, 160, (lines.length > 1 ? 82 : 102) + i * 40, 264));
-    c.fillStyle = '#ffd84d'; c.font = '800 44px Unbounded, Rubik, sans-serif'; c.fillText(money(left), 160, 200, 264); t.needsUpdate = true;
+    c.fillStyle = '#ffd84d'; c.font = '800 44px Montserrat, Rubik, sans-serif'; c.fillText(money(left), 160, 200, 264); t.needsUpdate = true;
   } };
 });
 const openPads = () => pads.filter(p => !has(p.id) && p.needs.every(has));
@@ -803,7 +803,7 @@ function liven(dt, time, title) {
     const sway = (q.p - 0.5) * 1.5, shake = Math.sin(time * 22) * 0.02, r = hero.p.root;
     if (q.end > 0) {
       if (q.won) { r.position.set(P.stage.x - 0.7, 0.42 + Math.abs(Math.sin(time * 4)) * 0.12, P.stage.z + 0.5); r.rotation.y = time * 2.2; hero.p.arms[0].rotation.set(0, 0, -1.5 + Math.sin(time * 5) * 0.3); hero.p.arms[1].rotation.set(0, 0, 1.5 - Math.sin(time * 5) * 0.3); C.position.set(1.1, 0.5, -0.4); C.rotation.set(-1.25, 0.3, 0); } else { r.position.set(P.stage.x - 0.9, 0.42, P.stage.z + 0.6); r.rotation.y = Math.PI; C.position.set(0.7, 0.42 + Math.abs(Math.sin(time * 6)) * 0.2, 0); C.rotation.set(0, time * 3, 0); }
-    } else { r.position.set(P.stage.x - 0.62 + sway + shake, 0.42, P.stage.z + 0.3); r.rotation.set(-0.22 - q.push * 0.12, -Math.PI / 2, 0); hero.p.arms[0].rotation.set(1.4, 0, -0.1); hero.p.arms[1].rotation.set(1.4, 0, 0.1); C.position.set(0.5 + sway - shake, 0.42, 0.3); C.rotation.set(0.12, -Math.PI / 2, 0); }
+    } else { r.position.set(P.stage.x - 0.62 + sway + shake, 0.42, P.stage.z + 0.3); r.rotation.set(-0.22 - q.push * 0.12, -Math.PI / 2, 0); hero.p.arms[0].rotation.set(1.4, 0, -0.1); hero.p.arms[1].rotation.set(1.4, 0, 0.1); C.position.set(0.28 + sway - shake, 0.42, 0.3); C.rotation.set(0.12, -Math.PI / 2, 0); }
     if (q.end > 0) r.rotation.x = 0; return;
   }
   hero.p.root.rotation.x = 0;
@@ -887,7 +887,7 @@ function drawMimi(dt, time, title) {
   m.root.rotation.set(0, dance ? m.a + Math.floor(m.idle / 3) % 2 * m.idle * 2.2 : m.a, dance ? Math.sin(beat) * 0.13 : 0);
   m.legs.value.x += dt * 13; m.legs.value.y += ((v ? 0.9 : 0) - m.legs.value.y) * Math.min(1, dt * 10);
   m.arms.forEach((o, i) => { const k = i ? 1 : -1, w = Math.sin(time * 11) * k; if (m.bag) o.rotation.set(-1.5, 0, k * 0.1); else if (ride) o.rotation.set(-1.1, 0, k * -0.15); else if (v) o.rotation.set(w * 0.8, 0, k * 0.5); else if (dance) o.rotation.set(0, 0, k * (2.2 + Math.sin(beat + i * 2) * 0.5)); else if (title || S.rec > 0) o.rotation.set(0, 0, i ? 2.5 + Math.sin(time * 6) * 0.3 : -0.4); else o.rotation.set(0, 0, k * 0.35); });
-  gift.visible = !!m.bag && !S.rec && !S.game; if (gift.visible) { gift.draw(m.bag, (x, w, h) => { bubble(x, w, h, '#ffe3f0'); icon(x, m.bag, 14, 4, 68); }); gift.position.set(m.x, 2 + Math.sin(time * 5) * 0.05, m.z); }
+  gift.visible = !!m.bag && !S.rec && !S.game; if (gift.visible) { gift.draw(m.bag, (x, w, h) => { bubble(x, w, h, '#ffe3f0'); icon(x, m.bag, 14, 4, 68); }); gift.position.set(m.x, 1.75 + Math.sin(time * 5) * 0.05, m.z); }
 }
 /** Саадыг тойрон зорилго руугаа явна: гэрийн ард гацахгүй. */
 function chase(a, tx, tz, v, dt, stop) {

@@ -57,8 +57,9 @@ function ger(parent, x, y, z, s = 1) {
 function face(o, y, eye, gap = 0.2, z = 0.3, r = 0.07) { for (const s of [-1, 1]) { cut(o, oval(r, r * 1.25), eye, s * gap, y, z); cut(o, oval(r * 0.33), 0xffffff, s * gap + r * 0.3, y + r * 0.4, z + 0.08); } }
 /** Гар нь мөрөн дээрээ эргэж даллана. */
 const arm = (o, x, y, z, w, l, color, tip) => { const p = group(o, x, y, z); cut(p, rect(w, l, w * 0.45), color, 0, l / 2 - w * 0.3); if (tip != null) cut(p, oval(w * 0.62), tip, 0, l - w * 0.2, 0.08); return p; };
+/** Маргадаас нэг толгой намхан. */
 function mimi(parent, x, y, z) {
-  const o = group(parent, x, y, z), B = 0x3f8be0, D = 0x2a64b8;
+  const root = group(parent, x, y, z), o = group(root, 0, -0.26, 0), B = 0x3f8be0, D = 0x2a64b8;
   for (const s of [-1, 1]) {
     cut(o, oval(0.26, 0.66), D, s * 0.9, 1.12, -0.14, s * 0.42); cut(o, oval(0.14, 0.44), 0xffd98a, s * 0.92, 1.06, -0.04, s * 0.42);
     strip(o, [s * 0.2, 2], [s * 0.42, 2.62], 0.07, D, -0.05); cut(o, oval(0.13), 0xffe066, s * 0.42, 2.66, 0.02); cut(o, rect(0.27, 0.6, 0.12), B, s * 0.2, -0.75, -0.02);
@@ -69,7 +70,7 @@ function mimi(parent, x, y, z) {
   cut(o, oval(0.76, 0.68), B, 0, 1.42, 0.16); cut(o, oval(0.5, 0.36), 0xa9d2ff, 0, 1.2, 0.25);
   face(o, 1.5, 0x7a35c4, 0.3, 0.27, 0.15); cut(o, oval(0.09, 0.06), 0x17295f, 0, 1.3, 0.34);
   cut(o, soft([[-0.24, 0.05], [0.24, 0.05], [0.14, -0.1], [-0.14, -0.1]]), 0x17295f, 0, 1.1, 0.34); for (const s of [-1, 1]) cut(o, rect(0.08, 0.1, 0.02), 0xffffff, s * 0.05, 1.1, 0.42);
-  o.arms = [arm(o, -0.42, 0.5, -0.06, 0.22, 0.85, B, B), arm(o, 0.42, 0.5, -0.06, 0.22, 0.85, B, B)]; return o;
+  o.arms = [arm(o, -0.42, 0.5, -0.06, 0.22, 0.85, B, B), arm(o, 0.42, 0.5, -0.06, 0.22, 0.85, B, B)]; o.scale.set(0.75, 0.75, 1); root.arms = o.arms; return root;
 }
 function margad(parent, x, y, z) {
   const o = group(parent, x, y, z), H = 0x4b2a19, G = 0x14523a, SK = 0xf6cfa8;

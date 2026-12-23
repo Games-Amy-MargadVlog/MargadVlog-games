@@ -13,6 +13,22 @@ export const ABC_LINES = [
   ...LETTERS.map(([l, w], i) => [letterId(i), `${l.toUpperCase()}. ${w[0].toUpperCase()}${w.slice(1)}.`, '']),
   ['a_trace', 'Хуруугаараа үсгийг будаарай!', ''], ['a_find', 'Энэ үсэгтэй хонийг олоорой!', ''], ['a_done', 'Шинэ үсэг сурчихлаа!', ''],
 ];
+// Унших шат. 2-р түвшин: битүү үе (гийгүүлэгчээр төгсөнө) ба задгай үе (эгшгээр төгсөнө). Битүү үе бүр утгатай үг.
+export const PAIRS = [['ах', 'brother'], ['ам', 'mouth'], ['ор', 'bed'], ['од', 'star'], ['ус', 'drop'], ['эх', 'mare'], ['эм', 'pill'], ['үс', 'hair'], ['үр', 'seed'], ['өд', 'feather']];
+export const flip = s => [...s].reverse().join('');
+// 3, 4 үсэгтэй үг. Зураас нь үеийн зааг.
+export const WORDS = {
+  3: [['гэр', 'ger'], ['нар', 'sun'], ['сар', 'moon'], ['мод', 'tree'], ['гар', 'hand'], ['ном', 'book'], ['цас', 'snow'], ['чих', 'ear'], ['хөл', 'foot'], ['мөс', 'ice'], ['нүд', 'eyeball'], ['лаа', 'candle'], ['уул', 'mountain'], ['үүл', 'cloud']],
+  4: [['а-лим', 'apple'], ['и-шиг', 'kid'], ['я-маа', 'goat'], ['э-мээ', 'granny'], ['ө-вөө', 'grandpa'], ['хонь', 'sheep'], ['морь', 'horse'], ['дээл', 'deel'], ['ваар', 'vase'], ['жимс', 'berry'], ['пүүз', 'shoe']],
+};
+export const wordId = (level, i) => `w${level}${String(i + 1).padStart(2, '0')}`, sylId = (i, open) => `y${String(i + 1).padStart(2, '0')}${open ? 'b' : 'a'}`;
+const Cap = w => w[0].toUpperCase() + w.slice(1);
+export const READ_LINES = [
+  ...PAIRS.flatMap(([s], i) => [[sylId(i, false), `${Cap(s)}.`, ''], [sylId(i, true), `${Cap(flip(s))}.`, '']]),
+  ...WORDS[3].map(([w], i) => [wordId(3, i), `${Cap(w)}.`, '']),
+  ...WORDS[4].map(([w], i) => [wordId(4, i), w.includes('-') ? `${Cap(w.split('-').join('… '))}. ${Cap(w.replace('-', ''))}.` : `${Cap(w)}.`, '']),
+  ['r_two', 'Гэрийн хаалганд хүрээрэй! Битүү, задгай хоёрыг сонсоорой.', ''], ['r_pick', 'Аль нь вэ? Сонсоод олоорой!', ''], ['r_build', 'Үсгүүдээр үг бүтээгээрэй!', ''], ['r_read', 'Уншаад, зургийг нь олоорой!', ''],
+];
 export const NUM_LINES = [
   ...NUM.map((w, i) => [`n${i}`, `${w}.`, '']),
   ['m_count', 'Хонинд хүрч, хамт тоолъё!', ''], ['m_add', 'Дахиад хонь ирлээ! Хороонд оруулаарай!', ''], ['m_sub', 'Хонь бэлчээрт гарах гэж байна. Хонинд хүрч гаргаарай!', ''],

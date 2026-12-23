@@ -1,3 +1,4 @@
+import '../shared/fonts.js';
 import { createGame } from '../shared/engine.js';
 import * as THREE from 'three';
 import { merge, box, cyl, ball, cone, part, stretch, Particles, canvasTexture } from '../shared/geo.js';
@@ -81,7 +82,7 @@ scene.add(sky);
   // Бариа
   const arch = [box(0.6, 7, 0.6, 0xc22a2a, { x: -HALF - 1, y: 3.5 }), box(0.6, 7, 0.6, 0xc22a2a, { x: HALF + 1, y: 3.5 }), ball(0.5, 0xffcf3f, { x: -HALF - 1, y: 7.3 }), ball(0.5, 0xffcf3f, { x: HALF + 1, y: 7.3 })];
   add(merge(arch)).position.z = -LEN;
-  const banner = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 + 2, 2.2, 0.2), new THREE.MeshStandardMaterial({ map: canvasTexture(2048, 224, (k, w, h2) => { k.fillStyle = '#1f55b0'; k.fillRect(0, 0, w, h2); k.fillStyle = '#ffcf3f'; k.fillRect(0, 0, w, 14); k.fillRect(0, h2 - 14, w, 14); k.font = '800 150px Unbounded, sans-serif'; k.textAlign = 'center'; k.fillText('БАРИА', w / 2, 168); }) }));
+  const banner = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 + 2, 2.2, 0.2), new THREE.MeshStandardMaterial({ map: canvasTexture(2048, 224, (k, w, h2) => { k.fillStyle = '#1f55b0'; k.fillRect(0, 0, w, h2); k.fillStyle = '#ffcf3f'; k.fillRect(0, 0, w, 14); k.fillRect(0, h2 - 14, w, 14); k.font = '800 150px Montserrat, sans-serif'; k.textAlign = 'center'; k.fillText('БАРИА', w / 2, 168); }) }));
   banner.position.set(0, 5.7, -LEN); scene.add(banner);
   const checks = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2 + 2, 2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: canvasTexture(640, 64, k => { for (let i = 0; i < 20; i++) for (let j = 0; j < 2; j++) { k.fillStyle = (i + j) % 2 ? '#fff' : '#181818'; k.fillRect(i * 32, j * 32, 32, 32); } }) }));
   checks.position.set(0, 0.05, -LEN); scene.add(checks);

@@ -1,3 +1,4 @@
+import '../shared/fonts.js';
 import { createGame } from '../shared/engine.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -16,7 +17,7 @@ const g = createGame({
   id: 'boxing', title: 'Бокс', seconds: 60,
   lead: 'Мими дасгалжуулагчийн бээлий гэрэлтэх бүрд цохи, савахад нь бултаарай.',
   moves: [['Цохи', 'гэрэлтсэн бээлий рүү гараа хурдан сунга'], ['Өнгөө тааруул', 'улааныг зүүн, цэнхрийг баруун гараар: давхар оноо'], ['Бултах', 'хажуу тийш бөхий эсвэл суу']],
-  note: 'Камераас 2 метр орчим зайд, хоёр гар чинь багтахаар зогс. Гараар: бээлий дээр дар, бултахдаа ← → товч эсвэл дэлгэцийг хажуу тийш шудар. Камерын дүрс хаашаа ч илгээгдэхгүй.',
+  note: 'Камераас 2 метр орчим зайд, хоёр гар чинь багтахаар зогс. Гараар: бээлий дээр дар, бултахдаа ← → товч эсвэл дэлгэцийг хажуу тийш чир. Камерын дүрс хаашаа ч илгээгдэхгүй.',
   ready: () => 'Сайн байна. Хоёр гараа цээжиндээ бэлэн барь',
   start, update, render, pose, tap,
   resize(aspect) { kx = Math.min(0.62, 2.6 * Math.tan(27.5 * Math.PI / 180) * aspect * 0.82 / 1.5); },
@@ -43,7 +44,7 @@ const add = (geo, m = mat, parent = scene) => { const o = new THREE.Mesh(geo, m)
     c.fillStyle = '#e9e2d4'; c.fillRect(0, 0, w, w);
     for (let i = 0; i < 4000; i++) { c.fillStyle = `rgba(90,70,50,${Math.random() * 0.08})`; c.fillRect(Math.random() * w, Math.random() * w, 3, 3); }
     c.strokeStyle = '#c0222a'; c.lineWidth = 34; c.beginPath(); c.arc(w / 2, w / 2, 250, 0, 7); c.stroke();
-    c.fillStyle = '#c0222a'; c.font = '800 92px Unbounded, sans-serif'; c.textAlign = 'center'; c.fillText('БОКС', w / 2, w / 2 + 32);
+    c.fillStyle = '#c0222a'; c.font = '800 92px Montserrat, sans-serif'; c.textAlign = 'center'; c.fillText('БОКС', w / 2, w / 2 + 32);
   });
   const f = add(new THREE.BoxGeometry(8, 0.3, 8), [0, 1, 2, 3, 4, 5].map(i => new THREE.MeshStandardMaterial(i === 2 ? { map: floor, roughness: 0.9 } : { color: 0x8c1a24 })));
   f.position.set(0, -0.15, -1);
@@ -64,7 +65,7 @@ const add = (geo, m = mat, parent = scene) => { const o = new THREE.Mesh(geo, m)
   S.crowd = add(merge(crowd), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
   S.crowd.castShadow = false;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.5), new THREE.MeshBasicMaterial({ fog: false, transparent: true, map: canvasTexture(1536, 256, (c, w, h) => {
-    c.fillStyle = '#c0222a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe9c9'; c.font = '800 130px Unbounded, sans-serif'; c.textAlign = 'center'; c.fillText('МИМИГИЙН РИНГ', w / 2, 175, w - 60);
+    c.fillStyle = '#c0222a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe9c9'; c.font = '800 130px Montserrat, sans-serif'; c.textAlign = 'center'; c.fillText('МИМИГИЙН РИНГ', w / 2, 175, w - 60);
   }) }));
   sign.position.set(0, 6.1, -11); scene.add(sign); S.sign = sign;
   // Гэрлийн цацраг
@@ -90,10 +91,8 @@ add(merge([
 const capyHead = new THREE.Group(); capy.add(capyHead); capyHead.position.set(0, 1.94, 0.02);
 add(merge([
   ball(0.44, FUR2, { sx: 1.12, sy: 0.96 }, 26), ball(0.27, CREAM, { y: -0.15, z: 0.24, sx: 1.25, sy: 0.72 }, 20),
-  // Үүл шиг сэвсгэр үс
-  ...[[-0.13, 0.4], [0, 0.46], [0.13, 0.4]].map(([x, y]) => ball(0.12, CREAM, { x, y, z: 0.06 }, 14)),
-  // Унжгар том чих, шар үзүүртэй
-  ...[-1, 1].flatMap(k => [ball(0.2, FUR, { x: k * 0.6, y: 0.1, z: -0.02, sx: 1.55, sy: 0.72, sz: 0.4, rz: k * -0.42 }, 18), ball(0.13, 0xffa9c4, { x: k * 0.6, y: 0.1, z: 0.055, sx: 1.5, sy: 0.6, sz: 0.3, rz: k * -0.42 }, 14), ball(0.085, SUNNY, { x: k * 0.85, y: -0.01, z: 0.0, sz: 0.7 }, 12)]),
+  // Доош унжсан чих, алтан шаргал дотортой
+  ...[-1, 1].flatMap(k => [ball(0.2, FUR, { x: k * 0.6, y: -0.13, z: -0.02, sx: 1.9, sy: 0.72, sz: 0.4, rz: k * -1.2 }, 18), ball(0.13, 0xffd98a, { x: k * 0.61, y: -0.15, z: 0.055, sx: 1.9, sy: 0.62, sz: 0.3, rz: k * -1.2 }, 14)]),
   // Гэрэлтдэг хоёр антен
   ...[-1, 1].flatMap(k => [cyl(0.014, 0.02, 0.32, DARK, { x: k * 0.2, y: 0.52, z: 0.02, rz: k * -0.35 }, 7), ball(0.065, SUNNY, { x: k * 0.26, y: 0.69, z: 0.02 }, 14)]),
   // Том, гялалзсан нил ягаан нүд

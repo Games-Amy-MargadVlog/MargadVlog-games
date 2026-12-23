@@ -8,7 +8,7 @@
 <meta property="og:title" content="Хонь тоолъё">
 <meta property="og:image" content="https://games-amy-margadvlog.github.io/covers/too.jpg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Unbounded:wght@800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Montserrat:wght@800&display=swap">
 <link rel="stylesheet" href="../shared/learn/learn.css">
 <style>
 .menu{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
@@ -17,7 +17,7 @@
 .modes button{border-radius:32px;padding:16px;display:grid;gap:10px;justify-items:center;font-size:clamp(18px,2.6vw,28px)}
 .modes .mini{background:#5fb552;border-radius:22px;padding:8px;align-items:center;display:grid;grid-template-columns:repeat(2,1fr);width:100%;height:min(24vh,170px)}
 .modes .mini .art{height:min(12vh,84px)}.modes .in{animation:walkin 1.8s ease-in-out infinite}.modes .out{animation:walkin 1.8s ease-in-out infinite reverse}@keyframes walkin{from{transform:translateX(34px);opacity:.2}60%,to{transform:none;opacity:1}}
-.lv{display:flex;gap:12px}.lv button{min-width:92px;min-height:72px;font:800 30px/1 Unbounded,Rubik,sans-serif}.lv [aria-pressed=true]{background:var(--gold)}
+.lv{display:flex;gap:12px}.lv button{min-width:92px;min-height:72px;font:800 30px/1 Montserrat,Rubik,sans-serif}.lv [aria-pressed=true]{background:var(--gold)}
 .menu .friends{height:min(20vh,150px)}
 .play{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px}
 .land{position:relative;min-height:280px}
@@ -35,7 +35,7 @@
 .ask{min-height:112px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
 .sum{display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:26px;box-shadow:var(--fall);padding:12px 20px;font-size:clamp(38px,6vw,60px)}
 .sum i{font-style:normal;color:#66708f}.sum .q{color:var(--red);min-width:1.1em;text-align:center}
-.pick{display:flex;gap:14px}.pick button{width:clamp(86px,14vw,120px);height:clamp(86px,14vw,104px);font:800 clamp(40px,6vw,56px)/1 Unbounded,Rubik,sans-serif;background:var(--gold)}
+.pick{display:flex;gap:14px}.pick button{width:clamp(86px,14vw,120px);height:clamp(86px,14vw,104px);font:800 clamp(40px,6vw,56px)/1 Montserrat,Rubik,sans-serif;background:var(--gold)}
 .pick .off{opacity:.35}.pick .yes{background:var(--leaf);color:#fff}
 @media(orientation:portrait){.fold{width:100%;height:57%;top:43%}.grass{width:100%;height:39%}.gate{right:auto;left:50%;top:-12px;height:12px;width:38%;translate:-50% 0}.modes{gap:10px}.modes button{padding:10px;border-radius:24px}.modes .mini{grid-template-columns:1fr;height:auto}.modes .mini .art{height:64px}.menu .friends{height:17vh}}
 @media(orientation:landscape) and (max-height:520px){.land{min-height:0}.play{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) auto}.ask{flex-direction:column;flex-wrap:nowrap;min-width:150px;gap:8px}.sum{font-size:28px;padding:8px 12px;gap:6px}.pick{flex-direction:column;gap:8px}.pick button{width:110px;height:min(62px,17vh);font-size:32px}.menu{gap:12px}.menu h1{font-size:26px}.menu .modes~.friends{display:none}.modes button{padding:8px;gap:6px}.modes .mini{height:30vh}.modes .mini .art{height:12vh}.lv button{min-height:54px}}
