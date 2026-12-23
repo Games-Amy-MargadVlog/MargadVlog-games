@@ -416,6 +416,15 @@ const stations = (W ? WINTER_STATIONS : [
   return { ...s, root, plate, ins, outs, inn: 0, out: 0, t: 0, max: 10 };
 });
 
+// ---------- Илүүдэл барааны тэрэг ----------
+const CART = { x: 12, z: 8.6 }; solids.push([CART.x + 0.5, CART.z, 0.75]);
+{
+  const c = group(CART.x + 0.5, CART.z), wood = 0xa9743f, dark = 0x7a4e28, wheel = z => [part(new THREE.TorusGeometry(0.4, 0.06, 8, 22), dark, { x: 0.1, y: 0.42, z }), ...[0, 1, 2].map(i => box(0.78, 0.05, 0.05, dark, { x: 0.1, y: 0.42, z, rz: i * Math.PI / 3 }))];
+  add(merge([box(1.5, 0.1, 1.15, wood, { y: 0.72 }), ...[-0.56, 0.56].map(z => box(1.5, 0.34, 0.07, wood, { y: 0.92, z })), ...[-0.72, 0.72].map(x => box(0.07, 0.34, 1.15, 0xc48a4e, { x, y: 0.92 })), ...wheel(-0.66), ...wheel(0.66), ...[-0.4, 0.4].map(z => box(0.9, 0.07, 0.07, dark, { x: 1.1, y: 0.62, z, rz: -0.35 })), ball(0.3, 0xe9dcc0, { x: -0.3, y: 1, z: 0.2, sy: 0.8 }, 12), ball(0.27, 0xd8c39a, { x: 0.3, y: 0.98, z: -0.18, sy: 0.8 }, 12)]), c);
+}
+const cartS = sign(170, 110, 0.95); cartS.position.set(CART.x + 0.4, 2.25, CART.z); scene.add(cartS);
+cartS.draw('c', (c, w, h) => { bubble(c, w, h, '#ffe9b0'); c.fillStyle = '#12281f'; c.font = '800 44px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText('½', 46, 62); c.font = '800 34px Rubik, sans-serif'; c.fillText('→', 88, 58); c.fillStyle = '#ffc928'; c.beginPath(); c.arc(130, 46, 23, 0, 7); c.fill(); c.strokeStyle = '#b07a10'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#7a5206'; c.font = '700 28px Rubik, sans-serif'; c.fillText('₮', 130, 56); });
+
 // ---------- Лангуу, худалдан авагч ----------
 const KINDS = Object.keys(GOODS), stock = {}, shelf = [];
 {
@@ -556,6 +565,13 @@ function buy(p) {
 const top = a => V(a.x, 1 + a.stack.length * 0.2, a.z);
 const give = (a, k, from) => { a.stack.push(k); fly(k, from, () => top(a)); a.cool = 0.13; if (a.player) sound.tone(420 + a.stack.length * 40, 620 + a.stack.length * 40, 0.09, 0.1, 'triangle'); };
 const drop = (a, k, to) => { a.stack.splice(a.stack.lastIndexOf(k), 1); fly(k, top(a), () => to); a.cool = 0.13; if (a.player) sound.thump(0.18, 1500); };
+const asked = k => buyers.some(b => (b.state === 'come' || b.state === 'wait') && b.kind === k && stock[k] < b.n) || (S.guest?.k === k && has('newger')), nearCart = a => dist(a, CART) < 1.9;
+/** Хүн хүсээгүй барааг хагас үнээр авна. Зогссон үед л авч, захиалгатай барааг үлдээнэ. */
+function trade(a, dt) {
+  a.calm = nearCart(a) && !a.ride && a.v < 0.4 ? (a.calm ?? 0) + dt : 0; if (a.calm < 0.7 || a.cool > 0) return;
+  const k = a.stack.findLast(q => !asked(q)); if (!k) { if (a.player && a.stack.length && a.calm < 0.7 + dt * 1.5) g.toast(X.cartNo); return; }
+  drop(a, k, V(CART.x, 1, CART.z)); a.cool = 0.2; const pay = Math.max(50, Math.round((GOODS[k].price ?? 300) / 20) * 10); S.money += pay; fly('coin', V(CART.x, 1.2, CART.z), () => V(a.x, 1.2, a.z)); if (a.player) sound.tone(880, 1180, 0.09, 0.07, 'triangle');
+}
 const nearStall = a => Math.abs(a.x - 12) < 2.1 && a.z > -2.9 && a.z < 4.9 && a.x < 12;
 /** Хэрэгтэй хэмжээнээс илүү өвс, мөс авахгүй. */
 function room(a, h) {
@@ -766,7 +782,7 @@ function closeFest() {
 }
 function festival(dt, len) {
   if (!has('naadam') || S.storm) return false;
-  S.stageIn -= dt; S.shootIn -= dt;
+  S.stageIn -= dt; S.shootIn -= dt; if (hero.ride) return false;
   if (len > 0.12 || S.on || (S.idle ?? 0) < 0.35) return false;
   if (S.stageIn <= 0 && dist(hero, P.stage) < 4.2 && hero.z > P.stage.z) { beginFest(W ? 'eat' : 'wrestle'); return true; }
   if (!W && S.shootIn <= 0 && dist(hero, RANGE) < 1.7) { beginFest('shoot'); return true; }
@@ -818,8 +834,21 @@ function extras() {
 
 // ---------- Морь унах ----------
 const pace = () => (hero.ride ? Math.max(8.6, hero.speed * 1.3) : hero.speed * (S.boost > 0 ? 1.35 : 1));
+/** Морьтой үед хийж болохгүй, буугаад хийх зүйл дэргэд байвал түүний нэр. */
+function needsFeet() {
+  if (!hero.ride || S.storm || S.game || S.card || S.rec > 0) return null;
+  if (S.askIn <= 0 && S.sold >= 6 && dist(hero, P.grandpa) < 3.4) return ['grandpa', P.grandpa, 1.6];
+  if (W && has('shagai') && S.boneIn <= 0 && dist(hero, P.shagai) < 3) return ['shagai', P.shagai, 1.2];
+  if (has('naadam') && S.stageIn <= 0 && dist(hero, P.stage) < 5.4 && hero.z > P.stage.z) return ['stage', { x: P.stage.x, z: P.stage.z + 3.7 }, 0.3];
+  if (!W && has('naadam') && S.shootIn <= 0 && dist(hero, RANGE) < 2.8) return ['range', RANGE, 1.2];
+  return null;
+}
+const off = Object.assign(document.createElement('button'), { id: 'off', hidden: true, onclick: () => { off.blur(); const q = needsFeet(); dismount(); if (q) step(q); } });
+off.innerHTML = '<span aria-hidden="true">🐴 ⤵ 👧</span><b></b><small></small>'; off.querySelector('b').textContent = X.off; document.body.append(off);
+/** Буусны дараа тоглох газрынхаа яг дэргэд зогсоно. */
+function step([, p, r]) { const dx = hero.x - p.x, dz = hero.z - p.z, d = Math.hypot(dx, dz) || 1; if (d > r) { hero.x = p.x + dx / d * r; hero.z = p.z + dz / d * r; collide(hero); } }
 function saddle() {
-  if (hero.ride) { dismount(); return; }
+  if (hero.ride) { const q = needsFeet(); dismount(); if (q) step(q); return; }
   if (dist(hero, steed) < 2.6) { hero.ride = true; steed.call = false; Object.assign(hero, { x: steed.x, z: steed.z, a: steed.a }); sound.tone(520, 760, 0.16, 0.08, 'triangle'); return; }
   steed.call = true; g.toast(X.call); sound.tone(1500, 2100, 0.18, 0.07, 'sine'); sound.tone(2100, 1600, 0.22, 0.07, 'sine', 0.2);
 }
@@ -946,8 +975,9 @@ function side() {
   const want = {}; for (const b of buyers) if (b.state === 'come' || b.state === 'wait') want[b.kind] = (want[b.kind] ?? 0) + b.n;
   const list = Object.entries(want).map(([k, n]) => [k, n, stock[k] >= n, false]); if (S.guest && has('newger')) list.unshift([S.guest.k, S.guest.n, hero.stack.filter(k => k === S.guest.k).length >= S.guest.n, true]);
   const key = list.join('|'); if (key !== sideKey) { sideKey = key; panel.querySelector('ul').innerHTML = list.map(([k, n, ok, vip]) => `<li class="${vip ? 'vip' : ''}${ok ? ' ok' : ''}"><img src="${picOf(k)}" alt="${GOODS[k].name}">×${n}${ok ? ' ✓' : ''}</li>`).join(''); }
-  const p = g.mode === 'play' && !S.rec && !S.game && !S.card && openPads().filter(q => dist(hero, q) < 2.7).sort((a, b) => dist(hero, a) - dist(hero, b))[0], w = p ? `${p.name}|${why[p.id] ?? ''}` : '';
-  if (w !== whyKey) { whyKey = w; whyBox.hidden = !p; if (p) { const [a, b] = w.split('|'); whyBox.replaceChildren(Object.assign(document.createElement('b'), { textContent: a }), b); } }
+  const feet = g.mode === 'play' && needsFeet(); cartS.visible = !S.rec && !S.game; off.hidden = !feet; if (feet && off.dataset.k !== feet[0]) { off.dataset.k = feet[0]; off.querySelector('small').textContent = X.offWhy[feet[0]]; }
+  const p = !feet && g.mode === 'play' && !S.rec && !S.game && !S.card && openPads().filter(q => dist(hero, q) < 2.7).sort((a, b) => dist(hero, a) - dist(hero, b))[0], w = p ? `${p.name}|${why[p.id] ?? ''}` : g.mode === 'play' && !S.rec && !S.game && !S.card && !hero.ride && nearCart(hero) ? `${X.cart}|${X.cartWhy}` : '';
+  if (w !== whyKey) { whyKey = w; whyBox.hidden = !w; if (w) { const [a, b] = w.split('|'); whyBox.replaceChildren(Object.assign(document.createElement('b'), { textContent: a }), b); } }
 }
 
 // ---------- Найзуудтай тоглох ----------
@@ -969,6 +999,7 @@ function mateLeave(id, quiet) {
 }
 function drawMates(dt, time) {
   for (const m of mates.values()) {
+    m.p.root.visible = true;   // vlog бичихэд түр нуусан дүрийг буцааж гаргана
     puppet(m, dt); m.cap = hero.cap; m.y += ((m.ny ?? 0) - m.y) * Math.min(1, dt * 16); drawAgent(m, dt);
     if (m.ride && !m.horse) { m.horse = { root: new THREE.Group(), legs: { value: new THREE.Vector2(0, 0) } }; scene.add(m.horse.root); add(steedGeo, m.horse.root, softMaterial({ legs: m.horse.legs })); blob(m.horse.root, 0.95, 1.5); }
     if (m.horse) { m.horse.root.visible = !!m.ride; if (m.ride) { Object.assign(m.horse, { x: m.x, z: m.z, a: m.a, v: m.v, y: m.y }); drawSteed(m.horse, dt); } }
@@ -1171,7 +1202,7 @@ function world(dt, on) {
   const all = on ? team() : [...mates.values()];
   if (W) storm(dt);
   orders(dt);
-  for (const a of all) work(a, dt);
+  for (const a of all) { work(a, dt); trade(a, dt); }
   for (const h of helpers) helper(h, dt);
   for (const s of stations) if (s.on()) { if (s.inn >= s.need && s.out < s.max) { s.t += dt / s.time; if (s.t >= 1) { s.t = 0; s.inn -= s.need; s.out++; } } }
   if (on) mimiHelps(dt);
@@ -1211,7 +1242,7 @@ function update(dt) {
     // Мөсөн дээр хурдалж гулгана
     const ice = onIce(hero), r = 1 - Math.exp(-dt * (ice ? 1.6 : 14)), on = ice && len > 0.12; S.sx += ((on ? mx * hero.speed * 0.7 : 0) - S.sx) * r; S.sz += ((on ? mz * hero.speed * 0.7 : 0) - S.sz) * r; hero.x += S.sx * dt; hero.z += S.sz * dt;
     S.boneIn -= dt;
-    if (has('shagai') && S.boneIn <= 0 && !S.storm && len < 0.12 && dist(hero, P.shagai) < 1.5 && !S.on) { beginDuel(); return; }
+    if (has('shagai') && S.boneIn <= 0 && !hero.ride && !S.storm && len < 0.12 && dist(hero, P.shagai) < 1.5 && !S.on) { beginDuel(); return; }
   }
   if (gers(dt) || festival(dt, len)) return;
   if (g.pressed.has('KeyE')) saddle();
@@ -1222,7 +1253,7 @@ function update(dt) {
   hero.x = clamp(hero.x, -19, 13.6); hero.z = clamp(hero.z, -14.5, 19); collide(hero);
   S.on = openPads().find(p => onPad(hero, p)) ?? null;
   if (!guest()) world(dt, true);
-  S.askIn -= dt; if (S.askIn <= 0 && S.sold >= 6 && dist(hero, P.grandpa) < 1.9 && !S.storm) { quiz(); return; }
+  S.askIn -= dt; if (S.askIn <= 0 && S.sold >= 6 && !hero.ride && dist(hero, P.grandpa) < 1.9 && !S.storm) { quiz(); return; }
   guide(); extras(); coach(dt);
   if ((S.tune -= dt) <= 0) {
     S.tune += W ? 0.4 : 0.34; const i = S.beat = ((S.beat ?? -1) + 1) % TUNE.length, n = TUNE[i], q = voice.talking ? 0.35 : 1;
@@ -1315,7 +1346,7 @@ function render(dt, time) {
     eye.copy(wantEye); look.copy(wantLook);
     // Камер, Маргад хоёрын хооронд орсон мал, хүнийг түр нууна
     const hide = (o, q) => { if (q === p) return; const fx = q.x - hero.x, fz = q.z - hero.z, along = fx * ux + fz * uz; if (along > -0.7 && along < far + 2 && Math.abs(fx * uz - fz * ux) < 1.9) o.visible = false; };
-    for (const a of herd) hide(a.root, a); for (const b of buyers) hide(b.p.root, b); for (const h of helpers) hide(h.p.root, h); hide(dog.root, dog); if (S.shot.id !== 'mimi') hide(mimi.root, mimi); hide(steed.root, steed); for (const m of mates.values()) hide(m.p.root, m); hide(grandpa.root, P.grandpa);
+    for (const a of herd) hide(a.root, a); for (const b of buyers) hide(b.p.root, b); for (const h of helpers) hide(h.p.root, h); hide(dog.root, dog); if (S.shot.id !== 'mimi') hide(mimi.root, mimi); hide(steed.root, steed); for (const m of mates.values()) { hide(m.p.root, m); if (m.horse) hide(m.horse.root, m); } hide(grandpa.root, P.grandpa);
   } else if (S.dress) {
     hero.a = Math.PI + 0.25; const tall = camera.aspect < 0.8; wantEye.set(hero.x, 1.9, hero.z + (tall ? 5.4 : 4)); wantLook.set(hero.x + (tall ? 0 : 0.95), tall ? 0.1 : 0.95, hero.z);
   } else if (S.view === 'back') {

@@ -20,7 +20,7 @@ export const PHRASES = [
   ['clip_sheep', 'Хонь! Ноос нь үнэхээр зөөлөн юм аа.', 'Sheep! Their wool is so soft.'],
   ['clip_cow', 'Үнээ! Би өнөөдөр анх удаа үнээ саалаа.', 'A cow! I milked one for the first time today.'],
   ['clip_goat', 'Ямаа! Ноолуур эндээс гардаг юм байна.', 'Goats! This is where cashmere comes from.'],
-  ['clip_mare', 'Гүү! Унаганых нь ээж.', "A mare! She is a foal's mom."],
+  ['clip_mare', 'Гүү! Унаганы эх.', "A mare! She is a foal's mom."],
   ['clip_camel', 'Тэмээ! Хоёр бөхтэй, бас надаас өндөр.', 'A camel! It has two humps and it is taller than me.'],
   ['clip_ger', 'Өвөө, эмээгийн минь гэр! Дотроо их дулаахан.', "My grandparents' ger! It is so cozy inside."],
   ['clip_ovoo', 'Овоо! Гурав тойрч, чулуу нэмдэг.', 'An ovoo! We walk around it three times and add a stone.'],
