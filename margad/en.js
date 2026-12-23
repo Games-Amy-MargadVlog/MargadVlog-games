@@ -38,7 +38,7 @@ export const UI = {
   tea: 'Hot tea! You run faster', guest: 'Bring the guests:', thanks: 'The guests say thank you!', stage: 'Join the Naadam games', stageW: 'Greet Mimi',
   wrestle: 'Wrestle Mimi', push: 'Push!', pushHow: 'Tap the button very fast!', shoot: 'Archery', loose: 'Shoot!', shootHow: 'Tap when the bow points at the middle!', eat: 'Buuz eating race', bite: 'Eat!', eatHow: 'Tap the button very fast!', capy: 'Mimi', hero: 'Margad',
   won: 'You win!', lost: 'Mimi wins!', retry: 'Try again later.', rank: 'Your title:', ranks: ['Falcon', 'Hawk', 'Elephant', 'Garuda', 'Lion', 'Champion'], uuhai: 'Uukhai!', hits: 'Hits:', stuffed: 'So full! Mimi says thank you.',
-  coins: 'Pick up your coins', stall: 'Put it on the shop table', wool: 'Get wool from the sheep', grow: 'The wool is growing', can: 'You can buy:', next: 'Next:', done: 'You are a real herder now!', film: 'You can film a vlog here', full: 'Basket is full. Sell it or make something',
+  coins: 'Pick up your coins', stall: 'Put it on the shop table', wool: 'Get wool from the sheep', grow: 'The wool is growing', can: 'You can buy:', next: 'Next:', wants: 'A customer wants:', done: 'You are a real herder now!', film: 'You can film a vlog here', full: 'Basket is full. Sell it or make something',
 };
 /** Дундын хэсгийн (shared/engine.js) үгс. */
 export const WORDS = { 'Бүтэн дэлгэц': 'Full screen', 'Бүх тоглоом': 'All games', 'Дуу хаах': 'Mute', 'Дуу нээх': 'Sound on', 'Гарах': 'Exit', 'Түр зогссон': 'Paused', 'Үргэлжлүүлэх': 'Continue', 'Гараар тоглох': 'Play', 'Эхлэх': 'Play' };

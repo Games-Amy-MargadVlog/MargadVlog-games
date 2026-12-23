@@ -1,5 +1,6 @@
 // Маргадын дуу хоолой. Дараалал: энэ төхөөрөмж дээр бичсэн дуу, сайтад тавьсан файл, эцэст нь хөтчийн уншигч.
 import { PHRASES } from './phrases.js';
+import { QUIZ_LINES } from './quiz.js';
 import { FILES } from './voice/list.js';
 
 const open = () => new Promise((ok, no) => { const r = indexedDB.open('margad-voice', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -12,14 +13,16 @@ export const local = {
 export class Voice {
   constructor(sound, lang) {
     this.sound = sound; this.lang = lang; this.cache = {}; this.last = {}; this.until = 0; this.turn = 0;
-    this.text = Object.fromEntries(PHRASES.map(([id, mn, en]) => [id, lang === 'en' ? en : mn]));
-    globalThis.speechSynthesis?.getVoices();
+    this.text = Object.fromEntries([...PHRASES, ...QUIZ_LINES].map(([id, mn, en]) => [id, lang === 'en' ? en : mn]));
+    globalThis.speechSynthesis?.getVoices(); this.mine = new Set(); local.keys().then(k => { this.mine = new Set(k); }).catch(() => {});
     // iPhone-ы чимээгүй товч асаалттай байсан ч Маргадын хоолой гарна. Чихэвч салгахад зогссон дууг буцааж асаана.
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* хуучин хөтөч */ }
     const wake = () => { const c = sound.ctx; if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); };
     addEventListener('pointerdown', wake, true); navigator.mediaDevices?.addEventListener?.('devicechange', wake);
   }
   get talking() { return performance.now() < this.until; }
+  /** Энэ өгүүлбэрийг хэлэх хоолой байгаа эсэх: бичлэг эсвэл хөтчийн уншигч. */
+  has(id) { return this.mine.has(`${this.lang}/${id}`) || FILES.includes(`${this.lang}/${id}`) || !!globalThis.speechSynthesis?.getVoices().some(q => q.lang.toLowerCase().startsWith(this.lang)); }
   async load(id) {
     const key = `${this.lang}/${id}`;
     if (key in this.cache) return this.cache[key];

@@ -7,6 +7,7 @@ import * as en from './en.js';
 import * as winter from './winter.js';
 import { PHRASES } from './phrases.js';
 import { Voice } from './voice.js';
+import { orderOf } from './quiz.js';
 import { DEELS, HATS, TEXT, WHY, WHO, EMOTES, FRIENDS } from './extra.js';
 import { Room, newCode, cleanCode, goodCode } from './net.js';
 
@@ -54,7 +55,7 @@ const rec = Object.assign(document.createElement('div'), { id: 'rec', hidden: tr
 const info = Object.assign(document.createElement('div'), { id: 'info', className: 'center', hidden: true, innerHTML: '<div class="panel" role="dialog" aria-labelledby="infoH"><h2 id="infoH"></h2><p></p><div class="row"></div></div>' });
 document.body.append(rec, info);
 /** Тоглоомыг зогсоож мэдээлэл эсвэл асуулт харуулна. buttons: [[текст, үйлдэл]] */
-function card(title, text, buttons = [[L.ok]]) {
+function card(title, text, buttons = [[L.ok]], line) {
   S.card = true;
   info.querySelector('h2').textContent = title;
   info.querySelector('p').textContent = text;
@@ -63,6 +64,8 @@ function card(title, text, buttons = [[L.ok]]) {
     b.onclick = () => { closeCard(); fn?.(i); };
     return b;
   }));
+  // Асуултыг дахин сонсох товч
+  if (line) { const b = Object.assign(document.createElement('button'), { className: 'hear', textContent: `🔊 ${L.listen}`, onclick: () => voice.say(line) }); info.querySelector('.row').prepend(b); }
   info.hidden = false;
   if (buttons.length === 1) setTimeout(() => info.querySelector('button')?.focus({ preventScroll: true }), 350);
 }
@@ -869,12 +872,25 @@ function chase(a, tx, tz, v, dt, stop) {
   const s = Math.min(v, d * 2.6); a.a += clamp(wrap(Math.atan2(-dx, -dz) - a.a), -10 * dt, 10 * dt); a.x += dx * s * dt; a.z += dz * s * dt; collide(a); return s;
 }
 
+const PATIENCE = 80, TIP = 0.3;
+/** Худалдан авагчийн хүссэн, лангуун дээр алга байгаа бараа одоо хаанаас олдох вэ. */
+function wanted() {
+  for (const b of buyers) if (b.state === 'wait' && !stock[b.kind]) {
+    const k = b.kind; if (hero.stack.includes(k)) return { k, at: { x: 10.6, z: 1 } };
+    if (hero.stack.length >= hero.cap) continue;
+    const s = stations.find(q => q.on() && q.make === k); if (s?.out > 0) return { k, at: s.pos };
+    if (s && hero.stack.includes(s.take) && s.inn < s.max) return { k, at: s.pos };
+    const from = s ? s.take : k, a = herd.filter(h => h.root.visible && h.make === from && h.ready >= 1 && !h.lost && !h.safe).sort((p, q) => dist(hero, p) - dist(hero, q))[0]; if (a) return { k, at: a };
+  }
+  return null;
+}
 function shop(dt) {
   S.spawn -= dt;
   const off = buyers.filter(b => b.state === 'off'), used = buyers.filter(b => b.state === 'come' || b.state === 'wait').map(b => b.slot), free = [0, 1, 2, 3].slice(0, slots()).filter(i => !used.includes(i));
   if (S.spawn <= 0 && off.length && free.length) {
-    const b = pick(off), list = sells(), ready = list.filter(k => stock[k] > 0);
-    Object.assign(b, { state: 'come', slot: free[0], x: 16.2 + Math.random(), z: -17, kind: ready.length && Math.random() < 0.65 ? pick(ready) : pick(list), n: 1 + Math.floor(Math.random() * (has('newger') ? 5 : has('goat') ? 4 : 3)), cool: 0.4, wait: 0 });
+    const b = pick(off), list = [...sells(), ...KINDS.filter(k => GOODS[k].low && stock[k] > 0)], there = list.filter(k => stock[k] > 0), taken = buyers.filter(q => q.state === 'come' || q.state === 'wait').map(q => q.kind), fresh = list.filter(k => !taken.includes(k));
+    // Нээгдсэн бараанаас л захиална. Зэрэг ирсэн хүмүүс аль болох өөр өөр юм хүснэ.
+    Object.assign(b, { state: 'come', slot: free[0], x: 16.2 + Math.random(), z: -17, kind: there.length && Math.random() < 0.3 ? pick(there) : pick(fresh.length ? fresh : list), sum: 0, n: 1 + Math.floor(Math.random() * (has('newger') ? 5 : has('goat') ? 4 : 3)), cool: 0.4, wait: 0 });
     S.spawn = Math.max(0.8, 2.8 - S.clips.length * 0.13);
   }
   for (const b of buyers) {
@@ -884,24 +900,23 @@ function shop(dt) {
     if (b.state !== 'wait') { if (dist(b, to) < 0.25) b.state = b.state === 'come' ? 'wait' : 'off'; else move(b, Math.atan2(-(via.x - b.x), -(via.z - b.z)), 3.6, dt); }
     if (b.state === 'wait') {
       b.a += clamp(wrap(Math.PI / 2 - b.a), -8 * dt, 8 * dt); b.cool -= dt;
-      // Удаан хүлээвэл лангуун дээр байгаа зүйлээс авна: тоглоом хэзээ ч гацахгүй
-      if (stock[b.kind] > 0) b.wait = 0; else if ((b.wait += dt) > 9) { const k = sells(true).filter(q => stock[q] > 0); if (k.length) { b.kind = pick(k); b.wait = 0; } }
+      // Зөвхөн захиалсан зүйлээ авна. Хэт удвал буцаж явна, оронд нь өөр хүн ирнэ: тоглоом гацахгүй
+      if (stock[b.kind] > 0) b.wait = 0; else if ((b.wait += dt) > PATIENCE) { b.state = 'leave'; continue; }
       if (b.cool <= 0 && stock[b.kind] > 0) {
-        b.cool = 0.22; stock[b.kind]--; b.n--; S.pile += GOODS[b.kind].price; S.sold++;
+        b.cool = 0.22; stock[b.kind]--; b.n--; S.pile += GOODS[b.kind].price; b.sum += GOODS[b.kind].price; S.sold++;
         fly(b.kind, V(12, 1.2, b.z), () => V(b.x, 1.1, b.z)); fly('coin', V(b.x, 1.1, b.z), () => V(P.coins.x, 0.3, P.coins.z)); sound.tone(980, 1320, 0.09, 0.07, 'triangle');
-        if (b.n <= 0) { b.state = 'leave'; fx.burst(12, V(b.x, 2.2, b.z), 0xff6a8a, 1.6, 0.8); }
+        if (b.n <= 0) { b.state = 'leave'; S.pile += Math.round(b.sum * TIP / 10) * 10; sound.tone(1320, 1760, 0.16, 0.08, 'triangle'); fx.burst(20, V(b.x, 2.2, b.z), 0xff6a8a, 1.9, 0.9); }   // захиалгаа бүтэн авбал баярлаж нэмж төлнө
       }
     }
   }
 }
 function quiz() {
-  voice.say('quiz', { text: `${QUIZ[S.quiz % QUIZ.length][0]}` });
-  const q = QUIZ[S.quiz % QUIZ.length], opts = q[1].map((t, i) => [t, i === 0]).sort(() => Math.random() - 0.5), prize = 400 + Object.keys(S.got).length * 250;
-  S.askIn = 55; S.quiz++;
+  const at = S.quiz % QUIZ.length, q = QUIZ[at], opts = orderOf(at).map(i => [q[1][i], i === 0]), prize = 400 + Object.keys(S.got).length * 250;
+  S.askIn = 55; S.quiz++; voice.say(`q_${W ? 'w' : 's'}${at}`);
   card(L.ask, q[0], opts.map(([t, ok]) => [t, () => {
     if (ok) { earn(prize); sound.trick(); voice.say('right'); fx.burst(40, V(hero.x, 2, hero.z), 0xffd84d, 3, 1); card(`${L.right} +${money(prize)}`, q[2]); } else { sound.tone(300, 200, 0.25, 0.12, 'triangle'); voice.say('wrong'); card(`${L.answer} ${q[1][0]}`, q[2]); }
     save();
-  }]));
+  }]), voice.has(`q_${W ? 'w' : 's'}${at}`) && `q_${W ? 'w' : 's'}${at}`);
 }
 
 // ---------- Хажуугийн самбар: захиалга, хувцас, харагдац ----------
@@ -1126,6 +1141,7 @@ function guide() {
     } else if (rich) cue('buy', rich, `${L.can} ${rich.name}`); else if (S.pile > 1500) cue('coins', P.coins); else if (has('tea') && !(S.iced ||= stock.tsai > 0 || stations[0].inn > 0)) cue('ice', near(herd.filter(h => h.kind === 'ice'))); else {
       const next = openList.sort((a, b) => a.cost - b.cost)[0]; S.hint = next ? `${L.next} ${next.name}` : L.done;
       if (v) { S.hint = L.film; S.cue = 'vlog'; } else if (has('shagai') && S.boneIn <= 0) S.cue = 'shagai'; else if (S.askIn <= 0) S.cue = 'grandpa'; else if (hero.stack.length >= hero.cap) { S.hint = L.full; S.cue = 'full'; }
+      const w = !v && wanted(); if (w) { S.aim = w.at; if (S.cue !== 'full') S.hint = `${L.wants} ${GOODS[w.k].name}`; }
     }
     return;
   }
@@ -1135,6 +1151,7 @@ function guide() {
   } else if (rich) { S.aim = rich; S.hint = `${L.can} ${rich.name}`; } else if (S.pile > 1500) { S.aim = P.coins; S.hint = L.coins; } else {
     const next = openList.sort((a, b) => a.cost - b.cost)[0];
     S.hint = next ? `${L.next} ${next.name}` : L.done;
+    const w = !v && wanted(); if (w) { S.aim = w.at; S.hint = `${L.wants} ${GOODS[w.k].name}`; }
   }
   if (v && S.sold >= 6 && !rich) S.hint = L.film;
   if (hero.stack.length >= hero.cap && S.sold >= 6 && !rich) S.hint = L.full;
