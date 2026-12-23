@@ -5,14 +5,14 @@ export const HATS = { none: '🙂', toorts: '👒', flower: '🌸', bunny: '🐰
 export const TEXT = {
   mn: {
     jump: 'Үсрэх', horse: 'Морь', wear: 'Хувцас солих', view: 'Харагдац солих', orders: 'Хүмүүс юу хүсэж байна вэ?', done: 'Болсон', deel: 'Дээл', hat: 'Малгай', prize: 'Ялбал',
-    hats: { none: 'Малгайгүй', toorts: 'Монгол малгай', flower: 'Цэцгэн титэм', bunny: 'Туулайн чих', capy: 'Номио малгай' },
+    hats: { none: 'Малгайгүй', toorts: 'Монгол малгай', flower: 'Цэцгэн титэм', bunny: 'Туулайн чих', capy: 'Мими малгай' },
     deels: { green: 'Хар ногоон', red: 'Улаан', blue: 'Цэнхэр', pink: 'Ягаан', purple: 'Нил ягаан', gold: 'Алтан шар', black: 'Хар', sky: 'Тэнгэрийн цэнхэр' },
     viewTop: 'Дээрээс харна', viewBack: 'Ард талаас харна', call: 'Морь чинь ирж байна!',
     moves: [['Зүүн тал', 'чирж алхана. Компьютерт W A S D'], ['Баруун тал', 'чирж эргэн тойрноо харна'], ['Үсрэх, Морь', 'товчоор үсэрч, морь унана (Space, E)'], ['Vlog (V)', 'шинэ зүйлийг бичиж дагагч нэмнэ']],
   },
   en: {
     jump: 'Jump', horse: 'Horse', wear: 'Change clothes', view: 'Change view', orders: 'What do people want?', done: 'Done', deel: 'Deel', hat: 'Hat', prize: 'Win',
-    hats: { none: 'No hat', toorts: 'Mongolian hat', flower: 'Flower crown', bunny: 'Bunny ears', capy: 'Nomio hat' },
+    hats: { none: 'No hat', toorts: 'Mongolian hat', flower: 'Flower crown', bunny: 'Bunny ears', capy: 'Mimi hat' },
     deels: { green: 'Dark green', red: 'Red', blue: 'Blue', pink: 'Pink', purple: 'Purple', gold: 'Gold', black: 'Black', sky: 'Sky blue' },
     viewTop: 'View from above', viewBack: 'View from behind', call: 'Your horse is coming!',
     moves: [['Left side', 'drag to walk. On a computer: W A S D'], ['Right side', 'drag to look around'], ['Jump, Horse', 'buttons to jump and ride (Space, E)'], ['Vlog (V)', 'film new things to get followers']],
@@ -28,10 +28,10 @@ const EN = {
   newger: 'More customers come! Guests stay in the ger and pay 3 times more',
 };
 export const WHY = {
-  mn: [{ ...MN, sheep3: 'Илүү их ноос авна', cow: 'Сүү зарна. Худалдан авагч нэмэгдэнэ', cow2: 'Илүү их сүү авна', rack: 'Сүүгээр ааруул хийж, 2 дахин үнэтэй зарна', goat: 'Үнэтэй ноолуур авна', felt: 'Ноосоор эсгий хийж, үнэтэй зарна', mare: 'Гүүний сүүгээр айраг бүлнэ', camel: 'Хамгийн үнэтэй сүү авна', naadam: 'Номиотой барилдаж, сур харваж мөнгө хожно' },
-    { ...MN, sheep3: 'Илүү их аргал авна', tea: 'Мөсөөр сүүтэй цай чанаж зарна', shed: 'Шуурганд малаа оруулж хамгаална', cow: 'Өвсөөр тэжээж сүү авна', knit: 'Ноосоор оймс нэхэж зарна', shagai: 'Өвөөтэй шагай наадаж мөнгө хожно', goat: 'Илүү их аргал авна', horse: 'Илүү их аргал авна', buuz: 'Бууз чимхэж үнэтэй зарна', camel: 'Хамгийн үнэтэй сүү авна', naadam: 'Номиотой бууз идэх уралдаан хийнэ' }],
-  en: [{ ...EN, sheep3: 'Get more wool', cow: 'Sell milk. More customers come', cow2: 'Get more milk', rack: 'Turn milk into aaruul worth twice as much', goat: 'Get valuable cashmere', felt: 'Turn wool into felt and sell it', mare: "Make airag from mare's milk", camel: 'Get the most valuable milk', naadam: 'Wrestle Nomio and shoot arrows for money' },
-    { ...EN, sheep3: 'Get more argal', tea: 'Make milk tea from ice and sell it', shed: 'Keep your animals safe in a storm', cow: 'Feed them hay to get milk', knit: 'Knit wool socks and sell them', shagai: 'Play shagai with Grandpa for money', goat: 'Get more argal', horse: 'Get more argal', buuz: 'Make buuz and sell them', camel: 'Get the most valuable milk', naadam: 'Have a buuz eating race with Nomio' }],
+  mn: [{ ...MN, sheep3: 'Илүү их ноос авна', cow: 'Сүү зарна. Худалдан авагч нэмэгдэнэ', cow2: 'Илүү их сүү авна', rack: 'Сүүгээр ааруул хийж, 2 дахин үнэтэй зарна', goat: 'Үнэтэй ноолуур авна', felt: 'Ноосоор эсгий хийж, үнэтэй зарна', mare: 'Гүүний сүүгээр айраг бүлнэ', camel: 'Хамгийн үнэтэй сүү авна', naadam: 'Мимитэй барилдаж, сур харваж мөнгө хожно' },
+    { ...MN, sheep3: 'Илүү их аргал авна', tea: 'Мөсөөр сүүтэй цай чанаж зарна', shed: 'Шуурганд малаа оруулж хамгаална', cow: 'Өвсөөр тэжээж сүү авна', knit: 'Ноосоор оймс нэхэж зарна', shagai: 'Өвөөтэй шагай наадаж мөнгө хожно', goat: 'Илүү их аргал авна', horse: 'Илүү их аргал авна', buuz: 'Бууз чимхэж үнэтэй зарна', camel: 'Хамгийн үнэтэй сүү авна', naadam: 'Мимитэй бууз идэх уралдаан хийнэ' }],
+  en: [{ ...EN, sheep3: 'Get more wool', cow: 'Sell milk. More customers come', cow2: 'Get more milk', rack: 'Turn milk into aaruul worth twice as much', goat: 'Get valuable cashmere', felt: 'Turn wool into felt and sell it', mare: "Make airag from mare's milk", camel: 'Get the most valuable milk', naadam: 'Wrestle Mimi and shoot arrows for money' },
+    { ...EN, sheep3: 'Get more argal', tea: 'Make milk tea from ice and sell it', shed: 'Keep your animals safe in a storm', cow: 'Feed them hay to get milk', knit: 'Knit wool socks and sell them', shagai: 'Play shagai with Grandpa for money', goat: 'Get more argal', horse: 'Get more argal', buuz: 'Make buuz and sell them', camel: 'Get the most valuable milk', naadam: 'Have a buuz eating race with Mimi' }],
 };
 /** Найзуудтай тоглох. Нэрийн оронд амьтан сонгоно, дохио нь бэлэн зураг. */
 export const WHO = ['🐑', '🐴', '🐫', '🐐', '🐮', '🐶', '🦊', '🐰'], EMOTES = ['👋', '❤️', '😂', '👍', '😮', '🎉', '🆘', '🏇'];
