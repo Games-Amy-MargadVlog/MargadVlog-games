@@ -1,0 +1,17 @@
+{
+  "name": "MargadVlog-Games",
+  "short_name": "Margad",
+  "description": "Хөтчөөр шууд тоглодог үнэгүй тоглоомууд.",
+  "lang": "mn",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1d78cc",
+  "theme_color": "#1d78cc",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
