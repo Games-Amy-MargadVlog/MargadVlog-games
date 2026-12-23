@@ -73,7 +73,7 @@ function draw() {
     li.className = `${on ? 'on ' : ''}${has ? 'has' : ''}`; li.dataset.id = id; li.append(p, row); return li;
   }));
   const n = l => PHRASES.filter(q => have.has(`${l}/${q[0]}`)).length;
-  $('count').textContent = `Монгол ${n('mn')}/${PHRASES.length}, English ${n('en')}/${PHRASES.length}`; $('export').disabled = !have.size;
+  $('count').textContent = `Монгол ${n('mn')}/${PHRASES.length}, English ${n('en')}/${PHRASES.length}`; $('export').disabled = !n(lang); $('export').textContent = lang === 'en' ? 'English файл авах' : 'Монгол файл авах';
   for (const t of document.querySelectorAll('.tabs button')) { t.setAttribute('aria-pressed', t.dataset.lang === lang); t.disabled = !!live; }
 }
 document.querySelector('.tabs').onclick = e => { if (e.target.dataset.lang && !live) { lang = e.target.dataset.lang; draw(); } };
@@ -94,11 +94,11 @@ function zip(files) {
   return new Blob([...out, ...dir, e], { type: 'application/zip' });
 }
 $('export').onclick = async () => {
-  const files = await Promise.all([...have].sort().map(async k => [k.replace('/', '_') + '.wav', await local.get(k)]));
-  const file = new File([zip(files)], 'margad-voice.zip', { type: 'application/zip' });
+  const files = await Promise.all([...have].filter(k => k.startsWith(lang)).sort().map(async k => [k.replace('/', '_') + '.wav', await local.get(k)]));
+  const file = new File([zip(files)], `margad-voice-${lang}.zip`, { type: 'application/zip' });
   try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  say('margad-voice.zip файл татагдлаа.');
+  say(`${file.name} файл татагдлаа.`);
 };
 have = new Set(await local.keys().catch(() => { say('Энэ хөтөч бичлэг хадгалахыг зөвшөөрөхгүй байна. Нууц (private) цонх биш, энгийн цонхоор нээгээрэй.', true); return []; }));
 draw();
