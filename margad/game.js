@@ -7,31 +7,33 @@ import * as en from './en.js';
 import * as winter from './winter.js';
 import { PHRASES } from './phrases.js';
 import { Voice } from './voice.js';
-import { DEELS, HATS, TEXT, WHY } from './extra.js';
+import { DEELS, HATS, TEXT, WHY, WHO, EMOTES, FRIENDS } from './extra.js';
+import { Room, newCode, cleanCode, goodCode } from './net.js';
 
 const lang = (() => { try { return localStorage.getItem('margad.lang') === 'en' ? 'en' : 'mn'; } catch { return 'mn'; } })(), EN = lang === 'en';
 document.documentElement.lang = lang;
 // Улирал: ?season=winter холбоосоор шууд нээж болно, сонголт нь энэ төхөөрөмж дээр хадгалагдана
+const INVITE = cleanCode(new URLSearchParams(location.search).get('room'));
 const W = (() => {
-  const q = new URLSearchParams(location.search).get('season');
+  const q = goodCode(INVITE) ? (INVITE[0] === 'W' ? 'winter' : 'summer') : new URLSearchParams(location.search).get('season');
   try { if (q) { localStorage.setItem('margad.season', q); history.replaceState(null, '', location.pathname); } return (q ?? localStorage.getItem('margad.season')) === 'winter'; } catch { return q === 'winter'; }
 })();
 const base = EN ? en : mn, { FACTS, QUIZ } = W ? winter[lang] : base, L = { ...base.UI, ...(W && winter[lang].UI) }, { GOODS, UPGRADES } = W ? winter : mn, NAMES = W ? winter.en.NAMES : en.NAMES, UPS = W ? winter.en.UPS : en.UPS;
 if (EN) { for (const k in GOODS) GOODS[k].name = NAMES[k]; for (const u of UPGRADES) [u.name, u.done] = UPS[u.id]; }
 const CLIPS = Object.fromEntries(PHRASES.filter(p => p[0].startsWith('clip_') && (W ? p[3] === 'w' || ['clip_sheep', 'clip_goat', 'clip_camel', 'clip_dog', 'clip_ger'].includes(p[0]) : !p[3])).map(p => [p[0].slice(5), p[EN ? 2 : 1]]));
 
-const X = TEXT[lang], why = WHY[lang][W ? 1 : 0];
+const F = FRIENDS[lang], X = TEXT[lang], why = WHY[lang][W ? 1 : 0];
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const money = n => `${Math.floor(n).toString().replace(/\B(?=(\d{3})+$)/g, '\u00a0')}₮`;
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const S = { got: {}, paid: {}, clips: [], money: 0 };
+const S = { room: null, got: {}, paid: {}, clips: [], money: 0 };
 
 const cfg = {
   id: 'margad', title: 'Margad Vlog', board: false, countdown: false, sharp: true, words: EN ? en.WORDS : null,
-  lead: L.lead, moves: W ? [...L.moves.slice(0, 3), ...X.moves.slice(0, 3)] : [...X.moves, ...L.moves.slice(1, 3)], note: L.note,
+  lead: L.lead, moves: X.moves, note: L.note,
   stick: true, buttons: [['KeyV', 'Vlog'], ['KeyE', '🐴'], ['Space', X.jump]],
   start, update, render,
   go: () => { g.toast(S.sold ? L.welcome : L.first); S.said = null; S.sayIn = 4; voice.say(W ? 'w_hi' : 'hi'); },
@@ -39,6 +41,7 @@ const cfg = {
 };
 const g = createGame(cfg);
 const { scene, camera, sound, store } = g;
+const guest = () => S.room?.role === 'guest', mates = new Map(), team = () => [hero, ...mates.values()];
 const has = id => !!S.got[id], SAVE = W ? 'save.winter' : 'save', LAST = W ? 'sar' : 'naadam';
 const voice = new Voice(sound, lang);
 Object.assign(S, { view: store.get('view', 'back'), yaw: 0, pitch: 0.34, look: store.get('look', { deel: 'green', hat: 'none' }) });
@@ -322,6 +325,11 @@ const herd = HERD.map(([kind, on, at]) => {
   if (at) a.a = kind === 'ice' ? x : 0; else if (W) { a.ready = 0; a.fed = false; }
   a.tx = a.x; a.tz = a.z; return a;
 });
+/** Зочин тал: байрлалыг эзэн талаас ирсэн мэдээгээр зөөлөн дагуулна. */
+function puppet(a, dt) {
+  const n = a.net; if (!n || !dt) return 0; const dx = n[0] - a.x, dz = n[1] - a.z, d = Math.hypot(dx, dz), k = d > 6 ? 1 : 1 - Math.exp(-dt * 10);
+  a.x += dx * k; a.z += dz * k; a.a += wrap(n[2] - a.a) * (1 - Math.exp(-dt * 12)); a.v = d > 6 || d < 0.03 ? 0 : Math.min(10, d * k / dt); return a.v;
+}
 const hungry = a => W && !a.fixed && !a.fed && a.ready < 1 && !a.lost && !a.safe && a.root.visible;
 function graze(a, dt, time) {
   const b = BEAST[a.kind];
@@ -335,7 +343,7 @@ function graze(a, dt, time) {
   if (a.lost || a.safe) { stray(a, dt, time); return; }
   a.prog = Math.max(0, a.prog - dt * 0.5);
   let v = 0;
-  if (a.held > 0) a.held -= dt; else if ((a.wait -= dt) <= 0) {
+  if (guest()) v = puppet(a, dt) > 0.25 ? 0.7 : 0; else if (a.held > 0) a.held -= dt; else if ((a.wait -= dt) <= 0) {
     const dx = a.tx - a.x, dz = a.tz - a.z;
     if (Math.hypot(dx, dz) < 0.2) { a.wait = 2 + Math.random() * 5; a.tx = x + (Math.random() - 0.5) * 2 * w; a.tz = z + (Math.random() - 0.5) * 2 * d; } else {
       a.a += clamp(wrap(Math.atan2(-dx, -dz) - a.a), -2.5 * dt, 2.5 * dt); v = Math.hypot(a.x - x, a.z - z) > Math.hypot(w, d) + 1.5 ? 3.4 : 0.7; a.x -= Math.sin(a.a) * v * dt; a.z -= Math.cos(a.a) * v * dt;
@@ -357,8 +365,9 @@ function graze(a, dt, time) {
 function stray(a, dt, time) {
   let v = 0;
   const go = (tx, tz, sp, stop) => { const dx = tx - a.x, dz = tz - a.z, q = Math.hypot(dx, dz); if (q < stop) return; v = Math.min(sp, q * 3); a.a += clamp(wrap(Math.atan2(-dx, -dz) - a.a), -8 * dt, 8 * dt); a.x += dx / q * v * dt; a.z += dz / q * v * dt; };
-  if (a.safe) go(a.tx, a.tz, 3, 0.15); else if (a.follow) { go(hero.x, hero.z, hero.speed * 1.06, 1.5); collide(a); }
-  for (const o of herd) if (o !== a && (o.lost || o.safe)) { const q = dist(a, o); if (q < 1 && q > 0) { a.x += (a.x - o.x) / q * (1 - q) * 3 * dt; a.z += (a.z - o.z) / q * (1 - q) * 3 * dt; } }
+  const lead = a.lead && (a.lead === hero || mates.has(a.lead.id)) ? a.lead : hero;
+  if (guest()) v = puppet(a, dt); else if (a.safe) go(a.tx, a.tz, 3, 0.15); else if (a.follow) { go(lead.x, lead.z, Math.max(hero.speed * 1.06, lead.v * 0.95), 1.5); collide(a); }
+  if (!guest()) for (const o of herd) if (o !== a && (o.lost || o.safe)) { const q = dist(a, o); if (q < 1 && q > 0) { a.x += (a.x - o.x) / q * (1 - q) * 3 * dt; a.z += (a.z - o.z) / q * (1 - q) * 3 * dt; } }
   a.legs.value.x += dt * 13; a.legs.value.y += ((v > 0.3 ? 0.65 : 0) - a.legs.value.y) * Math.min(1, dt * 8);
   a.root.position.set(a.x + (a.lost && !a.follow ? Math.sin(time * 40) * 0.02 : 0), 0, a.z); a.root.rotation.set(0, a.a, 0);
   a.s.draw(a.safe ? 'ok' : a.follow ? 'go' : 'sos', (c, w, h) => { bubble(c, w, h, a.safe ? '#c9f2d8' : a.follow ? '#fff' : '#ffd84d'); c.fillStyle = '#12281f'; c.font = '800 50px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText(a.safe ? '✓' : a.follow ? '♥' : '!', w / 2, 57); });
@@ -485,12 +494,13 @@ const flying = [];
 const fly = (k, from, to) => { const m = k === 'coin' ? new THREE.Mesh(coinGeo, coins.material) : itemMesh(k); m.position.copy(from); scene.add(m); flying.push({ m, from: from.clone(), to, t: 0 }); };
 
 // ---------- Хадгалалт ----------
-function save() { store.set(SAVE, { money: Math.floor(S.money + S.pile), got: S.got, paid: S.paid, clips: S.clips, followers: S.followers, sold: S.sold, quiz: S.quiz, wins: S.wins }); }
+function save() { if (!guest()) store.set(SAVE, { money: Math.floor(S.money + S.pile), got: S.got, paid: S.paid, clips: S.clips, followers: S.followers, sold: S.sold, quiz: S.quiz, wins: S.wins }); }
 addEventListener('pagehide', () => { if (g.mode === 'play') save(); });
 function start() {
+  for (const b of herd) b.net = null; for (const h of [...helpers, ...buyers]) h.net = null;
   if (S.live) save();
   S.storm = null; S.stormIn = 45; S.game = null; S.boneIn = 0; S.sx = S.sz = 0; duel.hidden = fest.hidden = true; S.guest = null; S.guestIn = 2; S.teaIn = 0; S.boost = 0; S.stageIn = 3; S.shootIn = 3; dog.root.visible = true; for (const a of herd) { a.lost = a.safe = a.follow = false; if (W && !a.fixed) { a.fed = false; a.ready = 0; } }
-  const d = store.get(SAVE, null);
+  const d = guest() ? null : store.get(SAVE, null);
   Object.assign(S, { money: 0, got: {}, paid: {}, clips: [], followers: 0, sold: 0, quiz: 0, wins: 0 }, d, { pile: 0, hint: '', live: false, rec: 0, card: false, spawn: 0, askIn: 25, saveIn: 5, t: 0, tune: 0, payT: 0 });
   closeCard(); rec.hidden = true; document.body.classList.remove('rec');
   for (const k of KINDS) stock[k] = 0;
@@ -547,7 +557,7 @@ function work(a, dt, only) {
     if (s.inn < s.max && a.stack.includes(s.take)) { drop(a, s.take, V(s.pos.x - 1.4, 0.6, s.pos.z)); s.inn++; return; }
     if (s.out > 0 && a.stack.length < a.cap && (!only || !a.stack.includes(s.take))) { s.out--; give(a, s.make, V(s.pos.x + 1.4, 0.6, s.pos.z)); return; }
   }
-  if (nearStall(a) && (!only || only === 'stall')) { const k = a.stack.findLast(q => GOODS[q].price && stock[q] < 20 && (!GOODS[q].low || (a.player && a.stack.length >= a.cap))); if (k) { drop(a, k, V(12, 1, a.z)); stock[k]++; } }
+  if (nearStall(a) && (!only || only === 'stall')) { const k = a.stack.findLast(q => GOODS[q].price && stock[q] < 20 && (!GOODS[q].low || ((a.player || a.mate) && a.stack.length >= a.cap))); if (k) { drop(a, k, V(12, 1, a.z)); stock[k]++; } }
 }
 function collide(a) {
   for (const [x, z, r, need] of solids) { if (need && !has(need)) continue; const dx = a.x - x, dz = a.z - z, d = Math.hypot(dx, dz), m = r + 0.35; if (d < m && d > 0) { a.x += dx / d * (m - d); a.z += dz / d * (m - d); } }
@@ -595,9 +605,10 @@ function beginStorm() {
 function storm(dt) {
   if (!has('shed')) return;
   if (!S.storm) { if ((S.stormIn -= dt) <= 0) beginStorm(); return; }
-  const q = S.storm, inside = Math.hypot(hero.x - P.shed.x, hero.z - P.shed.z) < 3;
+  const q = S.storm;
   for (const a of flock()) {
-    if (!a.follow && dist(a, hero) < 2.4) { a.follow = true; sound.tone(520, 430, 0.28, 0.06, 'sawtooth'); fx.burst(8, V(a.x, 1.6, a.z), 0xff7a9a, 1.5, 0.8); }
+    const near = !a.follow && team().find(p => dist(a, p) < 2.4), inside = a.follow && dist(a.lead ?? hero, P.shed) < 3;
+    if (near) { a.follow = true; a.lead = near; sound.tone(520, 430, 0.28, 0.06, 'sawtooth'); fx.burst(8, V(a.x, 1.6, a.z), 0xff7a9a, 1.5, 0.8); }
     if (a.follow && (dist(a, P.shed) < 2.2 || (inside && dist(a, P.shed) < 3.6))) { const i = herd.filter(b => b.safe).length; Object.assign(a, { lost: false, safe: true, follow: false, tx: P.shed.x - 1.5 + (i % 4), tz: P.shed.z - 0.9 + Math.floor(i / 4) * 1.4 }); sound.star(i); fx.burst(14, V(a.x, 1.5, a.z), 0xffd84d, 2, 0.8); }
   }
   q.t -= dt; const left = flock().length; if (left && q.t > 0) return;
@@ -631,7 +642,7 @@ function playDuel(dt) {
   duelFall.textContent = q.side.map(s => SIDE[s]).join(' ') + (berh ? `  ${L.berh}` : step ? `  +${step}` : ''); sound.thump(0.3, 1600); if (berh) sound.trick(); else if (step) sound.star(step + 1);
   q[who] += step; q.t = -1; q.turn = who === 'me' ? 'opa' : 'me'; q.wait = 1.5; lanes();
   if (q[who] < GOAL) return;
-  const won = who === 'me', prize = (400 + Object.keys(S.got).length * 250) * (won ? 2 : 1); S.money += prize; S.boneIn = 60; S.game = null; dog.root.visible = true; duel.hidden = true; save();
+  const won = who === 'me', prize = (400 + Object.keys(S.got).length * 250) * (won ? 2 : 1); earn(prize); S.boneIn = 60; S.game = null; dog.root.visible = true; duel.hidden = true; save();
   if (won) { sound.trick(); fx.burst(50, V(P.shagai.x, 2, P.shagai.z), 0xffd84d, 3, 1); } voice.say(won ? 'right' : 'wrong'); card(`${won ? L.win : L.lose} +${money(prize)}`, L.again);
 }
 
@@ -657,14 +668,16 @@ const visitors = [extra({ deel: 0xe0672a, trim: 0x2a3a4a, sash: 0x2a3a4a, hair: 
 function gers(dt) {
   S.teaIn -= dt; S.boost -= dt;
   if (S.teaIn <= 0 && S.sold >= 3 && !S.storm && dist(hero, DOOR) < 1.5) { S.teaIn = 60; S.boost = 25; sound.star(3); fx.burst(20, V(hero.x, 1.8, hero.z), 0xffe0b0, 1.8, 0.9); g.toast(L.tea); }
-  if (!has('newger')) return false;
-  if (!S.guest) { if ((S.guestIn -= dt) <= 0) S.guest = { k: pick(sells()), n: 2 + Math.floor(Math.random() * 3), cool: 0 }; return false; }
-  const q = S.guest; q.cool -= dt;
-  if (q.cool <= 0 && dist(hero, GUEST) < 2 && hero.stack.includes(q.k)) {
-    q.cool = 0.28; drop(hero, q.k, V(GUEST.x, 1, GUEST.z - 0.6)); const pay = GOODS[q.k].price * 3; S.money += pay; q.sum = (q.sum ?? 0) + pay; fly('coin', V(GUEST.x, 1.2, GUEST.z - 0.6), () => V(hero.x, 1.2, hero.z)); sound.tone(980, 1320, 0.09, 0.08, 'triangle');
+  return false;
+}
+function orders(dt) {
+  if (!has('newger')) return;
+  if (!S.guest) { if ((S.guestIn -= dt) <= 0) S.guest = { k: pick(sells()), n: 2 + Math.floor(Math.random() * 3), cool: 0 }; return; }
+  const q = S.guest; q.cool -= dt; const a = q.cool <= 0 && team().find(p => dist(p, GUEST) < 2 && p.stack.includes(q.k));
+  if (a) {
+    q.cool = 0.28; drop(a, q.k, V(GUEST.x, 1, GUEST.z - 0.6)); const pay = GOODS[q.k].price * 3; S.money += pay; q.sum = (q.sum ?? 0) + pay; fly('coin', V(GUEST.x, 1.2, GUEST.z - 0.6), () => V(a.x, 1.2, a.z)); sound.tone(980, 1320, 0.09, 0.08, 'triangle');
     if (--q.n <= 0) { S.guest = null; S.guestIn = 14; S.followers += 150; g.toast(`${L.thanks} +${money(q.sum)}`); sound.trick(); fx.burst(30, V(GUEST.x, 2.2, GUEST.z), 0xff6a8a, 2.4, 1); save(); }
   }
-  return false;
 }
 
 // ---------- Наадам: барилдаан, сур харваа. Цагаан сар: бууз идэх уралдаан ----------
@@ -724,7 +737,7 @@ function playFest(dt) {
 function finish(won) { const q = S.game; q.won = won; q.end = won ? 2.8 : 1.2; festBtn.disabled = true; if (won) { S.party = 2.6; sound.trick(); voice.say('right'); } else { sound.tone(300, 200, 0.25, 0.12, 'triangle'); voice.say('wrong'); } }
 function closeFest() {
   const q = S.game, base = q.kind === 'shoot' ? 1500 + q.hits * 1500 + (q.red ?? 0) * 1000 : q.won ? 6000 + level() * 1500 : 2000;
-  S.game = null; fest.hidden = true; festBtn.disabled = false; bow.visible = arrow3.visible = false; dog.root.visible = true; S.money += base; for (let i = 0; i < 16; i++) fly('coin', V(P.stage.x + Math.random() * 3 - 1.5, 2 + Math.random() * 2, P.stage.z + Math.random() * 2), () => V(hero.x, 1.2, hero.z)); if (q.won) S.followers += 300;
+  S.game = null; fest.hidden = true; festBtn.disabled = false; bow.visible = arrow3.visible = false; dog.root.visible = true; earn(base, q.won ? 300 : 0); for (let i = 0; i < 16; i++) fly('coin', V(P.stage.x + Math.random() * 3 - 1.5, 2 + Math.random() * 2, P.stage.z + Math.random() * 2), () => V(hero.x, 1.2, hero.z)); 
   if (q.kind === 'shoot') { S.shootIn = 20; Object.assign(hero, { x: RANGE.x, z: RANGE.z + 1.9 }); card(`${L.hits} ${q.hits}/4, +${money(base)}`, q.won ? L.uuhai : L.retry); } else {
     S.stageIn = 20; Object.assign(hero, { x: P.stage.x, z: P.stage.z + 3.9 }); if (q.won) S.wins = (S.wins || 0) + 1;
     card(`${q.won ? L.won : L.lost} +${money(base)}`, q.kind === 'eat' ? (q.won ? L.stuffed : L.retry) : q.won ? `${L.rank} ${L.ranks[Math.min(5, S.wins - 1)]}` : L.retry);
@@ -836,7 +849,7 @@ function quiz() {
   const q = QUIZ[S.quiz % QUIZ.length], opts = q[1].map((t, i) => [t, i === 0]).sort(() => Math.random() - 0.5), prize = 400 + Object.keys(S.got).length * 250;
   S.askIn = 55; S.quiz++;
   card(L.ask, q[0], opts.map(([t, ok]) => [t, () => {
-    if (ok) { S.money += prize; sound.trick(); voice.say('right'); fx.burst(40, V(hero.x, 2, hero.z), 0xffd84d, 3, 1); card(`${L.right} +${money(prize)}`, q[2]); } else { sound.tone(300, 200, 0.25, 0.12, 'triangle'); voice.say('wrong'); card(`${L.answer} ${q[1][0]}`, q[2]); }
+    if (ok) { earn(prize); sound.trick(); voice.say('right'); fx.burst(40, V(hero.x, 2, hero.z), 0xffd84d, 3, 1); card(`${L.right} +${money(prize)}`, q[2]); } else { sound.tone(300, 200, 0.25, 0.12, 'triangle'); voice.say('wrong'); card(`${L.answer} ${q[1][0]}`, q[2]); }
     save();
   }]));
 }
@@ -852,7 +865,7 @@ const tool = (icon, label, fn) => { const b = Object.assign(document.createEleme
 tool('👗', X.wear, () => { dismount(); S.dress = S.card = true; wear.hidden = false; });
 tool('👁️', X.view, () => { setView(S.view === 'top' ? 'back' : 'top'); store.set('view', S.view); g.stick.x = g.stick.y = 0; g.toast(S.view === 'top' ? X.viewTop : X.viewBack); });
 function redress() {
-  hero.p.root.traverse(o => o.geometry && !hero.meshes.some(e => e.m === o) && o.geometry.dispose()); scene.remove(hero.p.root); hero.meshes = []; hero.p = person(lookOf(S.look));
+  hero.p.root.traverse(o => o.geometry && !hero.meshes.some(e => e.m === o) && o.geometry.dispose()); scene.remove(hero.p.root); hero.meshes = []; hero.p = person(lookOf(S.look)); if (guest()) S.room.net.all({ t: 'look', look: myLook() });
   wear.querySelectorAll('button[data-k]').forEach(b => b.setAttribute('aria-pressed', S.look[b.dataset.k] === b.value));
 }
 {
@@ -863,6 +876,7 @@ function redress() {
 }
 let sideKey = '', whyKey = '';
 function side() {
+  moodBtn.hidden = roomBtn.hidden = !S.room; if (!S.room || g.mode !== 'play') moods.hidden = true; if (S.room) { const t = `👫 ${mates.size + 1}`; if (roomBtn.textContent !== t) roomBtn.textContent = t; }
   // Лангуун дээрх бүх захиалга нэг дор. Зочны захиалга алтан өнгөтэй, эхэндээ
   const want = {}; for (const b of buyers) if (b.state === 'come' || b.state === 'wait') want[b.kind] = (want[b.kind] ?? 0) + b.n;
   const list = Object.entries(want).map(([k, n]) => [k, n, stock[k] >= n, false]); if (S.guest && has('newger')) list.unshift([S.guest.k, S.guest.n, hero.stack.filter(k => k === S.guest.k).length >= S.guest.n, true]);
@@ -870,6 +884,144 @@ function side() {
   const p = g.mode === 'play' && !S.rec && !S.game && !S.card && openPads().filter(q => dist(hero, q) < 2.7).sort((a, b) => dist(hero, a) - dist(hero, b))[0], w = p ? `${p.name}|${why[p.id] ?? ''}` : '';
   if (w !== whyKey) { whyKey = w; whyBox.hidden = !p; if (p) { const [a, b] = w.split('|'); whyBox.replaceChildren(Object.assign(document.createElement('b'), { textContent: a }), b); } }
 }
+
+// ---------- Найзуудтай тоглох ----------
+const num = (v, a, b) => (Number.isFinite(v) ? clamp(v, a, b) : a), int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0), r2 = v => Math.round(v * 100) / 100, STATE = ['off', 'come', 'wait', 'leave'], VER = 1;
+const myLook = () => [Object.keys(DEELS).indexOf(S.look.deel), Object.keys(HATS).indexOf(S.look.hat)], readLook = q => ({ deel: Object.keys(DEELS)[int(q?.[0], 8)], hat: Object.keys(HATS)[int(q?.[1], 5)] });
+S.who = int(store.get('who', 0), WHO.length);
+const face = i => { const s = sign(110, 110, 0.85); s.draw(i, (c, w, h) => { bubble(c, w, h); c.font = '54px sans-serif'; c.textAlign = 'center'; c.fillText(WHO[i], w / 2, 65); }); return s; };
+const mood = sign(150, 150, 1.3); mood.visible = false; scene.add(mood);
+const showMood = (o, i) => { o.moodT = 2.6; o.mood = i; sound.tone(700, 1050, 0.12, 0.07, 'triangle'); };
+const drawMood = (s, i) => s.draw('m' + i, (c, w, h) => { bubble(c, w, h); c.font = '84px sans-serif'; c.textAlign = 'center'; c.fillText(EMOTES[i], w / 2, 98); });
+function mateJoin(id, who, look) {
+  mateLeave(id, true); const [x, z] = [hero.x + 1.2, hero.z + 0.6];
+  const m = Object.assign(agent(lookOf(look), x, z), { id, mate: true, who, look, y: 0, seen: performance.now(), tag: face(who), moodS: sign(150, 150, 1.3) });
+  m.moodS.visible = false; scene.add(m.tag, m.moodS); mates.set(id, m); return m;
+}
+function mateLeave(id, quiet) {
+  const m = mates.get(id); if (!m) return; mates.delete(id); scene.remove(m.p.root, m.tag, m.moodS); if (m.horse) scene.remove(m.horse.root); for (const a of herd) if (a.lead === m) a.lead = null;
+  if (!quiet) g.toast(`${WHO[m.who]} ${F.left}`);
+}
+function drawMates(dt, time) {
+  for (const m of mates.values()) {
+    puppet(m, dt); m.cap = hero.cap; m.y += ((m.ny ?? 0) - m.y) * Math.min(1, dt * 16); drawAgent(m, dt);
+    if (m.ride && !m.horse) { m.horse = { root: new THREE.Group(), legs: { value: new THREE.Vector2(0, 0) } }; scene.add(m.horse.root); add(steedGeo, m.horse.root, softMaterial({ legs: m.horse.legs })); blob(m.horse.root, 0.95, 1.5); }
+    if (m.horse) { m.horse.root.visible = !!m.ride; if (m.ride) { Object.assign(m.horse, { x: m.x, z: m.z, a: m.a, v: m.v, y: m.y }); drawSteed(m.horse, dt); } }
+    const h = 2.35 + m.y + (m.ride ? 1.1 : 0) + m.stack.length * 0.04; m.tag.position.set(m.x, h, m.z); m.moodT = (m.moodT ?? 0) - dt; m.moodS.visible = m.moodT > 0 && !S.rec; m.tag.visible = !m.moodS.visible && !S.rec;
+    if (m.moodS.visible) { drawMood(m.moodS, m.mood); m.moodS.position.set(m.x, h + 0.3 + Math.sin(time * 6) * 0.06, m.z); }
+  }
+  hero.moodT = (hero.moodT ?? 0) - dt; mood.visible = hero.moodT > 0; if (mood.visible) { drawMood(mood, hero.mood); mood.position.set(hero.x, 2.7 + (hero.ride ? 1.1 : 0), hero.z); }
+}
+const pose = a => [r2(a.x), r2(a.z), r2(wrap(a.a))], me = () => [...pose(hero), r2(hero.y), hero.ride ? 1 : 0];
+function readMe(m, q) { if (!Array.isArray(q)) return; m.net = [num(q[0], -19, 14), num(q[1], -15, 19), num(q[2], -4, 4)]; m.ny = num(q[3], 0, 3); m.ride = q[4] === 1; }
+/** Эзэн тал секундэд 8 удаа хөдөлгөөнийг, өөрчлөгдсөн үед нь хөрөнгө, барааг илгээнэ. */
+let netT = 0, slow = '';
+const codeOf = k => KINDS.indexOf(k), bag = a => a.stack.map(codeOf);
+function netTick(dt) {
+  const q = S.room; if (!q?.net || (netT -= dt) > 0) return; netT = 0.125; const now = performance.now();
+  if (q.role === 'guest') { q.net.all({ t: 'me', p: me() }); if (now - q.seen > 4000 && now - (q.warned ?? 0) > 6000) { q.warned = now; g.toast(F.quiet); } if (now - q.seen > 45000) ended(F.ended); return; }
+  for (const m of [...mates.values()]) if (now - m.seen > 45000) mateLeave(m.id);
+  if (!mates.size) return;
+  const list = [hero, ...mates.values()];
+  q.net.all({ t: 's', h: herd.map(a => [...pose(a), r2(a.ready), (a.fed ? 1 : 0) | (a.lost ? 2 : 0) | (a.safe ? 4 : 0) | (a.follow ? 8 : 0)]), b: buyers.map(b => [...pose(b), STATE.indexOf(b.state), codeOf(b.kind), b.n | 0]), k: helpers.map(h => [...pose(h), bag(h)]),
+    m: list.map(a => [a === hero ? 0 : a.id, ...(a === hero ? me() : [...pose(a), r2(a.y), a.ride ? 1 : 0]), bag(a), a === hero ? S.who : a.who]), st: stations.map(s => [s.inn, s.out]), $: [Math.floor(S.money), Math.floor(S.pile), S.followers, S.sold], g: S.guest ? [codeOf(S.guest.k), S.guest.n] : 0, w: S.storm ? [Math.ceil(S.storm.t), S.storm.n] : 0 }, true);
+  const c = { t: 'c', got: Object.keys(S.got), paid: Object.fromEntries(Object.entries(S.paid).map(([k, v]) => [k, Math.floor(v)])), clips: S.clips, stock: KINDS.map(k => stock[k]), looks: list.map(a => [a === hero ? 0 : a.id, a === hero ? myLook() : [Object.keys(DEELS).indexOf(a.look.deel), Object.keys(HATS).indexOf(a.look.hat)]]) }, key = JSON.stringify(c);
+  if (key !== slow) { slow = key; q.net.all(c); }
+}
+function hostData(id, m) {
+  if (m.t === 'hi') { if (m.v !== VER) { S.room.net.send(id, { t: 'old' }); return; } const a = mateJoin(id, int(m.who, WHO.length), readLook(m.look)); S.room.net.send(id, { t: 'ok', id }); g.toast(`${WHO[a.who]} ${F.came}`); sound.trick(); return; }
+  const a = mates.get(id); if (!a) return; a.seen = performance.now();
+  if (m.t === 'me') readMe(a, m.p); else if (m.t === 'go') slow = '';
+  else if (m.t === 'mood') { const i = int(m.i, EMOTES.length); showMood(a, i); S.room.net.all({ t: 'mood', id, i }); }
+  else if (m.t === 'look') { a.look = readLook(m.look); reskin(a); }
+  else if (m.t === 'clip') { if (typeof m.id === 'string' && Object.hasOwn(CLIPS, m.id) && !S.clips.includes(m.id)) filmed(m.id); }
+  else if (m.t === 'earn' && a.seen - (a.paidAt ?? -1e9) > 2000) { a.paidAt = a.seen; S.money += num(m.n, 0, 15000); S.followers += num(m.f, 0, 300); }
+}
+function reskin(a) { scene.remove(a.p.root); a.meshes = []; a.p = person(lookOf(a.look)); }
+function guestData(_, m) {
+  const q = S.room; if (!q) return; q.seen = performance.now();
+  if (m.t === 'ok') { q.id = m.id; q.ready?.(); return; }
+  if (m.t === 'full' || m.t === 'old') { q.refuse?.(m.t); return; }
+  if (m.t === 'bye') { ended(F.ended); return; }
+  if (!q.live) return;
+  if (m.t === 'mood') { if (m.id !== q.id) { const a = mates.get(m.id); if (a) showMood(a, int(m.i, EMOTES.length)); } return; }
+  const kind = i => KINDS[int(i, KINDS.length)], items = l => (Array.isArray(l) ? l.slice(0, 20).map(kind) : []);
+  if (m.t === 'c') {
+    const fresh = Array.isArray(m.got) ? m.got.filter(k => pads.some(p => p.id === k) && !has(k)) : [], first = !q.synced; q.synced = true;
+    if (first) S.got = {}; for (const k of fresh) S.got[k] = true;
+    S.paid = {}; for (const p of pads) if (Number.isFinite(m.paid?.[p.id])) S.paid[p.id] = m.paid[p.id];
+    S.clips = Array.isArray(m.clips) ? m.clips.filter(k => typeof k === 'string' && Object.hasOwn(CLIPS, k)) : []; KINDS.forEach((k, i) => { stock[k] = num(m.stock?.[i], 0, 99); });
+    if (fresh.length) { apply(); if (!first) { const p = pads.find(u => u.id === fresh.at(-1)); g.toast(p.done ?? p.name); voice.say('yay', { gap: 25 }); sound.trick(); fx.burst(60, V(p.x, 1, p.z), 0xffd84d, 4, 1); if (p.id === 'naadam') S.party = 6; } }
+    for (const [id, l] of Array.isArray(m.looks) ? m.looks : []) { const a = mates.get(id); if (a) { const n = readLook(l); if (n.deel !== a.look.deel || n.hat !== a.look.hat) { a.look = n; reskin(a); } } }
+    return;
+  }
+  if (m.t !== 's') return;
+  const put = (a, n) => { if (!Array.isArray(n)) return; const start = !a.net; a.net = [num(n[0], -40, 40), num(n[1], -40, 40), num(n[2], -4, 4)]; if (start) [a.x, a.z, a.a] = a.net; };
+  herd.forEach((a, i) => { const n = m.h?.[i]; if (!n) return; put(a, n); a.ready = num(n[3], 0, 1); a.fed = !!(n[4] & 1); a.lost = !!(n[4] & 2); a.safe = !!(n[4] & 4); a.follow = !!(n[4] & 8); });
+  buyers.forEach((b, i) => { const n = m.b?.[i]; if (!n) return; const was = b.state; b.state = STATE[int(n[3], 4)]; if (was === 'off') b.net = null; put(b, n); b.kind = kind(n[4]); b.n = num(n[5], 0, 9); b.p.root.visible = b.state !== 'off'; });
+  helpers.forEach((h, i) => { const n = m.k?.[i]; if (n) { put(h, n); h.stack = items(n[3]); } });
+  stations.forEach((s, i) => { s.inn = num(m.st?.[i]?.[0], 0, 20); s.out = num(m.st?.[i]?.[1], 0, 20); });
+  const [cash, pile, fans2, sold] = (m.$ ?? []).map(v => num(v, 0, 1e12)); if (cash > S.money && cash - S.money < 1e6) sound.tone(1200, 1500, 0.05, 0.05, 'triangle'); Object.assign(S, { money: cash, pile, followers: fans2, sold });
+  S.guest = m.g ? { k: kind(m.g[0]), n: num(m.g[1], 0, 9), cool: 0 } : null;
+  if (W) { if (m.w && !S.storm) { g.toast(L.storm); voice.say('storm'); } if (!m.w && S.storm) g.toast(L.calm); S.storm = m.w ? { t: num(m.w[0], 0, 99), n: num(m.w[1], 0, 9) } : null; }
+  const here = new Set();
+  for (const n of Array.isArray(m.m) ? m.m.slice(0, 6) : []) {
+    if (n[0] === q.id) { const l = items(n[6]); if (l.length > hero.stack.length) sound.tone(420 + l.length * 40, 620 + l.length * 40, 0.09, 0.1, 'triangle'); else if (l.length < hero.stack.length) sound.thump(0.18, 1500); hero.stack = l; continue; }
+    here.add(n[0]); const a = mates.get(n[0]) ?? mateJoin(n[0], int(n[7], WHO.length), readLook()); readMe(a, n.slice(1, 6)); a.stack = items(n[6]);
+  }
+  for (const id of [...mates.keys()]) if (!here.has(id)) mateLeave(id);
+}
+function leave() {
+  const q = S.room; if (!q) return; if (q.role === 'host') { save(); q.net.all({ t: 'bye' }); } else S.live = false;
+  for (const id of [...mates.keys()]) mateLeave(id, true); S.room = null; q.net.close(); slow = '';
+}
+function ended(text) { leave(); document.getElementById('exit').click(); ask2(text); }
+document.addEventListener('click', e => { if (e.target.closest?.('#exit, #quit')) leave(); }, true);
+addEventListener('pagehide', () => { if (S.room?.role === 'host') S.room.net.all({ t: 'bye' }); });
+
+const friends = Object.assign(document.createElement('div'), { id: 'friends', className: 'center', hidden: true }); document.body.append(friends);
+const openFriends = Object.assign(document.createElement('button'), { className: 'grow', textContent: F.btn, onclick: () => { sound.start(); lobby(); } });
+document.getElementById('playKeys').after(openFriends);
+const say2 = (t, bad) => { const p = friends.querySelector('.msg'); p.textContent = t; p.classList.toggle('bad', !!bad); };
+function ask2(text) { friends.innerHTML = `<div class="panel" role="dialog"><h2>${F.over}</h2><p>${text}</p><button class="main">OK</button></div>`; friends.hidden = false; friends.querySelector('button').onclick = () => { friends.hidden = true; }; }
+function lobby(code = '') {
+  friends.innerHTML = `<div class="panel" role="dialog" aria-labelledby="frH"><h2 id="frH">${F.who}</h2><div class="row who">${WHO.map((e, i) => `<button value="${i}" aria-pressed="${i === S.who}">${e}</button>`).join('')}</div>
+    <button class="main" id="mk">${F.create}</button><label for="roomCode">${F.or}</label><form class="row"><input id="roomCode" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="S7KQ2M"><button>${F.join}</button></form><p class="msg" role="status"></p><button class="small" id="bk">${F.back}</button></div>`;
+  friends.hidden = false; const $ = q => friends.querySelector(q), input = $('input'); input.value = code; if (code) { $('#mk').className = ''; $('form button').className = 'main'; }
+  $('.who').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.who = +b.value; store.set('who', S.who); friends.querySelectorAll('.who button').forEach(o => o.setAttribute('aria-pressed', o === b)); };
+  const busy = on => { friends.querySelectorAll('#mk, form button').forEach(b => { b.disabled = on; }); };
+  let trying = null; $('#bk').onclick = () => { trying?.close(); trying = null; friends.hidden = true; if (S.room && !S.room.live) S.room = null; };
+  const oops = e => { busy(false); if (trying) { trying.close(); trying = null; } if (S.room && !S.room.live) S.room = null; if (e.message !== 'closed') say2(F[e.message] ?? F.net, true); };
+  $('#mk').onclick = async () => {
+    busy(true); say2(F.wait);
+    for (let n = 0; ; n++) {
+      const c = newCode(W), net = trying = new Room({ open: () => {}, data: hostData, gone: id => mateLeave(id) });
+      try { await net.host(c); if (trying !== net) return; S.room = { role: 'host', code: c, net }; trying = null; opened(c); return; } catch (e) { if (trying !== net) return; if (e.message === 'taken' && n < 3) { net.close(); continue; } oops(e); return; }
+    }
+  };
+  $('form').onsubmit = async e => {
+    e.preventDefault(); const c = cleanCode(input.value); if (!goodCode(c)) { say2(F.bad, true); return; }
+    if ((c[0] === 'W') !== W) { location.search = `?room=${c}`; return; }
+    busy(true); say2(F.wait);
+    const net = trying = new Room({ open: id => net.send(id, { t: 'hi', v: VER, who: S.who, look: myLook() }), data: guestData, gone: () => { if (S.room?.live) ended(F.ended); else S.room?.refuse?.('net'); } });
+    S.room = { role: 'guest', code: c, net, seen: performance.now() };
+    try {
+      const ok = new Promise((y, no) => { S.room.ready = y; S.room.refuse = t => no(new Error(t)); setTimeout(() => no(new Error('net')), 32000); }); ok.catch(() => {});
+      await net.join(c); await ok; if (trying !== net) return; trying = null; friends.hidden = true; g.begin(); Object.assign(S.room, { live: true, seen: performance.now() }); net.all({ t: 'go' }); hero.x = 2.6 + Math.random(); hero.z = -2.6;
+    } catch (err) { if (trying === net) oops(err); }
+  };
+  if (!code) $('#mk').focus({ preventScroll: true });
+}
+function opened(c) {
+  const url = `${location.origin}${location.pathname}?room=${c}`;
+  friends.innerHTML = `<div class="panel" role="dialog"><h2>${F.code}</h2><output class="code">${c}</output><button id="sh">${F.share}</button><p>${F.safe}</p><p class="msg" role="status"></p><button class="main">${F.play}</button></div>`;
+  friends.querySelector('#sh').onclick = async () => { const text = `${F.invite} ${c}`; try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); say2(F.copied); } } catch (e) { if (e.name !== 'AbortError') say2(url); } };
+  friends.querySelector('.main').onclick = () => { friends.hidden = true; if (g.mode !== 'play') { g.begin(); S.room.live = true; } };
+}
+const moods = Object.assign(document.createElement('div'), { id: 'moods', hidden: true, innerHTML: EMOTES.map((e, i) => `<button value="${i}">${e}</button>`).join('') }); document.body.append(moods);
+moods.onclick = e => { const b = e.target.closest('button'); if (!b || !S.room) return; b.blur(); moods.hidden = true; const i = +b.value; showMood(hero, i); S.room.net.all(S.room.role === 'host' ? { t: 'mood', id: 0, i } : { t: 'mood', i }); };
+const moodBtn = tool('💬', F.emote, () => { moods.hidden = !moods.hidden; }), roomBtn = tool('👫', F.code, () => { if (S.room?.role === 'host') opened(S.room.code); });
+if (goodCode(INVITE)) { if (!new URLSearchParams(location.search).get('season')) history.replaceState(null, '', location.pathname); lobby(INVITE); }
 
 // ---------- Vlog ----------
 const spots = W ? { ger: P.ger, dog, snowman: P.snowman, ice: P.lake, tea: P.tea, knit: P.knit, buuz: P.buuz, shagai: P.shagai, sar: P.stage } : {
@@ -892,9 +1044,15 @@ function vlog() {
   rec.querySelector('span').textContent = CLIPS[s.id]; rec.hidden = false; document.body.classList.add('rec');
   sound.tone(880, 880, 0.12, 0.16, 'square'); sound.tone(1175, 1175, 0.2, 0.14, 'square', 0.14);
 }
+function filmed(id) {
+  if (S.clips.includes(id)) return 0; S.clips.push(id); const n = 500 + S.clips.length * 350;
+  if (guest()) S.room.net.all({ t: 'clip', id }); else { S.followers += n; S.money += n; save(); } return n;
+}
+/** Олсон мөнгө. Найзынд зочилж байвал хамтын хөмрөгт орно. */
+function earn(n, f = 0) { if (guest()) S.room.net.all({ t: 'earn', n, f }); else { S.money += n; S.followers += f; } }
 function endVlog() {
   rec.hidden = true; document.body.classList.remove('rec'); apply();
-  S.clips.push(S.shot.id); const n = 500 + S.clips.length * 350; S.followers += n; S.money += n; save();
+  const n = filmed(S.shot.id);
   sound.trick(); voice.say('follow', { gap: 40 }); g.toast(`+${n} ${L.followers}, +${money(n)}`); fx.burst(40, V(hero.x, 2.2, hero.z), 0xff5a8a, 3, 1);
 }
 
@@ -936,7 +1094,33 @@ function coach(dt) {
 // Тайван 5 өнгийн аялгуу: 0 = завсарлага
 const TUNE = [5, 0, 6, 8, 9, 0, 8, 6, 5, 0, 3, 5, 6, 0, 0, 0, 8, 0, 9, 10, 9, 8, 6, 0, 5, 6, 5, 3, 5, 0, 0, 0, 3, 0, 5, 6, 8, 0, 6, 5, 3, 0, 1, 3, 5, 0, 0, 0, 6, 8, 9, 8, 6, 5, 3, 0, 1, 3, 5, 3, 1, 0, 0, 0], BASS = [1, 1, 3, 1, 4, 3, 2, 1];
 const pitch = n => 196 * 2 ** (Math.floor((n - 1) / 5) + [0, 2, 4, 7, 9][(n - 1) % 5] / 12);
+/** Хотны амьдрал: мал, бараа, худалдаа. Өрөөнд эзэн тал л тооцно. on: Маргад өөрөө ажиллаж байгаа эсэх. */
+function world(dt, on) {
+  const all = on ? team() : [...mates.values()];
+  if (W) storm(dt);
+  orders(dt);
+  for (const a of all) work(a, dt);
+  for (const h of helpers) helper(h, dt);
+  for (const s of stations) if (s.on()) { if (s.inn >= s.need && s.out < s.max) { s.t += dt / s.time; if (s.t >= 1) { s.t = 0; s.inn -= s.need; s.out++; } } }
+  shop(dt);
+  // Мөнгө авах
+  const taker = S.pile > 0 && all.find(a => dist(a, P.coins) < 1.9);
+  if (taker) { S.payT -= dt; if (S.payT <= 0) { S.payT = 0.05; const n = Math.min(S.pile, Math.max(300, Math.ceil(S.pile / 8))); S.pile -= n; S.money += n; fly('coin', V(P.coins.x, 0.4, P.coins.z), () => V(taker.x, 1.2, taker.z)); sound.tone(1200, 1500, 0.06, 0.07, 'triangle'); } }
+  // Тэмдэг дээр зогсож худалдаж авах
+  for (const a of all) {
+    const p = openPads().find(q => onPad(a, q)); if (!p || a.v > 2.5) continue;
+    const paid = S.paid[p.id] || 0, n = Math.min(S.money, p.cost - paid, Math.max(20, p.cost * dt / 1.1));
+    if (n > 0) { S.money -= n; S.paid[p.id] = paid + n; S.tick = (S.tick ?? 0) - dt; if (S.tick <= 0) { S.tick = 0.07; fly('coin', V(a.x, 1.2, a.z), () => V(p.x, 0.1, p.z)); sound.tone(700 + 500 * paid / p.cost, 900 + 500 * paid / p.cost, 0.05, 0.06, 'triangle'); } }
+    if (S.paid[p.id] >= p.cost - 0.5) buy(p);
+  }
+  if ((S.saveIn -= dt) <= 0) { S.saveIn = 5; save(); }
+}
+const onPad = (a, p) => Math.abs(a.x - p.x) < 1.3 && Math.abs(a.z - p.z) < 1.05;
 function update(dt) {
+  netTick(dt);
+  const free = !S.card && !(S.rec > 0) && !S.game;
+  // Өрөөнд байхад нэг нь асуулт уншиж, тоглож байсан ч бусдад нь хот амьдарсаар байна
+  if (!free && S.room?.role === 'host') world(dt, false);
   if (S.card) return;
   S.live = true; S.t += dt;
   if (S.rec > 0) { S.rec -= dt; if (S.rec <= 0) endVlog(); return; }
@@ -953,7 +1137,7 @@ function update(dt) {
   if (W) {
     // Мөсөн дээр хурдалж гулгана
     const ice = onIce(hero), r = 1 - Math.exp(-dt * (ice ? 1.6 : 14)), on = ice && len > 0.12; S.sx += ((on ? mx * hero.speed * 0.7 : 0) - S.sx) * r; S.sz += ((on ? mz * hero.speed * 0.7 : 0) - S.sz) * r; hero.x += S.sx * dt; hero.z += S.sz * dt;
-    storm(dt); S.boneIn -= dt;
+    S.boneIn -= dt;
     if (has('shagai') && S.boneIn <= 0 && !S.storm && len < 0.12 && dist(hero, P.shagai) < 1.5 && !S.on) { beginDuel(); return; }
   }
   if (gers(dt) || festival(dt, len)) return;
@@ -963,24 +1147,10 @@ function update(dt) {
   hero.v = 0;
   if (len > 0.12) { move(hero, Math.atan2(-mx, -mz), pace() * len, dt); S.idle = 0; } else { S.idle = (S.idle ?? 0) + dt; if (S.idle > 1.2 && S.view === 'top' && !hero.ride) hero.a += clamp(wrap(Math.PI - hero.a), -5 * dt, 5 * dt); }
   hero.x = clamp(hero.x, -19, 13.6); hero.z = clamp(hero.z, -14.5, 19); collide(hero);
-  work(hero, dt);
-  for (const h of helpers) helper(h, dt);
-  for (const s of stations) if (s.on()) { if (s.inn >= s.need && s.out < s.max) { s.t += dt / s.time; if (s.t >= 1) { s.t = 0; s.inn -= s.need; s.out++; } } }
-  shop(dt);
-  // Мөнгө авах
-  if (S.pile > 0 && dist(hero, P.coins) < 1.9) { S.payT -= dt; if (S.payT <= 0) { S.payT = 0.05; const n = Math.min(S.pile, Math.max(300, Math.ceil(S.pile / 8))); S.pile -= n; S.money += n; fly('coin', V(P.coins.x, 0.4, P.coins.z), () => V(hero.x, 1.2, hero.z)); sound.tone(1200, 1500, 0.06, 0.07, 'triangle'); } }
-  // Тэмдэг дээр зогсож худалдаж авах
-  S.on = null;
-  for (const p of openPads()) if (Math.abs(hero.x - p.x) < 1.3 && Math.abs(hero.z - p.z) < 1.05) {
-    S.on = p; if (len > 0.5) break;
-    const paid = S.paid[p.id] || 0, n = Math.min(S.money, p.cost - paid, Math.max(20, p.cost * dt / 1.1));
-    if (n > 0) { S.money -= n; S.paid[p.id] = paid + n; S.tick = (S.tick ?? 0) - dt; if (S.tick <= 0) { S.tick = 0.07; fly('coin', V(hero.x, 1.2, hero.z), () => V(p.x, 0.1, p.z)); sound.tone(700 + 500 * paid / p.cost, 900 + 500 * paid / p.cost, 0.05, 0.06, 'triangle'); } }
-    if (S.paid[p.id] >= p.cost - 0.5) buy(p);
-    break;
-  }
+  S.on = openPads().find(p => onPad(hero, p)) ?? null;
+  if (!guest()) world(dt, true);
   S.askIn -= dt; if (S.askIn <= 0 && S.sold >= 6 && dist(hero, P.grandpa) < 1.9 && !S.storm) { quiz(); return; }
   guide(); extras(); coach(dt);
-  if ((S.saveIn -= dt) <= 0) { S.saveIn = 5; save(); }
   if ((S.tune -= dt) <= 0) {
     S.tune += W ? 0.4 : 0.34; const i = S.beat = ((S.beat ?? -1) + 1) % TUNE.length, n = TUNE[i], q = voice.talking ? 0.35 : 1;
     if (n) { const f = pitch(n) * (W ? 1.5 : 1); sound.tone(f, f, W ? 1 : 0.62, 0.032 * q, W ? 'sine' : 'triangle'); sound.tone(f * 2, f * 2, W ? 0.7 : 0.3, (W ? 0.014 : 0.009) * q); }
@@ -1015,9 +1185,10 @@ function weather(dt) {
 }
 function render(dt, time) {
   const title = g.mode === 'title' || g.mode === 'board', k = r => 1 - Math.exp(-dt * r);
-  if (S.card) dt = 0;
+  if (S.card && !S.room) dt = 0;
   for (const a of herd) if (a.root.visible) graze(a, dt, time);
-  drawAgent(hero, dt, S.rec > 0 || title); liven(dt, time, title);
+  if (guest()) for (const o of [...helpers, ...buyers]) puppet(o, dt);
+  drawMates(dt, time); drawAgent(hero, dt, S.rec > 0 || title); liven(dt, time, title);
   for (const h of helpers) if (has(h.id)) drawAgent(h, dt);
   for (const b of buyers) if (b.state !== 'off') {
     b.p.root.position.set(b.x, 0, b.z); b.p.root.rotation.y = b.a; walk(b.p, S.rec > 0 ? 0 : b.v, dt);
@@ -1070,7 +1241,7 @@ function render(dt, time) {
     eye.copy(wantEye); look.copy(wantLook);
     // Камер, Маргад хоёрын хооронд орсон мал, хүнийг түр нууна
     const hide = (o, q) => { if (q === p) return; const fx = q.x - hero.x, fz = q.z - hero.z, along = fx * ux + fz * uz; if (along > -0.7 && along < far + 2 && Math.abs(fx * uz - fz * ux) < 1.9) o.visible = false; };
-    for (const a of herd) hide(a.root, a); for (const b of buyers) hide(b.p.root, b); for (const h of helpers) hide(h.p.root, h); hide(dog.root, dog); hide(steed.root, steed); hide(grandpa.root, P.grandpa);
+    for (const a of herd) hide(a.root, a); for (const b of buyers) hide(b.p.root, b); for (const h of helpers) hide(h.p.root, h); hide(dog.root, dog); hide(steed.root, steed); for (const m of mates.values()) hide(m.p.root, m); hide(grandpa.root, P.grandpa);
   } else if (S.dress) {
     hero.a = Math.PI + 0.25; const tall = camera.aspect < 0.8; wantEye.set(hero.x, 1.9, hero.z + (tall ? 5.4 : 4)); wantLook.set(hero.x + (tall ? 0 : 0.95), tall ? 0.1 : 0.95, hero.z);
   } else if (S.view === 'back') {

@@ -4,6 +4,7 @@ https://games-amy-margadvlog.github.io
 
 - `index.html`: тоглоомуудын жагсаалт
 - `margad/`: Margad Vlog (`data.js` монгол, `winter.js` өвлийн улирал, `en.js` англи текст, `phrases.js` Маргадын хэлэх үгс, `voice/` дуу бичих хуудас ба дууны файлууд)
+  - `extra.js` хувцас, тайлбар, найзуудын үгс; `net.js` найзуудтай тоглох холбоо (PeerJS, эзэн тал хотоо тооцно, чөлөөт чатгүй)
 - `snowboard/`: Цасан хавтан
 - `boxing/`: Бокс
 - `fruit/`: Жимс зүсэх
