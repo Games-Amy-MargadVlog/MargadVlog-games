@@ -3,7 +3,7 @@
 https://games-amy-margadvlog.github.io
 
 - `index.html`: тоглоомуудын жагсаалт
-- `margad/`: Margad Vlog (`data.js` дотор үнэ, асуулт, текстүүд)
+- `margad/`: Margad Vlog (`data.js` монгол, `en.js` англи текст, `phrases.js` Маргадын хэлэх үгс, `voice/` дуу бичих хуудас ба дууны файлууд)
 - `snowboard/`: Цасан хавтан
 - `boxing/`: Бокс
 - `fruit/`: Жимс зүсэх

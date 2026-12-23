@@ -1,7 +1,17 @@
 import { createGame } from '../shared/engine.js';
 import * as THREE from 'three';
-import { part, merge, box, cyl, ball, cone, Particles, canvasTexture } from '../shared/geo.js';
-import { GOODS, UPGRADES, FACTS, QUIZ, CLIPS } from './data.js';
+import { part, merge, cone, Particles, canvasTexture, ball as ball0, cyl as cyl0 } from '../shared/geo.js';
+import { box, ball, cyl, softMaterial, tagLeg, mergeBeast, sky, meadow, blob, life } from './look.js';
+import * as mn from './data.js';
+import * as en from './en.js';
+import { PHRASES } from './phrases.js';
+import { Voice } from './voice.js';
+
+const lang = (() => { try { return localStorage.getItem('margad.lang') === 'en' ? 'en' : 'mn'; } catch { return 'mn'; } })(), EN = lang === 'en';
+document.documentElement.lang = lang;
+const L = EN ? en.UI : mn.UI, { FACTS, QUIZ } = EN ? en : mn, { GOODS, UPGRADES } = mn;
+if (EN) { for (const k in GOODS) GOODS[k].name = en.NAMES[k]; for (const u of UPGRADES) [u.name, u.done] = en.UPS[u.id]; }
+const CLIPS = Object.fromEntries(PHRASES.filter(p => p[0].startsWith('clip_')).map(p => [p[0].slice(5), p[EN ? 2 : 1]]));
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -12,17 +22,16 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const S = { got: {}, paid: {}, clips: [], money: 0 };
 
 const g = createGame({
-  id: 'margad', title: 'Margad Vlog', board: false, countdown: false,
-  lead: 'Хотын охин Маргад зуны амралтаараа өвөө, эмээ дээрээ ирлээ. Малчин болж, хотноо өргөжүүлж, бүгдийг нь vlog-доо бичээрэй!',
-  moves: [['Дэлгэцийг чир', 'алхах. Компьютерт W A S D эсвэл сум'], ['Мал дээр оч', 'ноос, сүүгээ өөрөө авна'], ['Лангуу дээр оч', 'бараагаа зарж мөнгө олно'], ['Vlog товч (V)', 'шинэ зүйлийг бичиж дагагч нэмнэ']],
-  note: 'Явц чинь энэ төхөөрөмж дээр автоматаар хадгалагдана.',
+  id: 'margad', title: 'Margad Vlog', board: false, countdown: false, sharp: true, words: EN ? en.WORDS : null,
+  lead: L.lead, moves: L.moves, note: L.note,
   stick: 'all', buttons: [['KeyV', 'Vlog']],
   start, update, render,
-  go: () => g.toast(S.sold ? 'Тавтай морил, Маргад!' : 'Хонь руугаа очоорой'),
+  go: () => { g.toast(S.sold ? L.welcome : L.first); S.said = null; S.sayIn = 4; voice.say('hi'); },
   score: () => money(S.money), sub: () => S.hint, stats: () => [],
 });
 const { scene, camera, sound, store } = g;
 const has = id => !!S.got[id];
+const voice = new Voice(sound, lang);
 
 // ---------- Нэмэлт дэлгэц ----------
 const followers = Object.assign(document.createElement('div'), { id: 'followers' });
@@ -31,7 +40,7 @@ const rec = Object.assign(document.createElement('div'), { id: 'rec', hidden: tr
 const info = Object.assign(document.createElement('div'), { id: 'info', className: 'center', hidden: true, innerHTML: '<div class="panel" role="dialog" aria-labelledby="infoH"><h2 id="infoH"></h2><p></p><div class="row"></div></div>' });
 document.body.append(rec, info);
 /** Тоглоомыг зогсоож мэдээлэл эсвэл асуулт харуулна. buttons: [[текст, үйлдэл]] */
-function card(title, text, buttons = [['За, ойлголоо']]) {
+function card(title, text, buttons = [[L.ok]]) {
   S.card = true;
   info.querySelector('h2').textContent = title;
   info.querySelector('p').textContent = text;
@@ -47,20 +56,30 @@ function closeCard() { S.card = false; info.hidden = true; }
 const fresh = document.createElement('button');
 fresh.className = 'small grow';
 document.querySelector('#title .row:last-child').append(fresh);
+const other = Object.assign(document.createElement('button'), { className: 'small grow', textContent: EN ? 'Монгол' : 'English', lang: EN ? 'mn' : 'en' });
+other.onclick = () => { try { localStorage.setItem('margad.lang', EN ? 'mn' : 'en'); } catch { /* хадгалах боломжгүй */ } location.reload(); };
+document.querySelector('#title .row:last-child').append(other);
+// Уншиж чаддаггүй хүүхдэд: зааврыг дахин сонсох товч
+const listen = Object.assign(document.createElement('button'), { className: 'small', textContent: '🔊' });
+listen.setAttribute('aria-label', L.listen);
+listen.onclick = () => { voice.say(S.guide ?? 'hi'); listen.blur(); };
+document.getElementById('mute').before(listen);
+document.getElementById('mute').addEventListener('click', () => { if (sound.muted) voice.stop(); });
 fresh.onclick = () => {
-  if (!fresh.armed) { fresh.armed = true; fresh.textContent = 'Явц устна. Дахин дар'; return; }
+  if (!fresh.armed) { fresh.armed = true; fresh.textContent = L.sure; return; }
   store.set('save', null); start();
 };
 
 // ---------- Гэрэл, тэнгэр ----------
-scene.background = new THREE.Color(0xa9daf2);
+const dome = sky(scene, V(-16, 26, -60));
+g.renderer.toneMapping = THREE.NeutralToneMapping; g.renderer.toneMappingExposure = 1.02;
 scene.fog = new THREE.Fog(0xb9e0f0, 60, 190);
-scene.add(new THREE.HemisphereLight(0xe6f5ff, 0x9db56a, 1.75));
+scene.add(new THREE.HemisphereLight(0xf0f6ff, 0xd8cfa6, 2.05));
 const sun = new THREE.DirectionalLight(0xfff0cf, 2.5);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 22, bottom: -22, near: 1, far: 90 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
-const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+const mat = softMaterial();
 const add = (geo, parent = scene, m = mat) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
 const group = (x, z, parent = scene) => { const o = new THREE.Group(); o.position.set(x, 0, z); parent.add(o); return o; };
 
@@ -71,13 +90,14 @@ const solids = [[P.ger.x, P.ger.z, 3.7], [P.rack.x, P.rack.z, 0.9, 'rack'], [P.f
 
 // ---------- Газар ----------
 {
+  let trails;
   const W = 64, H = 52, px = 32, tx = x => (x + W / 2) * px, tz = z => (z + H / 2 - 2) * px;
   const tex = canvasTexture(W * px, H * px, (c, w, h) => {
     c.fillStyle = '#8fc255'; c.fillRect(0, 0, w, h);
     for (let i = 0; i < 520; i++) { const r = 40 + Math.random() * 130, x = Math.random() * w, y = Math.random() * h, q = c.createRadialGradient(x, y, 0, x, y, r); const k = pick(['120,178,70', '160,206,98', '132,190,80']); q.addColorStop(0, `rgba(${k},.5)`); q.addColorStop(1, `rgba(${k},0)`); c.fillStyle = q; c.fillRect(x - r, y - r, r * 2, r * 2); }
     c.lineCap = c.lineJoin = 'round';
     const path = (pts, lw, col) => { c.strokeStyle = col; c.lineWidth = lw * px; c.beginPath(); pts.forEach(([x, z], i) => (i ? c.lineTo(tx(x), tz(z)) : c.moveTo(tx(x), tz(z)))); c.stroke(); };
-    const trails = [[[0, -5], [1, 2], [9, 3]], [[1, 2], [-5, 1.5], [-10, 4]], [[1, 2], [-1, 7]], [[-5, 1.5], [-10.5, -3]], [[1, 2], [6, 7], [4, 13]]];
+    trails = [[[0, -5], [1, 2], [9, 3]], [[1, 2], [-5, 1.5], [-10, 4]], [[1, 2], [-1, 7]], [[-5, 1.5], [-10.5, -3]], [[1, 2], [6, 7], [4, 13]]];
     for (const [lw, col] of [[2.6, 'rgba(205,184,120,.35)'], [1.7, 'rgba(214,190,128,.75)']]) for (const t of trails) path(t, lw, col);
     path([[16.4, -30], [16.4, 30]], 4.6, 'rgba(206,180,118,.9)'); path([[15.4, -30], [15.4, 30]], 0.5, 'rgba(170,140,86,.5)'); path([[17.5, -30], [17.5, 30]], 0.5, 'rgba(170,140,86,.5)');
     for (const [x, z, r] of [[0, -10, 5], [12, 1, 3.4], [-8.5, -10.5, 3.8]]) { const q = c.createRadialGradient(tx(x), tz(z), r * px * 0.5, tx(x), tz(z), r * px); q.addColorStop(0, 'rgba(210,190,130,.8)'); q.addColorStop(1, 'rgba(210,190,130,0)'); c.fillStyle = q; c.fillRect(tx(x - r), tz(z - r), r * 2 * px, r * 2 * px); }
@@ -93,12 +113,13 @@ const solids = [[P.ger.x, P.ger.z, 3.7], [P.rack.x, P.rack.z, 0.9, 'rack'], [P.f
   for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283, h = 34 + 24 * Math.abs(Math.sin(i * 2.7)), x = Math.sin(a) * 165, z = Math.cos(a) * 165; m.push(cone(36, h, [0x7fa3bd, 0x8fb0c6, 0x749ab4][i % 3], { x, y: h / 2 - 2, z, ry: i }, 5), cone(36 * 0.31, h * 0.31, 0xf8fcff, { x, y: h * 0.845 - 1.7, z, ry: i }, 5)); }
   scene.add(new THREE.Mesh(merge(m), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
   const cl = []; for (let i = 0; i < 16; i++) { const a = i * 0.4, x = Math.sin(a) * 130, z = Math.cos(a) * 130, y = 48 + (i * 7) % 16; for (let j = 0; j < 4; j++) cl.push(ball(5 + (i + j) % 3 * 1.6, 0xffffff, { x: x + (j - 1.5) * 6, y: y + (j % 2), z, sy: 0.5 }, 9)); }
-  scene.add(new THREE.Mesh(merge(cl), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })));
+  S.clouds = new THREE.Mesh(merge(cl), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x9fb8c8, emissiveIntensity: 0.75, fog: false })); scene.add(S.clouds);
   // Өвс, цэцэг
-  const o = new THREE.Object3D(), free = (x, z) => !solids.some(s => Math.hypot(x - s[0], z - s[1]) < s[2] + 0.8) && Math.abs(x - 16.4) > 3;
+  const o = new THREE.Object3D(), free = (x, z) => !solids.some(s => Math.hypot(x - s[0], z - s[1]) < s[2] + 0.8) && Math.abs(x - 16.4) > 3 && !UPGRADES.some(u => Math.abs(x - u.x) < 1.6 && Math.abs(z - u.z) < 1.3);
+  const onPath = (x, z) => trails.some(t => t.some(([bx, bz], i) => { if (!i) return false; const [ax, az] = t[i - 1], dx = bx - ax, dz = bz - az, k = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - ax - k * dx, z - az - k * dz) < 0.8; }));
   const scatter = (geo, n, s0) => { const im = new THREE.InstancedMesh(geo, mat, n); for (let i = 0; i < n; i++) { let x, z; do { x = (Math.random() - 0.5) * 60; z = (Math.random() - 0.5) * 48 + 2; } while (!free(x, z)); o.position.set(x, 0, z); o.rotation.y = Math.random() * 6; o.scale.setScalar(s0 * (0.7 + Math.random() * 0.7)); o.updateMatrix(); im.setMatrixAt(i, o.matrix); } im.receiveShadow = true; scene.add(im); };
-  scatter(merge([-0.12, 0, 0.12].map((x, i) => cone(0.05, 0.34 + (i % 2) * 0.12, [0x74a83e, 0x86bb4a, 0x669836][i], { x, y: 0.18, rz: -x * 2 }, 3))), 700, 1);
-  for (const [c1, n] of [[0xffffff, 90], [0xffd23c, 90], [0xe86aa8, 60], [0x7a6ae0, 50]]) scatter(merge([cyl(0.012, 0.012, 0.26, 0x5f8f34, { y: 0.13 }, 4), ...[0, 1, 2, 3, 4].map(i => ball(0.05, c1, { x: Math.cos(i * 1.257) * 0.055, y: 0.28, z: Math.sin(i * 1.257) * 0.055, sy: 0.4 }, 5)), ball(0.035, 0xffb020, { y: 0.3 }, 5)]), n, 1);
+  S.wind = meadow(scene, 5200, (x, z) => free(x, z) && !onPath(x, z));
+  for (const [c1, n] of [[0xffffff, 90], [0xffd23c, 90], [0xe86aa8, 60], [0x7a6ae0, 50]]) scatter(merge([cyl0(0.012, 0.012, 0.26, 0x5f8f34, { y: 0.13 }, 4), ...[0, 1, 2, 3, 4].map(i => ball0(0.05, c1, { x: Math.cos(i * 1.257) * 0.055, y: 0.28, z: Math.sin(i * 1.257) * 0.055, sy: 0.4 }, 5)), ball0(0.035, 0xffb020, { y: 0.3 }, 5)]), n, 1);
 }
 function gerGeo(r, trim, seg = 28) {
   const s = r / 3.4, p = [cyl(r, r, 2 * s, 0xfaf4e8, { y: 1 * s }, seg), cyl(r * 1.015, r * 1.015, 0.13 * s, trim, { y: 1.75 * s }, seg), cyl(r * 1.01, r * 1.01, 0.07 * s, 0xc98a3a, { y: 0.7 * s }, seg), cyl(r * 0.2, r * 1.05, 1.35 * s, 0xffffff, { y: 2.7 * s }, seg), cyl(r * 0.21, r * 0.21, 0.16 * s, 0xe06a1c, { y: 3.4 * s }, 18), cyl(0.12, 0.12, 1.5 * s, 0x3b414b, { x: 0.3 * s, y: 4 * s })];
@@ -108,12 +129,12 @@ function gerGeo(r, trim, seg = 28) {
   return merge(p);
 }
 {
-  add(gerGeo(3.4, 0x2c6fc4)).position.copy(P.ger);
+  add(gerGeo(3.4, 0x2c6fc4)).position.copy(P.ger); S.alive = life(scene, V(P.ger.x + 0.3, 4.8, P.ger.z));
   // Нарны хавтан, антен, мотоцикл
   add(merge([box(1.3, 0.06, 0.9, 0x1d3a78, { x: 5.6, y: 1.1, z: -12, rx: 0.7 }), cyl(0.04, 0.04, 1.1, 0x8a929c, { x: 5.6, y: 0.55, z: -12.1 }), part(new THREE.SphereGeometry(0.6, 16, 6, 0, 6.3, 0, 0.9), 0xe8ecf0, { x: -4.7, y: 1.2, z: -12.6, rx: 2.2 }), cyl(0.04, 0.04, 1, 0x8a929c, { x: -4.7, y: 0.5, z: -12.6 })]));
   const bike = add(merge([...[-0.62, 0.62].map(x => part(new THREE.TorusGeometry(0.3, 0.09, 8, 18), 0x22262c, { x, y: 0.34 })), box(0.9, 0.16, 0.16, 0x3a4048, { y: 0.45 }), ball(0.2, 0xc8262c, { x: 0.12, y: 0.78, sx: 1.7 }), box(0.62, 0.1, 0.24, 0x2a2420, { x: -0.38, y: 0.76 }), cyl(0.03, 0.03, 0.7, 0xb8c0c8, { x: 0.55, y: 0.68, rz: 0.35 }), cyl(0.025, 0.025, 0.6, 0x2a2420, { x: 0.44, y: 1.02, rx: Math.PI / 2 }), ball(0.09, 0xfff2b0, { x: 0.62, y: 0.86 })])); bike.position.set(-4.9, 0, -7.2); bike.rotation.y = 0.5;
   // Овоо
-  const ov = []; for (let i = 0; i < 80; i++) { const h = Math.random(), a = Math.random() * 6.3, r = (1 - h) * 1.8 * Math.sqrt(0.4 + Math.random() * 0.6); ov.push(ball(0.3, [0xa9a7a0, 0x8d8c88, 0xc0bcb2][i % 3], { x: Math.cos(a) * r, y: h * 1.7, z: Math.sin(a) * r, sy: 0.7, ry: a }, 6)); }
+  const ov = []; for (let i = 0; i < 80; i++) { const h = Math.random(), a = Math.random() * 6.3, r = (1 - h) * 1.8 * Math.sqrt(0.4 + Math.random() * 0.6); ov.push(ball0(0.3, [0xa9a7a0, 0x8d8c88, 0xc0bcb2][i % 3], { x: Math.cos(a) * r, y: h * 1.7, z: Math.sin(a) * r, sy: 0.7, ry: a }, 6)); }
   ov.push(cyl(0.05, 0.05, 2.4, 0x8a6240, { y: 2.6 })); for (let i = 0; i < 7; i++) ov.push(box(0.05, 0.9, 0.24, [0x2f8df0, 0x57a8ff][i % 2], { x: Math.sin(i * 0.9) * 0.16, y: 3.1 - i * 0.12, z: Math.cos(i * 0.9) * 0.16, ry: i * 0.9, rx: 0.12 }));
   add(merge(ov)).position.copy(P.ovoo);
 }
@@ -187,13 +208,17 @@ function person({ deel, trim, sash, hat, hair = 0x17120f, girl, grey, s = 1 }) {
   const foot = girl ? [box(0.19, 0.07, 0.36, 0xffffff, { y: -0.3, z: -0.06 }), box(0.175, 0.11, 0.26, 0xf4f7f5, { y: -0.225, z: -0.02 }), ball(0.09, 0xf4f7f5, { y: -0.24, z: -0.17, sy: 0.8 }, 10), box(0.19, 0.035, 0.13, 0x12814f, { y: -0.22, z: 0.0, rx: 0.4 }), box(0.08, 0.02, 0.12, 0xd7dfe0, { y: -0.17, z: -0.13, rx: 0.5 }), cyl(0.075, 0.075, 0.2, 0xffffff, { y: -0.1 }, 10)] : [cyl(0.08, 0.09, 0.26, 0x3a2418, { y: -0.13 }, 10), box(0.16, 0.12, 0.32, 0x3a2418, { y: -0.27, z: -0.05 })];
   const legs = [-1, 1].map(k => limb(merge(foot.map(q => q.clone())), k * 0.13, 0.335));
   const arms = [-1, 1].map(k => limb(merge([cyl(0.075, 0.095, 0.4, deel, { y: -0.19 }, 10), cyl(0.1, 0.1, 0.07, trim, { y: -0.37 }, 10), ball(0.066, skin, { y: -0.43 }, 10), ...(girl && k > 0 ? [cyl(0.018, 0.018, 0.13, skin, { x: 0.03, y: -0.52, rz: 0.3 }, 6), cyl(0.018, 0.018, 0.13, skin, { x: -0.03, y: -0.52, rz: -0.3 }, 6)] : [])]), k * 0.245, 0.93));
-  return { root, body, head, legs, arms, stride: 0 };
+  // Анивчих зовхи
+  const lids = add(merge([-1, 1].flatMap(k => [ball(0.062, skin, { x: k * 0.13, y: 0.015, z: -0.338, sz: 0.5 }, 10), part(new THREE.TorusGeometry(0.05, 0.009, 5, 10, Math.PI), 0x1c120e, { x: k * 0.13, y: 0.02, z: -0.372, rz: Math.PI, ry: k * -0.32 })])), head);
+  lids.visible = lids.castShadow = false; blob(root, 0.55);
+  return { root, body, head, legs, arms, lids, stride: 0, wink: Math.random() * 4 };
 }
 function walk(p, speed, dt, carry = false, vee = false) {
   p.stride += speed * dt * 3.1;
   const k = Math.min(1, speed / 3), a = Math.sin(p.stride) * 0.75 * k;
   p.legs[0].rotation.x = a; p.legs[1].rotation.x = -a;
   const t = performance.now() / 1000;
+  p.lids.visible = (t + p.wink) % 3.7 < 0.13;
   p.arms[0].rotation.set(carry ? 0.55 : -a, 0, -0.22); p.arms[1].rotation.set(carry ? 0.55 : a, 0, 0.22);
   if (vee) p.arms[1].rotation.set(0.15, 0, 2.55 + Math.sin(t * 9) * 0.12);
   p.body.position.y = p.head.position.y = 0; p.head.position.y = 1.3 + Math.abs(Math.cos(p.stride)) * 0.05 * k;
@@ -202,24 +227,24 @@ function walk(p, speed, dt, carry = false, vee = false) {
 const HERO = { deel: 0x0f5236, trim: 0x111512, sash: 0x111512, girl: true, s: 1.12 };
 
 // ---------- Мал ----------
-const legsOf = (c, x, z, h, r, hoof = 0x2a211c) => [-1, 1].flatMap(i => [-1, 1].flatMap(j => [cyl(r, r * 0.8, h, c, { x: i * x, y: h / 2, z: j * z }, 7), cyl(r * 0.95, r, 0.07, hoof, { x: i * x, y: 0.035, z: j * z }, 7)]));
+const legsOf = (c, x, z, h, r, hoof = 0x2a211c) => [-1, 1].flatMap(i => [-1, 1].flatMap(j => [cyl(r, r * 0.8, h, c, { x: i * x, y: h / 2, z: j * z }, 7), cyl(r * 0.95, r, 0.07, hoof, { x: i * x, y: 0.035, z: j * z }, 7)].map(q => tagLeg(q, h, j * z, i * j))));
 const eyes = (x, y, z, r = 0.035) => [-1, 1].map(k => ball(r, 0x120c0a, { x: k * x, y, z }, 8));
 const horse = (c, m) => [ball(0.42, c, { y: 1.05, sz: 1.75 }, 16), ...legsOf(c, 0.22, 0.5, 0.85, 0.09), cyl(0.15, 0.25, 0.8, c, { y: 1.5, z: -0.75, rx: -0.55 }, 10), ball(0.2, c, { y: 1.85, z: -0.98 }, 12), cyl(0.11, 0.16, 0.42, c, { y: 1.75, z: -1.2, rx: -1.95 }, 10), ball(0.115, 0x4a3328, { y: 1.67, z: -1.39 }, 8), cone(0.05, 0.17, c, { x: 0.09, y: 2.07, z: -0.93 }, 6), cone(0.05, 0.17, c, { x: -0.09, y: 2.07, z: -0.93 }, 6), ...[0, 1, 2, 3].map(i => box(0.07, 0.26, 0.2, m, { y: 1.98 - i * 0.16, z: -0.8 + i * 0.1, rx: -0.5 })), cyl(0.05, 0.11, 0.8, m, { y: 0.95, z: 0.82, rx: -0.3 }, 7), ...eyes(0.16, 1.9, -1.08)];
 const BEAST = {
-  sheep: { make: 'noos', time: 7, geo: () => merge([ball(0.3, 0x2f2622, { y: 0.62, sz: 1.3 }, 10), ...legsOf(0x2f2622, 0.16, 0.24, 0.42, 0.055), ball(0.17, 0x2f2622, { y: 0.86, z: -0.54, sz: 1.2 }, 12), ball(0.1, 0xfffaf0, { y: 1.0, z: -0.47 }, 8), ball(0.06, 0x2f2622, { x: 0.18, y: 0.87, z: -0.48, sx: 1.6, sy: 0.6 }, 7), ball(0.06, 0x2f2622, { x: -0.18, y: 0.87, z: -0.48, sx: 1.6, sy: 0.6 }, 7), ...[-1, 1].map(k => ball(0.032, 0xffffff, { x: k * 0.09, y: 0.91, z: -0.69 }, 8)), ...[-1, 1].map(k => ball(0.018, 0x000000, { x: k * 0.09, y: 0.91, z: -0.716 }, 6))]), wool: () => merge([ball(0.38, 0xfffaf0, { y: 0.68, sz: 1.32 }, 12), ...Array.from({ length: 12 }, (_, i) => ball(0.17, i % 2 ? 0xfffaf0 : 0xf3ebdc, { x: Math.sin(i * 2.4) * 0.3, y: 0.7 + Math.cos(i * 1.7) * 0.2, z: (i / 11 - 0.5) * 0.85 }, 8))]), h: 1.45 },
-  cow: { make: 'suu', time: 8, geo: () => merge([ball(0.47, 0xf7f2ea, { y: 0.95, sz: 1.6 }, 16), ball(0.3, 0x3a2a24, { x: 0.27, y: 1.1, z: 0.2 }, 10), ball(0.33, 0x3a2a24, { x: -0.24, y: 1.05, z: -0.25 }, 10), ball(0.2, 0x3a2a24, { x: 0.1, y: 1.28, z: -0.3 }, 8), ...legsOf(0xf7f2ea, 0.24, 0.45, 0.66, 0.095), ball(0.17, 0xf2a8a0, { y: 0.55, z: 0.32, sy: 0.8 }, 10), ball(0.25, 0x3a2a24, { y: 1.28, z: -0.85, sz: 1.15 }, 14), ball(0.17, 0xf2b8a8, { y: 1.18, z: -1.08, sy: 0.8 }, 12), ball(0.07, 0xf7f2ea, { y: 1.4, z: -1.085, sy: 1.5, sz: 0.5, rx: 0.35 }, 10), cone(0.05, 0.24, 0xe8dcc0, { x: 0.18, y: 1.54, z: -0.8, rz: -0.6 }, 7), cone(0.05, 0.24, 0xe8dcc0, { x: -0.18, y: 1.54, z: -0.8, rz: 0.6 }, 7), ball(0.08, 0x3a2a24, { x: 0.29, y: 1.36, z: -0.8, sx: 1.6, sy: 0.6 }, 7), ball(0.08, 0x3a2a24, { x: -0.29, y: 1.36, z: -0.8, sx: 1.6, sy: 0.6 }, 7), ...eyes(0.17, 1.36, -1.03, 0.04), cyl(0.025, 0.02, 0.6, 0xf7f2ea, { y: 0.9, z: 0.78, rx: -0.2 }, 6), ball(0.07, 0x3a2a24, { y: 0.6, z: 0.84 }, 7)]), h: 2.05 },
-  goat: { make: 'nooluur', time: 9, geo: () => merge([ball(0.3, 0xdcc3a0, { y: 0.7, sz: 1.5 }, 12), ...legsOf(0xcdb08a, 0.15, 0.28, 0.5, 0.05), cyl(0.09, 0.14, 0.36, 0xdcc3a0, { y: 0.96, z: -0.42, rx: -0.5 }, 8), ball(0.15, 0xe8d2b0, { y: 1.15, z: -0.55, sz: 1.25 }, 12), cone(0.05, 0.2, 0xf6ead2, { y: 0.96, z: -0.68, rx: Math.PI }, 6), ...[-1, 1].flatMap(k => [cyl(0.02, 0.04, 0.26, 0x5a4a3c, { x: k * 0.07, y: 1.38, z: -0.46, rx: 0.4, rz: -k * 0.2 }, 6), cyl(0.008, 0.02, 0.2, 0x5a4a3c, { x: k * 0.1, y: 1.52, z: -0.32, rx: 1.1 }, 6), ball(0.05, 0xdcc3a0, { x: k * 0.16, y: 1.16, z: -0.5, sx: 1.6, sy: 0.5 }, 6)]), ...eyes(0.1, 1.2, -0.66, 0.026)]), wool: () => merge(Array.from({ length: 10 }, (_, i) => ball(0.15, i % 2 ? 0xc79a6c : 0xd4aa7c, { x: Math.sin(i * 2.4) * 0.22, y: 0.7 + Math.cos(i * 1.7) * 0.14, z: (i / 9 - 0.5) * 0.75 }, 8))), h: 1.85 },
-  mare: { make: 'saam', time: 9, geo: () => merge(horse(0xb06a34, 0x3a2016)), h: 2.4 },
-  camel: { make: 'hoormog', time: 10, geo: () => merge([ball(0.5, 0xc98f4e, { y: 1.3, sz: 1.6 }, 14), cone(0.3, 0.55, 0xa86f36, { y: 1.9, z: -0.3 }, 10), cone(0.3, 0.55, 0xa86f36, { y: 1.9, z: 0.38 }, 10), ...legsOf(0xc98f4e, 0.25, 0.5, 1.05, 0.1, 0x6a4a2c), cyl(0.14, 0.2, 0.6, 0xc98f4e, { y: 1.3, z: -0.95, rx: -1.1 }, 9), cyl(0.12, 0.15, 0.85, 0xc98f4e, { y: 1.72, z: -1.25, rx: -0.12 }, 9), ball(0.19, 0xa86f36, { y: 1.55, z: -1.32, sy: 1.3 }, 9), ball(0.19, 0xc98f4e, { y: 2.2, z: -1.4, sz: 1.5 }, 12), ball(0.13, 0xdba868, { y: 2.14, z: -1.65 }, 10), ball(0.14, 0xa86f36, { y: 2.38, z: -1.3 }, 8), ...eyes(0.15, 2.27, -1.5), cyl(0.02, 0.04, 0.6, 0xa86f36, { y: 1.2, z: 0.84, rx: -0.2 }, 6)]), h: 2.8 },
+  sheep: { make: 'noos', time: 7, geo: () => mergeBeast([ball(0.3, 0x2f2622, { y: 0.62, sz: 1.3 }, 10), ...legsOf(0x2f2622, 0.16, 0.24, 0.42, 0.055), ball(0.17, 0x2f2622, { y: 0.86, z: -0.54, sz: 1.2 }, 12), ball(0.1, 0xfffaf0, { y: 1.0, z: -0.47 }, 8), ball(0.06, 0x2f2622, { x: 0.18, y: 0.87, z: -0.48, sx: 1.6, sy: 0.6 }, 7), ball(0.06, 0x2f2622, { x: -0.18, y: 0.87, z: -0.48, sx: 1.6, sy: 0.6 }, 7), ...[-1, 1].map(k => ball(0.032, 0xffffff, { x: k * 0.09, y: 0.91, z: -0.69 }, 8)), ...[-1, 1].map(k => ball(0.018, 0x000000, { x: k * 0.09, y: 0.91, z: -0.716 }, 6))]), wool: () => merge([ball(0.38, 0xfffaf0, { y: 0.68, sz: 1.32 }, 12), ...Array.from({ length: 12 }, (_, i) => ball(0.17, i % 2 ? 0xfffaf0 : 0xf3ebdc, { x: Math.sin(i * 2.4) * 0.3, y: 0.7 + Math.cos(i * 1.7) * 0.2, z: (i / 11 - 0.5) * 0.85 }, 8))]), h: 1.45 },
+  cow: { make: 'suu', time: 8, geo: () => mergeBeast([ball(0.47, 0xf7f2ea, { y: 0.95, sz: 1.6 }, 16), ball(0.3, 0x3a2a24, { x: 0.27, y: 1.1, z: 0.2 }, 10), ball(0.33, 0x3a2a24, { x: -0.24, y: 1.05, z: -0.25 }, 10), ball(0.2, 0x3a2a24, { x: 0.1, y: 1.28, z: -0.3 }, 8), ...legsOf(0xf7f2ea, 0.24, 0.45, 0.66, 0.095), ball(0.17, 0xf2a8a0, { y: 0.55, z: 0.32, sy: 0.8 }, 10), ball(0.25, 0x3a2a24, { y: 1.28, z: -0.85, sz: 1.15 }, 14), ball(0.17, 0xf2b8a8, { y: 1.18, z: -1.08, sy: 0.8 }, 12), ball(0.07, 0xf7f2ea, { y: 1.4, z: -1.085, sy: 1.5, sz: 0.5, rx: 0.35 }, 10), cone(0.05, 0.24, 0xe8dcc0, { x: 0.18, y: 1.54, z: -0.8, rz: -0.6 }, 7), cone(0.05, 0.24, 0xe8dcc0, { x: -0.18, y: 1.54, z: -0.8, rz: 0.6 }, 7), ball(0.08, 0x3a2a24, { x: 0.29, y: 1.36, z: -0.8, sx: 1.6, sy: 0.6 }, 7), ball(0.08, 0x3a2a24, { x: -0.29, y: 1.36, z: -0.8, sx: 1.6, sy: 0.6 }, 7), ...eyes(0.17, 1.36, -1.03, 0.04), cyl(0.025, 0.02, 0.6, 0xf7f2ea, { y: 0.9, z: 0.78, rx: -0.2 }, 6), ball(0.07, 0x3a2a24, { y: 0.6, z: 0.84 }, 7)]), h: 2.05 },
+  goat: { make: 'nooluur', time: 9, geo: () => mergeBeast([ball(0.3, 0xdcc3a0, { y: 0.7, sz: 1.5 }, 12), ...legsOf(0xcdb08a, 0.15, 0.28, 0.5, 0.05), cyl(0.09, 0.14, 0.36, 0xdcc3a0, { y: 0.96, z: -0.42, rx: -0.5 }, 8), ball(0.15, 0xe8d2b0, { y: 1.15, z: -0.55, sz: 1.25 }, 12), cone(0.05, 0.2, 0xf6ead2, { y: 0.96, z: -0.68, rx: Math.PI }, 6), ...[-1, 1].flatMap(k => [cyl(0.02, 0.04, 0.26, 0x5a4a3c, { x: k * 0.07, y: 1.38, z: -0.46, rx: 0.4, rz: -k * 0.2 }, 6), cyl(0.008, 0.02, 0.2, 0x5a4a3c, { x: k * 0.1, y: 1.52, z: -0.32, rx: 1.1 }, 6), ball(0.05, 0xdcc3a0, { x: k * 0.16, y: 1.16, z: -0.5, sx: 1.6, sy: 0.5 }, 6)]), ...eyes(0.1, 1.2, -0.66, 0.026)]), wool: () => merge(Array.from({ length: 10 }, (_, i) => ball(0.15, i % 2 ? 0xc79a6c : 0xd4aa7c, { x: Math.sin(i * 2.4) * 0.22, y: 0.7 + Math.cos(i * 1.7) * 0.14, z: (i / 9 - 0.5) * 0.75 }, 8))), h: 1.85 },
+  mare: { make: 'saam', time: 9, geo: () => mergeBeast(horse(0xb06a34, 0x3a2016)), h: 2.4 },
+  camel: { make: 'hoormog', time: 10, geo: () => mergeBeast([ball(0.5, 0xc98f4e, { y: 1.3, sz: 1.6 }, 14), cone(0.3, 0.55, 0xa86f36, { y: 1.9, z: -0.3 }, 10), cone(0.3, 0.55, 0xa86f36, { y: 1.9, z: 0.38 }, 10), ...legsOf(0xc98f4e, 0.25, 0.5, 1.05, 0.1, 0x6a4a2c), cyl(0.14, 0.2, 0.6, 0xc98f4e, { y: 1.3, z: -0.95, rx: -1.1 }, 9), cyl(0.12, 0.15, 0.85, 0xc98f4e, { y: 1.72, z: -1.25, rx: -0.12 }, 9), ball(0.19, 0xa86f36, { y: 1.55, z: -1.32, sy: 1.3 }, 9), ball(0.19, 0xc98f4e, { y: 2.2, z: -1.4, sz: 1.5 }, 12), ball(0.13, 0xdba868, { y: 2.14, z: -1.65 }, 10), ball(0.14, 0xa86f36, { y: 2.38, z: -1.3 }, 8), ...eyes(0.15, 2.27, -1.5), cyl(0.02, 0.04, 0.6, 0xa86f36, { y: 1.2, z: 0.84, rx: -0.2 }, 6)]), h: 2.8 },
 };
 for (const b of Object.values(BEAST)) { b.g = b.geo(); b.w = b.wool?.(); }
 const HERD = [['sheep', () => true], ['sheep', () => true], ['sheep', () => has('sheep3')], ['sheep', () => has('sheep3')], ['cow', () => has('cow')], ['cow', () => has('cow2')], ['cow', () => has('cow2')], ['goat', () => has('goat')], ['goat', () => has('goat')], ['goat', () => has('goat')], ['mare', () => has('mare')], ['mare', () => has('mare')], ['mare', () => has('mare')], ['camel', () => has('camel')], ['camel', () => has('camel')]];
 const herd = HERD.map(([kind, on]) => {
   const b = BEAST[kind], root = new THREE.Group(), [x, z, w, d] = FIELDS[kind]; scene.add(root);
-  add(b.g, root); const wool = b.w && add(b.w, root);
+  const legs = { value: new THREE.Vector2(Math.random() * 6, 0) }; add(b.g, root, softMaterial({ legs })); const wool = b.w && add(b.w, root); blob(root, b.h * 0.42, 1.5);
   const s = sign(96, 96, 0.8); s.position.y = b.h; root.add(s);
   s.draw('i', (c, W, H) => { bubble(c, W, H); icon(c, b.make, 14, 4, 68); });
-  const a = { kind, on, root, wool, s, x: x + (Math.random() - 0.5) * w * 1.6, z: z + (Math.random() - 0.5) * d * 1.6, a: Math.random() * 6, ready: 1, prog: 0, wait: Math.random() * 3, make: b.make };
+  const a = { kind, on, root, wool, s, legs, x: x + (Math.random() - 0.5) * w * 1.6, z: z + (Math.random() - 0.5) * d * 1.6, a: Math.random() * 6, ready: 1, prog: 0, wait: Math.random() * 3, make: b.make };
   a.tx = a.x; a.tz = a.z; return a;
 });
 function graze(a, dt, time) {
@@ -235,16 +260,18 @@ function graze(a, dt, time) {
     }
     for (const o of herd) if (o !== a && o.root.visible) { const q = dist(a, o), m = 1.3; if (q < m && q > 0) { a.x += (a.x - o.x) / q * (m - q) * 2 * dt; a.z += (a.z - o.z) / q * (m - q) * 2 * dt; } }
   }
-  a.root.position.set(a.x, v ? Math.abs(Math.sin(time * 7 + a.wait)) * 0.05 : 0, a.z);
+  a.root.position.set(a.x, v ? Math.abs(Math.sin(a.legs.value.x)) * 0.04 : 0, a.z);
   a.root.rotation.set(0, a.a, v ? Math.sin(time * 7) * 0.03 : 0);
+  a.legs.value.x += dt * 7; a.legs.value.y += ((v ? 0.5 : 0) - a.legs.value.y) * Math.min(1, dt * 8);
   if (a.wool) a.wool.scale.setScalar(0.45 + a.ready * 0.57);
-  a.s.visible = a.ready >= 1 && !S.rec;
+  a.s.visible = a.ready >= 1 && !S.rec && a !== S.aim;
   a.s.position.y = b.h + Math.sin(time * 3 + a.x) * 0.06;
 }
 
 // ---------- Банхар нохой ----------
 const dog = { x: 2, z: -4, a: 0, root: new THREE.Group() }; scene.add(dog.root);
-add(merge([ball(0.26, 0x1d1815, { y: 0.5, sz: 1.5 }, 12), ball(0.17, 0xc98a42, { y: 0.4, z: -0.28 }, 10), ...legsOf(0xc98a42, 0.13, 0.24, 0.36, 0.055, 0xc98a42), ball(0.2, 0x1d1815, { y: 0.78, z: -0.46 }, 14), ball(0.1, 0xc98a42, { y: 0.71, z: -0.63 }, 10), ball(0.035, 0x000000, { y: 0.75, z: -0.72 }, 8), ...[-1, 1].flatMap(k => [ball(0.028, 0xc98a42, { x: k * 0.075, y: 0.88, z: -0.62 }, 7), ball(0.028, 0x0a0605, { x: k * 0.08, y: 0.82, z: -0.635 }, 7), ball(0.075, 0x1d1815, { x: k * 0.18, y: 0.82, z: -0.42, sy: 1.5, sx: 0.5 }, 8)]), part(new THREE.TorusGeometry(0.17, 0.035, 6, 16), 0xd1282b, { y: 0.63, z: -0.36, rx: 0.5 })]), dog.root);
+const dogLegs = { value: new THREE.Vector2(0, 0) }; blob(dog.root, 0.5, 1.4);
+add(mergeBeast([ball(0.26, 0x1d1815, { y: 0.5, sz: 1.5 }, 12), ball(0.17, 0xc98a42, { y: 0.4, z: -0.28 }, 10), ...legsOf(0xc98a42, 0.13, 0.24, 0.36, 0.055, 0xc98a42), ball(0.2, 0x1d1815, { y: 0.78, z: -0.46 }, 14), ball(0.1, 0xc98a42, { y: 0.71, z: -0.63 }, 10), ball(0.035, 0x000000, { y: 0.75, z: -0.72 }, 8), ...[-1, 1].flatMap(k => [ball(0.028, 0xc98a42, { x: k * 0.075, y: 0.88, z: -0.62 }, 7), ball(0.028, 0x0a0605, { x: k * 0.08, y: 0.82, z: -0.635 }, 7), ball(0.075, 0x1d1815, { x: k * 0.18, y: 0.82, z: -0.42, sy: 1.5, sx: 0.5 }, 8)]), part(new THREE.TorusGeometry(0.17, 0.035, 6, 16), 0xd1282b, { y: 0.63, z: -0.36, rx: 0.5 })]), dog.root, softMaterial({ legs: dogLegs }));
 const tail = new THREE.Group(); tail.position.set(0, 0.62, 0.34); dog.root.add(tail); add(merge([ball(0.1, 0x1d1815, { y: 0.1, z: 0.05, sy: 1.5 }, 8), ball(0.08, 0xc98a42, { y: 0.24, z: 0 }, 8)]), tail);
 
 // ---------- Боловсруулах цэгүүд ----------
@@ -342,12 +369,13 @@ function start() {
   for (const b of buyers) { b.state = 'off'; b.p.root.visible = false; }
   [[hero, 1.4, -3.6], [helpers[0], -2, -5], [helpers[1], 3, -5]].forEach(([a, x, z]) => { a.stack.length = 0; Object.assign(a, { x, z, v: 0, a: Math.PI }); });
   Object.assign(dog, { x: 2.6, z: -3 });
-  document.getElementById('playKeys').textContent = d ? 'Үргэлжлүүлэх' : 'Эхлэх';
-  fresh.hidden = !d; fresh.armed = false; fresh.textContent = 'Шинээр эхлэх';
+  document.getElementById('playKeys').textContent = d ? L.more : L.go;
+  fresh.hidden = !d; fresh.armed = false; fresh.textContent = L.reset;
   apply();
 }
 function apply() {
   for (const a of herd) a.root.visible = a.on();
+  dog.root.visible = grandpa.root.visible = true;
   for (const k in fences) fences[k].visible = herd.some(a => a.kind === k && a.on());
   for (const s of stations) s.root.visible = s.on();
   helpers.forEach(h => { h.p.root.visible = has(h.id); });
@@ -359,7 +387,7 @@ function buy(p) {
   S.got[p.id] = true; delete S.paid[p.id];
   apply(); save();
   fx.burst(60, V(p.x, 1, p.z), 0xffd84d, 4, 1); sound.trick();
-  g.toast(p.done ?? p.name);
+  g.toast(p.done ?? p.name); voice.say(p.id === 'naadam' ? 'win' : 'yay', { gap: p.id === 'naadam' ? 0 : 25 });
   hero.stackPop = 1;
   if (p.id === 'naadam') { S.party = 6; fx.burst(120, V(P.stage.x, 3, P.stage.z), 0xff5a7a, 6, 1.6); }
   if (FACTS[p.id]) setTimeout(() => { if (g.mode === 'play') card(...FACTS[p.id]); }, 1100);
@@ -434,10 +462,11 @@ function shop(dt) {
   }
 }
 function quiz() {
+  voice.say('quiz', { text: `${QUIZ[S.quiz % QUIZ.length][0]}` });
   const q = QUIZ[S.quiz % QUIZ.length], opts = q[1].map((t, i) => [t, i === 0]).sort(() => Math.random() - 0.5), prize = 400 + Object.keys(S.got).length * 250;
   S.askIn = 55; S.quiz++;
-  card('Өвөөгийн асуулт', q[0], opts.map(([t, ok]) => [t, () => {
-    if (ok) { S.money += prize; sound.trick(); fx.burst(40, V(hero.x, 2, hero.z), 0xffd84d, 3, 1); card(`Зөв! +${money(prize)}`, q[2]); } else { sound.tone(300, 200, 0.25, 0.12, 'triangle'); card(`Зөв хариулт: ${q[1][0]}`, q[2]); }
+  card(L.ask, q[0], opts.map(([t, ok]) => [t, () => {
+    if (ok) { S.money += prize; sound.trick(); voice.say('right'); fx.burst(40, V(hero.x, 2, hero.z), 0xffd84d, 3, 1); card(`${L.right} +${money(prize)}`, q[2]); } else { sound.tone(300, 200, 0.25, 0.12, 'triangle'); voice.say('wrong'); card(`${L.answer} ${q[1][0]}`, q[2]); }
     save();
   }]));
 }
@@ -457,31 +486,49 @@ function subject() {
 function vlog() {
   if (S.rec > 0) return;
   const s = subject();
-  if (!s) { g.toast(S.clips.length === Object.keys(CLIPS).length ? 'Бүгдийг бичсэн!' : 'Шинэ зүйлийн дэргэд бичээрэй'); return; }
-  S.rec = 3.4; S.shot = s; S.recA = Math.atan2(s.p.x - hero.x, s.p.z - hero.z);   // сэдэв нь ард нь байна
+  if (!s) { g.toast(S.clips.length === Object.keys(CLIPS).length ? L.allDone : L.near); return; }
+  voice.say('clip_' + s.id);
+  S.rec = 4.2; S.shot = s; S.recA = Math.atan2(s.p.x - hero.x, s.p.z - hero.z);   // сэдэв нь ард нь байна
   rec.querySelector('span').textContent = CLIPS[s.id]; rec.hidden = false; document.body.classList.add('rec');
   sound.tone(880, 880, 0.12, 0.16, 'square'); sound.tone(1175, 1175, 0.2, 0.14, 'square', 0.14);
 }
 function endVlog() {
-  rec.hidden = true; document.body.classList.remove('rec');
+  rec.hidden = true; document.body.classList.remove('rec'); apply();
   S.clips.push(S.shot.id); const n = 500 + S.clips.length * 350; S.followers += n; S.money += n; save();
-  sound.trick(); g.toast(`+${n} дагагч, +${money(n)}`); fx.burst(40, V(hero.x, 2.2, hero.z), 0xff5a8a, 3, 1);
+  sound.trick(); voice.say('follow', { gap: 40 }); g.toast(`+${n} ${L.followers}, +${money(n)}`); fx.burst(40, V(hero.x, 2.2, hero.z), 0xff5a8a, 3, 1);
 }
 
+// Зурган заавар: юу хийхийг сумны дээр зургаар харуулна
+const PIC = {
+  wool: c => ICON.noos(c),
+  coins: c => { c.fillStyle = '#ffc928'; c.strokeStyle = '#b07a10'; c.lineWidth = 4; c.beginPath(); c.arc(32, 32, 23, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#7a5206'; c.font = '700 30px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText('₮', 32, 43); },
+  stall: c => { c.fillStyle = '#b8814a'; c.fillRect(10, 36, 44, 20); c.fillRect(11, 14, 4, 30); c.fillRect(49, 14, 4, 30); for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff' : '#12814f'; c.fillRect(6 + i * 8.7, 8, 8.8, 16); } c.strokeStyle = '#0c5a37'; c.lineWidth = 2; c.strokeRect(6, 8, 52, 16); },
+  buy: c => { c.fillStyle = '#12814f'; c.beginPath(); c.arc(32, 32, 25, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(32, 13); c.lineTo(48, 32); c.lineTo(38, 32); c.lineTo(38, 49); c.lineTo(26, 49); c.lineTo(26, 32); c.lineTo(16, 32); c.fill(); },
+};
+const pic = sign(120, 120, 1.15); scene.add(pic);
 function guide() {
   const v = subject(), openList = openPads(), rich = openList.filter(p => S.money >= p.cost - (S.paid[p.id] || 0)).sort((a, b) => a.cost - b.cost)[0];
   S.aim = null;
   if (S.sold < 6 || (S.pile > 0 && !openList.length)) {
     const sheep = herd.filter(h => h.kind === 'sheep' && h.ready >= 1).sort((a, b) => dist(hero, a) - dist(hero, b))[0];
-    if (S.pile > 0) { S.aim = P.coins; S.hint = 'Мөнгөө аваарай'; } else if (hero.stack.length >= 2 || (hero.stack.length && !sheep)) { S.aim = { x: 10.6, z: 1 }; S.hint = 'Лангуу дээр тавиарай'; } else if (sheep) { S.aim = sheep; S.hint = 'Хонины ноосыг аваарай'; } else S.hint = 'Ноос ургаж байна';
-  } else if (rich) { S.aim = rich; S.hint = `Авах боломжтой: ${rich.name}`; } else if (S.pile > 1500) { S.aim = P.coins; S.hint = 'Мөнгөө аваарай'; } else {
+    if (S.pile > 0) { S.aim = P.coins; S.hint = L.coins; } else if (hero.stack.length >= 2 || (hero.stack.length && !sheep)) { S.aim = { x: 10.6, z: 1 }; S.hint = L.stall; } else if (sheep) { S.aim = sheep; S.hint = L.wool; } else S.hint = L.grow;
+  } else if (rich) { S.aim = rich; S.hint = `${L.can} ${rich.name}`; } else if (S.pile > 1500) { S.aim = P.coins; S.hint = L.coins; } else {
     const next = openList.sort((a, b) => a.cost - b.cost)[0];
-    S.hint = next ? `Дараагийнх: ${next.name}` : 'Чи жинхэнэ малчин боллоо!';
+    S.hint = next ? `${L.next} ${next.name}` : L.done;
   }
-  if (v && S.sold >= 6 && !rich) S.hint = `Vlog бичих боломжтой: ${CLIPS[v.id].split(/[.,!]/)[0]}`;
-  if (hero.stack.length >= hero.cap && S.sold >= 6 && !rich) S.hint = 'Цүнх дүүрсэн. Зарах эсвэл боловсруул';
+  if (v && S.sold >= 6 && !rich) S.hint = L.film;
+  if (hero.stack.length >= hero.cap && S.sold >= 6 && !rich) S.hint = L.full;
 }
-const NOTES = [392, 440, 523, 587, 659, 784, 880];
+/** Дэлгэцийн зааврыг дуугаар: өөрчлөгдөхөд нэг, удаан гацвал дахин хэлнэ. */
+function coach(dt) {
+  const id = { [L.coins]: 'coins', [L.stall]: 'stall', [L.wool]: 'wool', [L.film]: 'vlog', [L.full]: 'full' }[S.hint] ?? (S.hint.startsWith(L.can) ? 'buy' : S.askIn <= 0 && S.sold >= 6 ? 'grandpa' : null);
+  S.guide = id ?? S.guide; S.sayIn -= dt;
+  if (!id || S.sayIn > 0 || voice.talking) return;
+  if (id !== S.said) { S.said = id; S.sayIn = 2.5; voice.say(id, { gap: S.sold < 6 ? 6 : 45 }); } else if ((S.nag = (S.nag ?? 0) + dt) > 14) { S.nag = 0; voice.say(id, { gap: 25 }); }
+}
+// Тайван 5 өнгийн аялгуу: 0 = завсарлага
+const TUNE = [5, 0, 6, 8, 9, 0, 8, 6, 5, 0, 3, 5, 6, 0, 0, 0, 8, 0, 9, 10, 9, 8, 6, 0, 5, 6, 5, 3, 5, 0, 0, 0, 3, 0, 5, 6, 8, 0, 6, 5, 3, 0, 1, 3, 5, 0, 0, 0, 6, 8, 9, 8, 6, 5, 3, 0, 1, 3, 5, 3, 1, 0, 0, 0], BASS = [1, 1, 3, 1, 4, 3, 2, 1];
+const pitch = n => 196 * 2 ** (Math.floor((n - 1) / 5) + [0, 2, 4, 7, 9][(n - 1) % 5] / 12);
 function update(dt) {
   if (S.card) return;
   S.live = true; S.t += dt;
@@ -508,9 +555,13 @@ function update(dt) {
     break;
   }
   S.askIn -= dt; if (S.askIn <= 0 && S.sold >= 6 && dist(hero, P.grandpa) < 1.9) { quiz(); return; }
-  guide();
+  guide(); coach(dt);
   if ((S.saveIn -= dt) <= 0) { S.saveIn = 5; save(); }
-  if ((S.tune -= dt) <= 0) { S.tune = pick([0.42, 0.42, 0.84, 1.26]); const f = pick(NOTES) / 2; sound.tone(f, f, 0.7, 0.028, 'triangle'); if (Math.random() < 0.3) sound.tone(f * 1.5, f * 1.5, 0.6, 0.018, 'triangle', 0.21); }
+  if ((S.tune -= dt) <= 0) {
+    S.tune += 0.34; const i = S.beat = ((S.beat ?? -1) + 1) % TUNE.length, n = TUNE[i], q = voice.talking ? 0.35 : 1;
+    if (n) { const f = pitch(n); sound.tone(f, f, 0.62, 0.032 * q, 'triangle'); sound.tone(f * 2, f * 2, 0.3, 0.009 * q); }
+    if (i % 4 === 0) { const f = pitch(BASS[(i >> 3) % 8]) / 2; sound.tone(f, f, 1.2, 0.05 * q); }
+  }
 }
 
 // ---------- Зураглал ----------
@@ -539,7 +590,7 @@ function render(dt, time) {
   walk(grandpa, 0, dt); grandpa.head.rotation.z = Math.sin(time * 1.4) * 0.06;
   ask.visible = S.askIn <= 0 && S.sold >= 6 && !S.rec && !title; ask.position.y = 2.6 + Math.sin(time * 3) * 0.1;
   // Нохой дагана
-  { const dx = hero.x + 1.2 - dog.x, dz = hero.z + 0.9 - dog.z, d = Math.hypot(dx, dz), v = d > 1.6 ? Math.min(7, d * 2) : 0; if (v && !S.rec) { dog.a += clamp(wrap(Math.atan2(-dx, -dz) - dog.a), -9 * dt, 9 * dt); dog.x += dx / d * v * dt; dog.z += dz / d * v * dt; collide(dog); } dog.root.position.set(dog.x, v ? Math.abs(Math.sin(time * 13)) * 0.09 : 0, dog.z); dog.root.rotation.y = dog.a; tail.rotation.z = Math.sin(time * 11) * 0.5; }
+  { const dx = hero.x + 1.2 - dog.x, dz = hero.z + 0.9 - dog.z, d = Math.hypot(dx, dz), v = d > 1.6 ? Math.min(7, d * 2) : 0; if (v && !S.rec) { dog.a += clamp(wrap(Math.atan2(-dx, -dz) - dog.a), -9 * dt, 9 * dt); dog.x += dx / d * v * dt; dog.z += dz / d * v * dt; collide(dog); } dog.root.position.set(dog.x, v ? Math.abs(Math.sin(time * 13)) * 0.09 : 0, dog.z); dog.root.rotation.y = dog.a; dogLegs.value.x += dt * 14; dogLegs.value.y += ((v ? 0.7 : 0) - dogLegs.value.y) * Math.min(1, dt * 10); tail.rotation.z = Math.sin(time * 11) * 0.5; }
   for (const s of stations) if (s.on()) {
     s.outs.forEach((m, i) => { m.visible = i < s.out; }); s.ins.forEach((m, i) => { m.visible = i < s.inn; });
     s.plate.draw(s.inn + '|' + s.out, (c, w, h) => drawPlate(c, w, h, `${GOODS[s.take].name} → ${GOODS[s.make].name}`)); s.plate.visible = !S.rec && dist(hero, s.pos) < 5;
@@ -548,11 +599,15 @@ function render(dt, time) {
   coins.count = Math.min(48, Math.ceil(S.pile / 250));
   for (const p of pads) if (p.m.visible) { p.draw(); p.m.scale.setScalar(S.on === p ? 1.07 : 1); }
   arrow.visible = pointer.visible = !!S.aim && g.mode === 'play' && !S.rec;
+  const what = S.aim && { [L.coins]: 'coins', [L.stall]: 'stall', [L.wool]: 'wool' }[S.hint] || 'buy';
+  pic.visible = arrow.visible && !S.card;
+  if (pic.visible) { pic.position.set(S.aim.x, 3 + Math.sin(time * 4) * 0.08 + (S.aim.kind ? 0.6 : 0), S.aim.z); pic.draw(what, (c, w, h) => { bubble(c, w, h); PIC[what](c = (c.translate(20, 12), c.scale(1.25, 1.25), c)); }); }
+  document.body.classList.toggle('canfilm', S.hint === L.film);
   if (S.aim) { arrow.position.set(S.aim.x, 1.7 + Math.abs(Math.sin(time * 4)) * 0.4 + (S.aim.kind ? 0.6 : 0), S.aim.z); arrow.rotation.y = time * 2; pointer.position.set(hero.x, 0, hero.z); pointer.rotation.y = Math.atan2(-(S.aim.x - hero.x), -(S.aim.z - hero.z)); if (dist(hero, S.aim) < 3) pointer.visible = false; }
   if (has('naadam')) { S.capy.rotation.z = Math.sin(time * 2.4) * 0.16; S.capy.position.y = 0.42 + Math.abs(Math.sin(time * 2.4)) * 0.12; if ((S.party = (S.party ?? 0) - dt) > 0 && Math.random() < dt * 14) fx.burst(16, V(P.stage.x + Math.random() * 5 - 2.5, 4.5, P.stage.z), pick([0xffd84d, 0xff5a7a, 0x4fc3ff, 0x5fe08a]), 3, 1.6); }
   for (let i = flying.length; i--;) { const f = flying[i]; f.t += dt / 0.28; if (f.t >= 1) { scene.remove(f.m); flying.splice(i, 1); continue; } f.m.position.lerpVectors(f.from, f.to(), f.t); f.m.position.y += Math.sin(f.t * Math.PI) * 1.1; }
-  fx.update(dt);
-  followers.textContent = `${S.followers.toLocaleString('en').replace(/,/g, ' ')} дагагч, vlog ${S.clips.length}/${Object.keys(CLIPS).length}`;
+  fx.update(dt); S.wind(time); S.alive(time); S.clouds.rotation.y = time * 0.004; dome.position.copy(camera.position);
+  followers.textContent = `${S.followers.toLocaleString('en').replace(/,/g, ' ')} ${L.followers}, vlog ${S.clips.length}/${Object.keys(CLIPS).length}`;
 
   let fov = 40;
   if (title) {
@@ -566,6 +621,9 @@ function render(dt, time) {
     const tall = camera.aspect < 0.8, far = tall ? 3.7 : 2.5, side = tall ? 0.45 : 0.75, aim = tall ? 0.22 : 0.55;
     wantEye.set(hero.x + ux * far + uz * side, 1.55, hero.z + uz * far - ux * side); wantLook.set(hero.x + uz * aim - ux, big ? 1.75 : 1.25, hero.z - ux * aim - uz);
     eye.copy(wantEye); look.copy(wantLook);
+    // Камер, Маргад хоёрын хооронд орсон мал, хүнийг түр нууна
+    const hide = (o, q) => { if (q === p) return; const fx = q.x - hero.x, fz = q.z - hero.z, along = fx * ux + fz * uz; if (along > -0.7 && along < far + 2 && Math.abs(fx * uz - fz * ux) < 1.9) o.visible = false; };
+    for (const a of herd) hide(a.root, a); for (const b of buyers) hide(b.p.root, b); for (const h of helpers) hide(h.p.root, h); hide(dog.root, dog); hide(grandpa.root, P.grandpa);
   } else {
     const z = camera.aspect < 0.8 ? 1.36 : 1;
     wantEye.set(hero.x, 12.2 * z, hero.z + 10.4 * z); wantLook.set(hero.x, 0.4, hero.z - 0.6);

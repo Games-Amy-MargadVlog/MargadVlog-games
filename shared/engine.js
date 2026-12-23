@@ -59,7 +59,10 @@ function cameraError(e) {
  *      buttons: [[id, нэр]] - утасны товчнууд, stick: true - утасны зүүн талд хөдөлгөөний бариул, 'all' - дэлгэцийн хаана ч, хулганаар ч
  */
 export function createGame(cfg) {
+  // words: { 'Монгол үг': 'орчуулга' }
+  const tr = s => cfg.words?.[s] ?? s;
   document.body.insertAdjacentHTML('afterbegin', page(cfg));
+  if (cfg.words) for (const el of document.querySelectorAll('button, a.btn')) el.textContent = tr(el.textContent);
   document.body.classList.toggle('timed', !!(cfg.seconds || cfg.timer));
   const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem(`${cfg.id}.${k}`)) ?? d; } catch { return d; } },
@@ -103,6 +106,11 @@ export function createGame(cfg) {
     const avg = perf.sum / perf.n;
     perf.n = perf.sum = 0;
     if (avg < 26) return;
+    // sharp: дүрсийг хэт бүдгэрүүлэхгүй, оронд нь сүүдрийг унтраана
+    if (cfg.sharp) {
+      if (ratio > 1.5) { ratio = 1.5; resize(); } else if (!g.shadowsOff && avg > 34) { g.shadowsOff = true; scene.traverse(o => { if (o.isLight) o.castShadow = false; }); } else if (ratio > 1.25 && avg > 34) { ratio = 1.25; resize(); }
+      return;
+    }
     if (ratio > 1) { ratio = Math.max(1, ratio - 0.5); resize(); } else if (renderer.shadowMap.enabled && !g.shadowsOff) {
       g.shadowsOff = true;
       scene.traverse(o => { if (o.isLight) o.castShadow = false; });
@@ -129,7 +137,7 @@ export function createGame(cfg) {
   function pause(on, text = 'Түр зогссон') {
     g.paused = on;
     $('pause').hidden = !on;
-    $('pauseText').textContent = text;
+    $('pauseText').textContent = tr(text);
   }
   let hud = '';
   function renderHud() {
@@ -266,7 +274,7 @@ export function createGame(cfg) {
   $('again').onclick = again;
   $('quit').onclick = $('exit').onclick = $('calQuit').onclick = quit;
   $('resume').onclick = () => { lostSince = null; pause(false); };
-  const muteLabel = () => { $('mute').textContent = sound.muted ? 'Дуу нээх' : 'Дуу хаах'; };
+  const muteLabel = () => { $('mute').textContent = tr(sound.muted ? 'Дуу нээх' : 'Дуу хаах'); };
   $('mute').onclick = () => { sound.setMuted(!sound.muted); store.set('muted', sound.muted); muteLabel(); $('mute').blur(); };
   muteLabel();
 
