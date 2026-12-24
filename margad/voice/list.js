@@ -243,4 +243,7 @@ export const FILES = [
   'mn/on14',
   'mn/on15',
   'mn/on16',
+  'mn/clip_naadam2',
+  'mn/clip_sar2',
+  'mn/wrestle2',
 ];
