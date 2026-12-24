@@ -39,7 +39,11 @@ section+section{margin-top:44px}
 .game p{margin:10px 0 20px}
 .game span{margin-top:auto;align-self:flex-start;background:#e23a16;color:#fff;font-weight:700;padding:14px 28px;border-radius:14px}
 .game:hover span{background:#c22e0e}
-.game:focus-visible{outline:4px solid #ffd23c;outline-offset:4px}
+.social{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:18px}
+.social a{display:flex;align-items:center;justify-content:center;gap:12px;min-height:64px;padding:12px 20px;background:#fff;border-radius:18px;color:inherit;font-size:20px;font-weight:700;text-decoration:none}
+.social a:hover{background:#e6f1fb}
+.social svg{flex:none;width:36px;height:36px}
+.social a:focus-visible,.game:focus-visible{outline:4px solid #ffd23c;outline-offset:4px}
 </style>
 <link rel="manifest" href="/manifest.webmanifest?v=4">
 <meta name="theme-color" content="#1d78cc">
@@ -153,6 +157,14 @@ section+section{margin-top:44px}
       <span>Эхлэх</span>
     </div>
   </a>
+</div>
+</section>
+<section aria-labelledby="social">
+<h2 class="group" id="social">Margad Vlog-ийн бичлэгүүд</h2>
+<div class="social">
+  <a href="https://www.youtube.com/@margadvlog" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="5" width="34" height="26" rx="8" fill="#e0201b"/><path d="M14 12l11 6-11 6z" fill="#fff"/></svg>YouTube</a>
+  <a href="https://www.facebook.com/share/1CvPDjJbQ7/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="#1767d8"/><path d="M24 10h-2.5a4 4 0 0 0-4 4v15M12.5 19H23" fill="none" stroke="#fff" stroke-width="4"/></svg>Facebook</a>
+  <a href="https://www.instagram.com/margadvlog" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#c22f86"/><rect x="8" y="8" width="20" height="20" rx="6" fill="none" stroke="#fff" stroke-width="3"/><circle cx="18" cy="18" r="4.5" fill="none" stroke="#fff" stroke-width="3"/><circle cx="24" cy="12" r="1.6" fill="#fff"/></svg>Instagram</a>
 </div>
 </section>
 </main>
