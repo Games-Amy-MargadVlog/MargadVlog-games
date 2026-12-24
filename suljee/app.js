@@ -1,12 +1,11 @@
 // Үгийн сүлжээ: 15 түвшин. Нүдийг дарж үгээ сонгоод, үсгүүдээр бөглөнө. Мэдэхгүй бол «Дөхүүлэх» нэг үсэг нээнэ (түвшин бүрд ганц удаа).
 import { LEVELS } from './levels.js';
 import { PIC, pic, svg, mimi, ICON } from '../shared/learn/art.js';
-import { WORDS, wordId } from '../shared/learn/words.js';
 import { $, el, say, voice, sound, ding, oops, confetti, friends, topBar, shuffle, store, wait } from '../shared/learn/kit.js';
 
 const app = $('#app'), bar = topBar(), COLOR = ['#2369b8', '#d8432b', '#1d7a63', '#c4701a', '#7a4fa3', '#c23a78', '#14523a', '#8a5a2c', '#1f86a8', '#2a3a8c', '#0f6b6b', '#3b2a78', '#a83232', '#6b7a1a', '#1b2447'];
 const ABC = 'абвгдеёжзийклмноөпрстуүхцчшыьэюя', EXTRA = [0, 0, 0, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 7, 7];   // нэмэлт төөрөгдүүлэх үсэг
-const SPOKEN = Object.fromEntries([3, 4, 5].flatMap(n => WORDS[n].map(([w], i) => [w.replaceAll('-', ''), wordId(n, i)])));   // Маргадын бичсэн үг байвал сонсгоно
+const PRAISE = ['Сайн байна!', 'Зөв!', 'Мундаг байна!', 'Гоё байна!'];
 let stars = store.get('ugs.stars', {}), run = 0, G = null;
 const scene = () => { run++; voice.stop(); app.replaceChildren(); G = null; scrollTo(0, 0); return run; };
 const button = (cls, html, fn, label) => { const b = el('button', cls, html); b.onclick = fn; if (label) b.setAttribute('aria-label', label); return b; };
@@ -99,9 +98,14 @@ async function check() {
   }
   settle(v); for (const q of G.words) if (!q.done && !nextCell(q) && q.at.every((k, i) => G.cells.get(k).has === q.w[i])) settle(q);
   part(); draw(); paint(); v.at.forEach((k, i) => setTimeout(() => { if (me !== run) return; ding(i); G.cells.get(k).b.classList.add('pop'); }, i * 70));
-  await wait(v.w.length * 70 + 150); if (me !== run) return; if (SPOKEN[v.w]) await say(SPOKEN[v.w], 250); else await wait(350); if (me !== run) return;
+  await wait(v.w.length * 70 + 150); if (me !== run) return; praise(); await wait(450); if (me !== run) return;
   G.busy = false; const left = G.words.filter(q => !q.done); if (!left.length) { finish(); return; }
   select(left.find(q => q.at.some(k => v.at.includes(k))) ?? left[0]);
+}
+/** Үг бүрд магтаал гарна. Таасан үгийг өөрийг нь хэлэхгүй, Маргад гурван үг тутамд нэг магтана. */
+function praise() {
+  const n = G.words.filter(v => v.done).length, b = el('div', 'praise', PRAISE[n % PRAISE.length]); b.setAttribute('role', 'status'); G.rug.append(b); setTimeout(() => b.remove(), 1300);
+  if (n % 3 === 0 && n < G.words.length) voice.say(n % 2 ? 'right' : 'yay').catch(() => {});
 }
 function finish() {
   const { n, help, words } = G, got = help ? 2 : 3, last = n === LEVELS.length - 1; stars[n] = Math.max(stars[n] ?? 0, got); store.set('ugs.stars', stars); store.set('ugs.part', null);

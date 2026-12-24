@@ -25,6 +25,7 @@
 .grid{display:grid;position:relative;gap:3px}
 .cell{border-radius:18%;background:var(--paper);font:800 calc(var(--c)*.56)/1 Montserrat,Rubik,sans-serif;width:var(--c);height:var(--c);box-shadow:0 3px 0 rgba(10,16,40,.35);text-transform:uppercase}
 .cell.word{background:#ffe9a6}.cell.next{background:var(--gold);outline:3px solid var(--ink);outline-offset:-3px}
+.praise{position:absolute;left:50%;top:-32px;translate:-50% 0;background:var(--gold);color:#1b2447;font-weight:800;font-size:22px;white-space:nowrap;border-radius:99px;padding:7px 20px;box-shadow:var(--fall);pointer-events:none;z-index:2;animation:praise 1.3s ease-out both}@keyframes praise{0%{opacity:0;transform:scale(.6)}18%{opacity:1;transform:scale(1.08)}30%,80%{opacity:1;transform:none}100%{opacity:0}}
 .cell.done{background:#cdeebd;color:#1c5a2b}.cell.help{color:var(--red)}.cell.bad{animation:no .4s;background:#ffc9bd}.cell.pop{animation:pop .4s ease-out}@keyframes pop{50%{transform:scale(1.2)}}
 .side{display:flex;flex-direction:column;gap:14px;align-self:center}
 .clue{background:var(--paper);border-radius:26px;box-shadow:var(--fall);padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;min-height:118px}
