@@ -329,13 +329,15 @@ if (W) {
 for (const b of Object.values(BEAST)) { b.g = b.geo(); b.w = b.wool?.(); }
 const two = (k, n, id) => Array.from({ length: n }, () => [k, () => has(id)]);
 const HERD = W ? [['hay', () => true, P.hay], ...[[-5, 16.4], [-1.6, 18.2], [2.2, 16.6], [5.4, 17.8]].map(([x, z]) => ['ice', () => has('tea'), { x, z }]), ['sack', () => has('knit'), P.sack], ['flour', () => has('buuz'), P.flour], ['sheep', () => true], ['sheep', () => true], ...two('sheep', 2, 'sheep3'), ...two('cow', 2, 'cow'), ...two('goat', 3, 'goat'), ...two('horse', 2, 'horse'), ...two('camel', 1, 'camel')] : [['sheep', () => true], ['sheep', () => true], ['sheep', () => has('sheep3')], ['sheep', () => has('sheep3')], ['cow', () => has('cow')], ['cow', () => has('cow2')], ['cow', () => has('cow2')], ['goat', () => has('goat')], ['goat', () => has('goat')], ['goat', () => has('goat')], ['mare', () => has('mare')], ['mare', () => has('mare')], ['mare', () => has('mare')], ['camel', () => has('camel')], ['camel', () => has('camel')]];
+const drawPlate = (c, w, h, text) => { c.fillStyle = '#12281f'; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 18); c.fill(); c.fillStyle = '#fff'; c.font = '700 34px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText(text, w / 2, 45, w - 24); };
 const herd = HERD.map(([kind, on, at]) => {
   const b = BEAST[kind], root = new THREE.Group(), [x, z, w, d] = at ? [at.x, at.z, 0, 0] : FIELDS[kind]; scene.add(root);
   const legs = { value: new THREE.Vector2(Math.random() * 6, 0) }; add(b.g, root, softMaterial({ legs })); const wool = b.w && add(b.w, root); blob(root, b.h * 0.42, 1.5);
   const s = sign(96, 96, 0.8); s.position.y = b.h; root.add(s);
   s.draw('i', (c, W, H) => { bubble(c, W, H); icon(c, b.make, 14, 4, 68); });
-  const a = { kind, on, root, wool, s, legs, fixed: !!at, x: x + (Math.random() - 0.5) * w * 1.6, z: z + (Math.random() - 0.5) * d * 1.6, a: Math.random() * 6, ready: 1, prog: 0, wait: Math.random() * 3, make: b.make };
+  const a = { kind, on: () => on() && !a.gone, hunger: 0, sick: 0, root, wool, s, legs, fixed: !!at, x: x + (Math.random() - 0.5) * w * 1.6, z: z + (Math.random() - 0.5) * d * 1.6, a: Math.random() * 6, ready: 1, prog: 0, wait: Math.random() * 3, make: b.make };
   if (at) a.a = kind === 'ice' ? x : 0; else if (W) { a.ready = 0; a.fed = false; }
+  if (at && X.at[kind] && kind !== 'ice') { a.name = sign(300, 64, 0.42); a.name.position.y = b.h + 0.75; root.add(a.name); a.name.draw('n', (c, w, h) => drawPlate(c, w, h, GOODS[b.make].name)); }
   a.tx = a.x; a.tz = a.z; return a;
 });
 /** Зочин тал: байрлалыг эзэн талаас ирсэн мэдээгээр зөөлөн дагуулна. */
@@ -344,19 +346,21 @@ function puppet(a, dt) {
   a.x += dx * k; a.z += dz * k; a.a += wrap(n[2] - a.a) * (1 - Math.exp(-dt * 12)); a.v = d > 6 || d < 0.03 ? 0 : Math.min(10, d * k / dt); return a.v;
 }
 const hungry = a => W && !a.fixed && !a.fed && a.ready < 1 && !a.lost && !a.safe && a.root.visible;
+/** Шуурга, өлсгөлөнд алдагдсан малыг тэмдэглэнэ. Мөнгөөр буцааж авч болно. */
+function setGone(list) { S.gone = list.filter((i, n) => Number.isInteger(i) && herd[i] && !herd[i].fixed && list.indexOf(i) === n); herd.forEach((a, i) => { a.gone = S.gone.includes(i); }); }
 function graze(a, dt, time) {
   const b = BEAST[a.kind];
   if (a.fixed) {
     a.ready = Math.min(1, a.ready + dt / b.time); a.prog = Math.max(0, a.prog - dt * 0.5);
     a.root.position.set(a.x, 0, a.z); a.root.rotation.y = a.a; if (a.kind === 'ice') a.root.scale.setScalar(0.35 + a.ready * 0.65);
-    a.s.visible = a.kind !== 'hay' && a.ready >= 1 && !S.rec && a !== S.aim && !S.storm; return;
+    if (a.name) a.name.visible = !S.rec && dist(hero, a) < 5; a.s.visible = a.kind !== 'hay' && a.ready >= 1 && !S.rec && a !== S.aim && !S.storm; return;
   }
   const [x, z, w, d] = FIELDS[a.kind];
   if (!W || a.fed) a.ready = Math.min(1, a.ready + dt / b.time);
   if (a.lost || a.safe) { stray(a, dt, time); return; }
   a.prog = Math.max(0, a.prog - dt * 0.5);
   let v = 0;
-  if (guest()) v = puppet(a, dt) > 0.25 ? 0.7 : 0; else if (a.held > 0) a.held -= dt; else if ((a.wait -= dt) <= 0) {
+  if (guest()) v = puppet(a, dt) > 0.25 ? 0.7 : 0; else if (a.sick) v = 0; else if (a.held > 0) a.held -= dt; else if ((a.wait -= dt) <= 0) {
     const dx = a.tx - a.x, dz = a.tz - a.z;
     if (Math.hypot(dx, dz) < 0.2) { a.wait = 2 + Math.random() * 5; a.tx = x + (Math.random() - 0.5) * 2 * w; a.tz = z + (Math.random() - 0.5) * 2 * d; } else {
       a.a += clamp(wrap(Math.atan2(-dx, -dz) - a.a), -2.5 * dt, 2.5 * dt); v = Math.hypot(a.x - x, a.z - z) > Math.hypot(w, d) + 1.5 ? 3.4 : 0.7; a.x -= Math.sin(a.a) * v * dt; a.z -= Math.cos(a.a) * v * dt;
@@ -364,13 +368,13 @@ function graze(a, dt, time) {
     }
     for (const o of herd) if (o !== a && o.root.visible) { const q = dist(a, o), m = 1.3; if (q < m && q > 0) { a.x += (a.x - o.x) / q * (m - q) * 2 * dt; a.z += (a.z - o.z) / q * (m - q) * 2 * dt; } }
   }
-  a.root.position.set(a.x, v ? Math.abs(Math.sin(a.legs.value.x)) * 0.04 : 0, a.z);
+  a.root.position.set(a.x, a.sick ? -0.22 : v ? Math.abs(Math.sin(a.legs.value.x)) * 0.04 : 0, a.z);
   a.root.rotation.set(0, a.a, v ? Math.sin(time * 7) * 0.03 : 0);
   a.legs.value.x += dt * 7; a.legs.value.y += ((v ? 0.5 : 0) - a.legs.value.y) * Math.min(1, dt * 8);
   if (a.wool) a.wool.scale.setScalar(W ? 1.04 : 0.45 + a.ready * 0.57);
   const eat = hungry(a);
-  if (W) a.s.draw(eat ? 'eat' : 'i', (c, W2, H2) => { bubble(c, W2, H2, eat ? '#ffe3dc' : '#fff'); icon(c, eat ? 'uvs' : b.make, 14, 4, 68); });
-  a.s.visible = (a.ready >= 1 || eat) && !S.rec && a !== S.aim && (S.view === 'top' || dist(a, hero) < 15);
+  if (W) a.s.draw(eat ? 'eat' + a.sick : 'i', (c, W2, H2) => { bubble(c, W2, H2, a.sick ? '#ff9c8a' : eat ? '#ffe3dc' : '#fff'); icon(c, eat ? 'uvs' : b.make, a.sick ? 2 : 14, 4, a.sick ? 58 : 68); if (a.sick) { c.fillStyle = '#12281f'; c.font = '800 40px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText(a.sick, W2 - 24, 52); } });
+  a.s.visible = (a.ready >= 1 || eat) && !S.rec && a !== S.aim && (a.sick || S.view === 'top' || dist(a, hero) < 15);
   a.s.position.y = b.h + Math.sin(time * 3 + a.x) * 0.06;
 }
 
@@ -421,7 +425,6 @@ function giveWay(dt) {
 }
 
 // ---------- Боловсруулах цэгүүд ----------
-const drawPlate = (c, w, h, text) => { c.fillStyle = '#12281f'; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 18); c.fill(); c.fillStyle = '#fff'; c.font = '700 34px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText(text, w / 2, 45, w - 24); };
 const post = (x, z, h = 0.5) => cyl(0.05, 0.05, h, 0x9a6f42, { x, y: h / 2, z }, 6);
 const WINTER_STATIONS = [
   { id: 'tea', on: () => has('tea'), pos: P.rack, take: 'mos', make: 'tsai', need: 1, time: 1.9, geo: () => [cyl(0.55, 0.62, 0.7, 0x3b414b, { y: 0.42 }, 20), box(0.42, 0.3, 0.1, 0xff8a24, { y: 0.4, z: 0.58 }), box(0.3, 0.18, 0.12, 0xffd84d, { y: 0.36, z: 0.59 }), cyl(0.7, 0.45, 0.32, 0x23272e, { y: 0.9 }, 22), cyl(0.62, 0.62, 0.03, 0xe2b48a, { y: 1.05 }, 22), cyl(0.09, 0.09, 1.7, 0x3b414b, { x: 0, y: 1.5, z: -0.62 }, 10), cyl(0.03, 0.03, 0.8, 0xc99a62, { x: 0.35, y: 1.35, rz: -0.5 }, 7)] },
@@ -527,12 +530,12 @@ if (W) {
 
 if (W) add(merge([ball(0.6, 0x2458a8, { y: 0.8, sx: 0.8, sy: 1.12, sz: 0.8 }, 22), cyl(0.485, 0.485, 0.14, 0xffc63a, { y: 0.74 }, 22), box(0.08, 0.55, 0.05, 0xffc63a, { x: 0.1, y: 1.12, z: 0.42, rz: 0.4, rx: -0.45 }), cyl(0.33, 0.37, 0.13, 0x6a4a34, { y: 1.88 }, 18), cone(0.3, 0.3, 0x2458a8, { y: 2.08 }, 18), box(0.95, 0.05, 0.28, 0x8fd0ff, { y: 1.12, z: 0.72, rx: 0.3 }), ...[-1, 1].map(k => box(0.1, 0.5, 0.26, 0x8fd0ff, { x: k * 0.45, y: 0.88, z: 0.74 }))]), S.capy);
 // ---------- Худалдаж авах тэмдэг ----------
-const pads = UPGRADES.map(u => {
+const makePad = u => {
   const t = canvasTexture(320, 256, () => {}), c = t.image.getContext('2d');
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2.75, 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.position.set(u.x, 0.05, u.z); scene.add(m);
-  return { ...u, m, draw() {
-    const left = Math.ceil(u.cost - (S.paid[u.id] || 0)), can = S.money >= left, key = left + '|' + can;
+  return Object.assign(u, { m, draw() {
+    const left = Math.ceil(u.cost - (S.paid[u.id] || 0)), can = S.money >= left, key = left + '|' + can + u.name;
     if (this.key === key) return; this.key = key;
     c.clearRect(0, 0, 320, 256); c.fillStyle = can ? 'rgba(18,129,79,.92)' : 'rgba(18,40,31,.72)'; c.beginPath(); c.roundRect(10, 10, 300, 236, 34); c.fill();
     const f = 1 - left / u.cost; if (f > 0) { c.save(); c.clip(); c.fillStyle = '#e0a800'; c.fillRect(10, 246 - 236 * f, 300, 236 * f); c.restore(); }
@@ -541,9 +544,12 @@ const pads = UPGRADES.map(u => {
     const w = u.name.split(' '), lines = []; for (const q of w) { if (lines.length && c.measureText(lines.at(-1) + ' ' + q).width < 262) lines[lines.length - 1] += ' ' + q; else lines.push(q); }
     lines.forEach((l, i) => c.fillText(l, 160, (lines.length > 1 ? 82 : 102) + i * 40, 264));
     c.fillStyle = '#ffd84d'; c.font = '800 44px Montserrat, Rubik, sans-serif'; c.fillText(money(left), 160, 200, 264); t.needsUpdate = true;
-  } };
-});
-const openPads = () => pads.filter(p => !has(p.id) && p.needs.every(has));
+  } });
+};
+const pads = UPGRADES.map(u => makePad({ ...u }));
+// Алдсан малаа буцааж авах тэмдэг. Эхний алдсан малыг санал болгоно.
+const PRICE = { sheep: 1000, goat: 1500, cow: 3000, horse: 3500, camel: 7000 }, back = makePad({ id: 'back', name: '', cost: 1, x: -4.6, z: -4.6, needs: [] }), allPads = [...pads, back];
+const openPads = () => { const q = pads.filter(p => !has(p.id) && p.needs.every(has)); if (S.gone?.length) { const k = herd[S.gone[0]].kind; back.name = `${X.back} ${X.beast[k]}`; back.cost = PRICE[k]; q.push(back); } return q; };
 
 const arrow = add(merge([cone(0.34, 0.55, 0xffd84d, { y: 0.27, rx: Math.PI }, 4), box(0.2, 0.42, 0.2, 0xffd84d, { y: 0.72 })]), scene, new THREE.MeshBasicMaterial({ vertexColors: true })); arrow.castShadow = false;
 const pointer = add(cone(0.24, 0.6, 0xffd84d, { rx: -Math.PI / 2, z: -1.15, y: 0.08, sy: 0.3 }, 3), scene, new THREE.MeshBasicMaterial({ vertexColors: true })); pointer.castShadow = false;
@@ -552,14 +558,15 @@ const flying = [];
 const fly = (k, from, to) => { const m = k === 'coin' ? new THREE.Mesh(coinGeo, coins.material) : itemMesh(k); m.position.copy(from); scene.add(m); flying.push({ m, from: from.clone(), to, t: 0 }); };
 
 // ---------- Хадгалалт ----------
-function save() { if (!guest()) store.set(SAVE, { money: Math.floor(S.money + S.pile), got: S.got, paid: S.paid, clips: S.clips, followers: S.followers, sold: S.sold, quiz: S.quiz, riddle: S.riddle, star: S.star, snowed: S.snowed, wins: S.wins }); }
+function save() { if (!guest()) store.set(SAVE, { money: Math.floor(S.money + S.pile), got: S.got, paid: S.paid, clips: S.clips, followers: S.followers, sold: S.sold, quiz: S.quiz, riddle: S.riddle, star: S.star, snowed: S.snowed, wins: S.wins, gone: S.gone, rich: S.rich, stormed: S.stormed }); }
 addEventListener('pagehide', () => { if (g.mode === 'play') save(); });
 function start() {
   for (const b of herd) b.net = null; for (const h of [...helpers, ...buyers]) h.net = null;
   if (S.live) save();
-  S.storm = null; S.stormIn = 45; S.game = null; S.boneIn = 0; S.sx = S.sz = 0; duel.hidden = fest.hidden = true; S.guest = null; S.guestIn = 2; S.teaIn = 0; S.boost = 0; S.stageIn = 3; S.shootIn = 3; dog.root.visible = true; for (const a of herd) { a.lost = a.safe = a.follow = false; if (W && !a.fixed) { a.fed = false; a.ready = 0; } }
+  S.storm = null; S.stormIn = 120; S.game = null; S.boneIn = 0; S.sx = S.sz = 0; duel.hidden = fest.hidden = true; S.guest = null; S.guestIn = 2; S.teaIn = 0; S.boost = 0; S.stageIn = 3; S.shootIn = 3; dog.root.visible = true; for (const a of herd) { a.lost = a.safe = a.follow = a.home = false; a.hunger = a.sick = 0; if (W && !a.fixed) { a.fed = false; a.ready = 0; } }
   const d = guest() ? null : store.get(SAVE, null);
-  Object.assign(S, { money: 0, got: {}, paid: {}, clips: [], followers: 0, sold: 0, quiz: 0, riddle: 0, star: 0, snowed: 0, wins: 0 }, d, { pile: 0, hint: '', live: false, rec: 0, card: false, spawn: 0, askIn: 25, riddleIn: 12, snowIn: 6, dig: null, saveIn: 5, t: 0, tune: 0, payT: 0 });
+  Object.assign(S, { money: 0, got: {}, paid: {}, clips: [], followers: 0, sold: 0, quiz: 0, riddle: 0, star: 0, snowed: 0, wins: 0, gone: [], rich: 0, stormed: 0 }, d, { pile: 0, hint: '', live: false, rec: 0, card: false, spawn: 0, askIn: 25, riddleIn: 12, snowIn: 6, dig: null, saveIn: 5, t: 0, tune: 0, payT: 0 });
+  setGone(W && Array.isArray(S.gone) ? S.gone : []); S.bigIn = 0; S.fetch = 0;
   for (const q of drifts) q.left = q.show = 0;
   closeCard(); rec.hidden = true; document.body.classList.remove('rec');
   for (const k of KINDS) stock[k] = 0;
@@ -579,9 +586,13 @@ function apply() {
   helpers.forEach(h => { h.p.root.visible = has(h.id) || h === emee; });
   shed.visible = has('shed'); mat2.visible = has('shagai'); if (W) { shed.visible &&= W; } newger.visible = has('newger'); stage.visible = crowd.visible = has('naadam'); range.visible = !W && has('naadam'); for (const p of [...visitors, ...fans]) p.root.visible = has(p.need);
   hero.cap = 4 + (has('bag1') ? 4 : 0) + (has('bag2') ? 6 : 0); hero.speed = has('shoes') ? 6.6 : 5;
-  const open = openPads(); for (const p of pads) p.m.visible = open.includes(p);
+  const open = openPads(); for (const p of allPads) p.m.visible = open.includes(p);
 }
 function buy(p) {
+  if (p === back) {
+    const a = herd[S.gone[0]]; delete S.paid.back; Object.assign(a, { hunger: 0, sick: 0, fed: true, lost: false, safe: false, home: false, follow: false, wait: 1, x: p.x, z: p.z }); [a.tx, a.tz] = FIELDS[a.kind]; setGone(S.gone.slice(1)); apply(); save();
+    fx.burst(40, V(p.x, 1, p.z), 0xffd84d, 3, 1); sound.trick(); g.toast(`${X.backDone} ${X.beast[a.kind]}`); voice.say('yay', { gap: 25 }); return;
+  }
   S.got[p.id] = true; delete S.paid[p.id];
   apply(); save();
   fx.burst(60, V(p.x, 1, p.z), 0xffd84d, 4, 1); sound.trick();
@@ -607,7 +618,7 @@ const nearStall = a => Math.abs(a.x - 12) < 2.1 && a.z > -2.9 && a.z < 4.9 && a.
 function room(a, h) {
   if (!h.fixed) return true;
   const n = a.stack.filter(k => k === h.make).length;
-  if (h.kind === 'hay') return n < herd.filter(hungry).length;
+  if (h.kind === 'hay') return n < herd.filter(hungry).reduce((t, q) => t + (q.sick || 1), 0);
   const s = stations.find(q => q.take === h.make); return n < s.max - s.inn;
 }
 /** only: туслагч зөвхөн очсон газраа ажиллана. */
@@ -618,7 +629,7 @@ function work(a, dt, only) {
     if (best) { a.busy = best; best.held = 0.4; best.prog += dt * (1 / 0.6 + 0.5); if (best.prog >= 1) { best.prog = best.ready = 0; best.fed = false; give(a, best.make, V(best.x, 1, best.z)); fx.burst(8, V(best.x, 1, best.z), 0xffffff, 1.4, 0.5); if (a.player && best.kind === 'sheep') sound.tone(520, 430, 0.28, 0.06, 'sawtooth'); } }
   }
   if (a.cool > 0) return;
-  if (W && a.stack.includes('uvs')) for (const h of herd) if (hungry(h) && dist(a, h) < 2 && (!only || only === h)) { drop(a, 'uvs', V(h.x, 0.6, h.z)); h.fed = true; h.held = 1.2; fx.burst(6, V(h.x, 1.4, h.z), 0xff7a9a, 1.4, 0.7); return; }
+  if (W && a.stack.includes('uvs')) for (const h of herd) if (hungry(h) && dist(a, h) < 2 && (!only || only === h)) { drop(a, 'uvs', V(h.x, 0.6, h.z)); h.hunger = 0; if (h.sick) { if (--h.sick) { a.cool = 0.45; return; } sound.star(3); g.toast(`${X.healed} ${X.beast[h.kind]}`); } h.fed = true; h.held = 1.2; fx.burst(6, V(h.x, 1.4, h.z), 0xff7a9a, 1.4, 0.7); return; }
   for (const s of stations) if (s.on() && (!only || only === s) && dist(a, s.pos) < 2.35) {
     if (s.inn < s.max && a.stack.includes(s.take)) { drop(a, s.take, V(s.pos.x - 1.4, 0.6, s.pos.z)); s.inn++; return; }
     if (s.out > 0 && a.stack.length < a.cap && (!only || !a.stack.includes(s.take))) { s.out--; give(a, s.make, V(s.pos.x + 1.4, 0.6, s.pos.z)); return; }
@@ -663,17 +674,37 @@ function move(a, dir, v, dt) { a.a += clamp(wrap(dir - a.a), -11 * dt, 11 * dt);
 // ---------- Цасан шуурга ----------
 const flock = () => herd.filter(a => a.lost);
 function beginStorm() {
-  const all = herd.filter(a => !a.fixed && a.root.visible).sort(() => Math.random() - 0.5).slice(0, Math.min(7, 2 + Object.keys(S.got).length / 2 | 0));
+  const out = herd.filter(a => !a.fixed && a.root.visible), all = out.filter(a => !a.sick).sort(() => Math.random() - 0.5).slice(0, Math.min(7, 2 + Object.keys(S.got).length / 2 | 0));
   for (const a of all) {
     let x, z, n = 0; do { x = -17 + Math.random() * 26; z = -8 + Math.random() * 21; } while (n++ < 60 && (Math.hypot(x - P.shed.x, z - P.shed.z) < 6 || solids.some(s => Math.hypot(x - s[0], z - s[1]) < s[2] + 0.9) || all.some(b => b !== a && b.lost && Math.hypot(b.x - x, b.z - z) < 4)));
-    Object.assign(a, { lost: true, safe: false, follow: false, x, z });
+    Object.assign(a, { lost: true, safe: false, follow: false, home: false, lead: null, x, z });
   }
-  S.storm = { t: 75, n: all.length }; S.said = 'storm'; S.sayIn = 8; warn();
+  // Төөрөөгүй мал өөрсдөө хороондоо гүйж орно: гадаа үлдсэн мал бүр дагадаг
+  out.filter(a => !a.lost).forEach((a, i) => Object.assign(a, { safe: true, home: true, follow: false, inside: false, tx: P.shed.x - 1.5 + (i % 4), tz: P.shed.z - 0.9 + Math.floor(i / 4) * 1.4 }));
+  S.storm = { t: 100, n: all.length }; S.said = 'storm'; S.sayIn = 8; warn();
 }
 /** Эхлээд сүртэй дохио, дараа нь Маргад хэлнэ. */
 function warn() {
   g.toast(L.storm); S.howlIn = 7; if (sound.ctx) alarm(sound.ctx, sound.noise, sound.out);
   setTimeout(() => { if (S.storm && g.mode === 'play') voice.say('storm'); }, 2700);
+}
+/** Малыг хотноос хасна. Тоглоом гацахгүйн тулд хоёр хонь үргэлж үлдэнэ. */
+function lose(list) {
+  const out = []; for (const a of list) { if (a.kind === 'sheep' && herd.filter(b => b.kind === 'sheep' && b.on()).length <= 2) continue; a.gone = true; a.sick = a.hunger = 0; out.push(a); }
+  if (out.length) { setGone([...S.gone, ...out.map(a => herd.indexOf(a))]); apply(); } return out;
+}
+function gone(list, text) {
+  const n = {}; for (const a of list) n[a.kind] = (n[a.kind] ?? 0) + 1; const names = Object.entries(n).map(([k, v]) => `${v} ${X.beast[k]}`).join(', ');
+  sound.tone(420, 180, 0.7, 0.12, 'triangle'); if (S.card || S.game || S.rec > 0) g.toast(`${X.lost} ${names}`); else card(`${X.lost} ${names}`, text);
+}
+/** Өвс олон минут аваагүй мал ядарч хэвтэнэ, 3 өвсөөр тэнхэрнэ. Огт тоохгүй бол өвөө асрахаар авч явна. */
+const FAINT = 300, TAKEN = 240;
+function hunger(dt) {
+  if (S.storm || S.sold < 6) return;
+  for (const a of herd) if (hungry(a)) {
+    a.hunger += dt;
+    if (!a.sick && a.hunger > FAINT) { if (herd.filter(b => b.sick).length > 1) { a.hunger = FAINT; continue; } a.sick = 3; a.hunger = 0; g.toast(`${X.faint} ${X.beast[a.kind]}`); sound.tone(360, 240, 0.5, 0.1, 'triangle'); if (g.mode === 'play') voice.say('feed', { gap: 20 }); } else if (a.sick && a.hunger > TAKEN) { const q = lose([a]); if (q.length) { gone(q, X.takenWhy); save(); } else a.hunger = 0; }
+  }
 }
 /** Хүүхэд хороондоо ойртмогц дагаж явсан бүх мал өөрөө үргэлжлүүлэн орно. */
 function storm(dt) {
@@ -685,11 +716,12 @@ function storm(dt) {
     if (near) { a.follow = true; a.lead = near; sound.tone(520, 430, 0.28, 0.06, 'sawtooth'); fx.burst(8, V(a.x, 1.6, a.z), 0xff7a9a, 1.5, 0.8); }
     if (a.follow && (dist(a, P.shed) < 2.6 || (led && dist(a, P.shed) < 7.5))) { const i = herd.filter(b => b.safe).length; Object.assign(a, { lost: false, safe: true, follow: false, inside: false, tx: P.shed.x - 1.5 + (i % 4), tz: P.shed.z - 0.9 + Math.floor(i / 4) * 1.4 }); sound.star(i); fx.burst(14, V(a.x, 1.5, a.z), 0xffd84d, 2, 0.8); }
   }
-  q.t -= dt; const left = flock().length; if (left && q.t > 0) return;
-  const saved = q.n - left, prize = saved * (150 + Object.keys(S.got).length * 60);
-  for (const a of herd) if (a.lost || a.safe) { a.lost = a.safe = a.follow = false; a.fed = true; a.wait = 1; const f = FIELDS[a.kind]; a.tx = f[0]; a.tz = f[1]; }
-  S.storm = null; S.stormIn = 100; S.snowIn = Math.min(S.snowIn, 4); S.money += prize; S.followers += saved * 60; save();
-  if (left) g.toast(`${L.calm} +${money(prize)}`); else { sound.trick(); voice.say('saved'); g.toast(`${L.saved} +${money(prize)}`); fx.burst(60, V(P.shed.x, 2.4, P.shed.z), 0xffd84d, 4, 1.2); }
+  q.t -= dt; if (flock().length && q.t > 0) return;
+  // Дагаж явсан мал аврагдсанд тооцогдоно. Анхны шуурганд хөрш олж өгнө, дараагаас нь алдагдана.
+  const missing = S.stormed ? lose(flock().filter(a => !a.follow).slice(0, 3)) : [], left = missing.length, saved = q.n - flock().filter(a => !a.follow).length, prize = saved * (150 + Object.keys(S.got).length * 60);
+  for (const a of herd) if (a.lost || a.safe) { if (!a.home) { a.fed = true; a.hunger = 0; } a.lost = a.safe = a.follow = a.home = false; a.wait = 1; const f = FIELDS[a.kind]; a.tx = f[0]; a.tz = f[1]; }
+  S.storm = null; S.guide = null; S.stormed++; S.stormIn = 260 + Math.random() * 100; S.snowIn = Math.min(S.snowIn, 4); S.money += prize; S.followers += saved * 60; save();
+  if (left) { gone(missing, X.lostWhy); if (S.card === false) g.toast(`${L.calm} +${money(prize)}`); } else if (saved < q.n) g.toast(prize ? `${X.neighbor} +${money(prize)}` : X.neighbor); else { sound.trick(); voice.say('saved'); g.toast(`${L.saved} +${money(prize)}`); fx.burst(60, V(P.shed.x, 2.4, P.shed.z), 0xffd84d, 4, 1.2); }
 }
 
 // ---------- Шагайгаар морь уралдуулах ----------
@@ -745,13 +777,26 @@ function gers(dt) {
   if (S.teaIn <= 0 && S.sold >= 3 && !S.storm && dist(hero, DOOR) < 1.5) { S.teaIn = 60; S.boost = 25; sound.star(3); fx.burst(20, V(hero.x, 1.8, hero.z), 0xffe0b0, 1.8, 0.9); g.toast(L.tea); }
   return false;
 }
+const FOOD = ['tsai', 'buuz', 'suu', 'hoormog', 'aaruul', 'airag'], RICH = 100000, GIFT = 20000, BONUS = 10000, BIG = 200;
+const bigNews = () => { g.toast(`${X.big} ${S.guest.n} ${GOODS[S.guest.k].name.toLowerCase()}, +${money(BONUS)}`); sound.trick(); voice.say('guest'); };
+/** 100 000₮ хүрэхэд том шагнал. Үүнээс хойш хугацаатай том захиалга ирнэ: амжвал их ашиг, амжихгүй бол мөнгө хасна. */
+function wealth() {
+  if (S.rich || S.money < RICH || !has('newger') || S.storm || S.card) return;
+  S.rich = 1; S.bigIn = 0; S.money += GIFT; S.followers += 1000; save(); sound.trick(); fx.burst(120, V(hero.x, 2.4, hero.z), 0xffd84d, 5, 1.6); card(`${X.rich} +${money(GIFT)}`, X.richWhy);
+}
 function orders(dt) {
   if (!has('newger')) return;
-  if (!S.guest) { if ((S.guestIn -= dt) <= 0) S.guest = { k: pick(sells()), n: 2 + Math.floor(Math.random() * 3), cool: 0 }; return; }
+  if (S.guest && !sells().includes(S.guest.k)) S.guest = null;
+  if (!S.guest) {
+    if ((S.guestIn -= dt) > 0) return; const list = sells().filter(k => FOOD.includes(k)); if (!list.length) return; const k = pick(list);
+    if (S.rich && (S.bigIn = (S.bigIn ?? 0) - 1) < 0) { S.bigIn = 2; const made = stations.some(s => s.on() && s.make === k), n = made ? 7 : 2 * herd.filter(h => h.on() && h.make === k).length; S.guest = { k, n, cool: 0, t: BIG, big: true }; bigNews(); } else S.guest = { k, n: 2 + Math.floor(Math.random() * 3), cool: 0 };
+    return;
+  }
+  if (S.guest.big && !S.storm && (S.guest.t -= dt) <= 0) { const n = Math.min(8000, Math.floor(S.money / 1000) * 100); S.money -= n; S.guest = null; S.guestIn = 20; g.toast(`${X.late} −${money(n)}`); sound.tone(420, 160, 0.8, 0.14, 'triangle'); save(); return; }
   const q = S.guest; q.cool -= dt; const a = q.cool <= 0 && team().find(p => dist(p, GUEST) < 2 && p.stack.includes(q.k));
   if (a) {
     q.cool = 0.28; drop(a, q.k, V(GUEST.x, 1, GUEST.z - 0.6)); const pay = GOODS[q.k].price * 3; S.money += pay; q.sum = (q.sum ?? 0) + pay; fly('coin', V(GUEST.x, 1.2, GUEST.z - 0.6), () => V(a.x, 1.2, a.z)); sound.tone(980, 1320, 0.09, 0.08, 'triangle');
-    if (--q.n <= 0) { S.guest = null; S.guestIn = 14; S.followers += 150; g.toast(`${L.thanks} +${money(q.sum)}`); sound.trick(); fx.burst(30, V(GUEST.x, 2.2, GUEST.z), 0xff6a8a, 2.4, 1); save(); }
+    if (--q.n > 0) { if (!a.stack.includes(q.k)) g.toast(`${X.still} ${q.n} ${GOODS[q.k].name.toLowerCase()}`); } else { if (q.big) { S.money += BONUS; q.sum += BONUS; } S.guest = null; S.guestIn = 14; S.followers += 150; g.toast(`${L.thanks} +${money(q.sum)}`); sound.trick(); fx.burst(30, V(GUEST.x, 2.2, GUEST.z), 0xff6a8a, 2.4, 1); save(); }
   }
 }
 
@@ -828,10 +873,11 @@ function festival(dt, len) {
   return false;
 }
 /** Гэр, наадмын чимэг, амьд хөдөлгөөн. */
+const clock = t => `${Math.floor(Math.ceil(t) / 60)}:${String(Math.ceil(t) % 60).padStart(2, '0')}`;
 function liven(dt, time, title) {
   const play = !title && !S.rec && !S.game && !S.storm, q = S.game;
   cup.visible = play && S.teaIn <= 0 && S.sold >= 3; cup.position.y = 2.9 + Math.sin(time * 2.6) * 0.07;
-  order.visible = play && !!S.guest && has('newger'); if (order.visible) order.draw(S.guest.k + S.guest.n, (c, w, h) => { bubble(c, w, h, '#ffd84d'); icon(c, S.guest.k, 24, 14, 74); c.fillStyle = '#12281f'; c.font = '700 54px Rubik, sans-serif'; c.textAlign = 'left'; c.fillText('×' + S.guest.n, 114, 70); });
+  order.visible = play && !!S.guest && has('newger'); if (order.visible) order.draw(S.guest.k + S.guest.n + (S.guest.big ? '|' + Math.ceil(S.guest.t) : ''), (c, w, h) => { const q = S.guest; bubble(c, w, h, q.big ? (q.t < 45 ? '#ff9c8a' : '#ffb84d') : '#ffd84d'); icon(c, q.k, 24, q.big ? 6 : 14, q.big ? 62 : 74); c.fillStyle = '#12281f'; c.font = `700 ${q.big ? 44 : 54}px Rubik, sans-serif`; c.textAlign = 'left'; c.fillText('×' + q.n, 114, q.big ? 50 : 70); if (q.big) { c.font = '700 28px Rubik, sans-serif'; c.fillText(clock(q.t), 114, 82); } });
   badge[0].visible = play && has('naadam') && S.stageIn <= 0; badge[1].visible = play && !W && has('naadam') && S.shootIn <= 0;
   if (has('newger')) visitors.forEach((p, i) => walk(p, 0, dt, false, !!S.guest && Math.sin(time * 0.8 + i * 3) > 0));
   if (!has('naadam')) return;
@@ -868,7 +914,10 @@ function festCam(k) {
 function extras() {
   S.extra = null; if (S.storm || S.sold < 6) return;
   const free = !S.aim || !openPads().length;
-  if (S.guest && has('newger') && hero.stack.includes(S.guest.k)) { S.extra = 'guest'; S.aim = GUEST; S.hint = `${L.guest} ${GOODS[S.guest.k].name}`; } else if (free && has('naadam') && S.stageIn <= 0 && S.pile <= 1500) { S.extra = W ? 'eat' : 'wrestle'; S.aim = { x: P.stage.x, z: P.stage.z + 3.7 }; S.hint = W ? L.stageW : L.stage; }
+  if (S.guest && has('newger') && hero.stack.includes(S.guest.k)) { S.extra = 'guest'; S.aim = GUEST; S.hint = `${L.guest} ${GOODS[S.guest.k].name}`; return; }
+  // Зочин дээр хоосон гар очвол хүссэн барааг нь хаанаас авахыг сум зааж өгнө
+  if (S.guest && has('newger') && S.t < S.fetch) { const at = source(S.guest.k); if (at) { S.extra = 'guest'; S.aim = at; S.hint = `${L.guest} ${GOODS[S.guest.k].name}`; return; } }
+  if (free && has('naadam') && S.stageIn <= 0 && S.pile <= 1500) { S.extra = W ? 'eat' : 'wrestle'; S.aim = { x: P.stage.x, z: P.stage.z + 3.7 }; S.hint = W ? L.stageW : L.stage; }
 }
 
 // ---------- Морь унах ----------
@@ -943,14 +992,15 @@ function chase(a, tx, tz, v, dt, stop) {
 }
 
 const PATIENCE = 80, TIP = 0.3;
+function source(k) {
+  if (hero.stack.length >= hero.cap) return null;
+  const s = stations.find(q => q.on() && q.make === k); if (s?.out > 0 || (s && hero.stack.includes(s.take) && s.inn < s.max)) return s.pos;
+  const from = s ? s.take : k; return herd.filter(h => h.root.visible && h.make === from && h.ready >= 1 && !h.lost && !h.safe).sort((p, q) => dist(hero, p) - dist(hero, q))[0] ?? s?.pos ?? null;
+}
 /** Худалдан авагчийн хүссэн, лангуун дээр алга байгаа бараа одоо хаанаас олдох вэ. */
 function wanted() {
   for (const b of buyers) if (b.state === 'wait' && !stock[b.kind]) {
-    const k = b.kind; if (hero.stack.includes(k)) return { k, at: { x: 10.6, z: 1 } };
-    if (hero.stack.length >= hero.cap) continue;
-    const s = stations.find(q => q.on() && q.make === k); if (s?.out > 0) return { k, at: s.pos };
-    if (s && hero.stack.includes(s.take) && s.inn < s.max) return { k, at: s.pos };
-    const from = s ? s.take : k, a = herd.filter(h => h.root.visible && h.make === from && h.ready >= 1 && !h.lost && !h.safe).sort((p, q) => dist(hero, p) - dist(hero, q))[0]; if (a) return { k, at: a };
+    const k = b.kind; if (hero.stack.includes(k)) return { k, at: { x: 10.6, z: 1 } }; const at = source(k); if (at) return { k, at };
   }
   return null;
 }
@@ -1058,19 +1108,28 @@ function redress() {
   redress();
 }
 let sideKey = '', whyKey = '';
+let tip = null, tipT = 0;
 function side() {
   moodBtn.hidden = roomBtn.hidden = !S.room; if (!S.room || g.mode !== 'play') moods.hidden = true; if (S.room) { const t = `👫 ${mates.size + 1}`; if (roomBtn.textContent !== t) roomBtn.textContent = t; }
   // Лангуун дээрх бүх захиалга нэг дор. Зочны захиалга алтан өнгөтэй, эхэндээ
   const want = {}; for (const b of buyers) if (b.state === 'come' || b.state === 'wait') want[b.kind] = (want[b.kind] ?? 0) + b.n;
-  const list = Object.entries(want).map(([k, n]) => [k, n, stock[k] >= n, false]); if (S.guest && has('newger')) list.unshift([S.guest.k, S.guest.n, hero.stack.filter(k => k === S.guest.k).length >= S.guest.n, true]);
-  const key = list.join('|'); if (key !== sideKey) { sideKey = key; panel.querySelector('ul').innerHTML = list.map(([k, n, ok, vip]) => `<li class="${vip ? 'vip' : ''}${ok ? ' ok' : ''}"><img src="${picOf(k)}" alt="${GOODS[k].name}">×${n}${ok ? ' ✓' : ''}</li>`).join(''); }
+  const list = Object.entries(want).map(([k, n]) => [k, n, stock[k] >= n, false]); if (S.guest && has('newger')) list.unshift([S.guest.k, S.guest.n, hero.stack.filter(k => k === S.guest.k).length >= S.guest.n, true, S.guest.big ? clock(S.guest.t) : '']);
+  const key = list.join('|'); if (key !== sideKey) { sideKey = key; panel.querySelector('ul').innerHTML = list.map(([k, n, ok, vip, left]) => `<li class="${vip ? 'vip' : ''}${ok ? ' ok' : ''}"><img src="${picOf(k)}" alt="${GOODS[k].name}">×${n}${ok ? ' ✓' : ''}${left ? ` ⏱ ${left}` : ''}</li>`).join(''); }
   const feet = g.mode === 'play' && needsFeet(); cartS.visible = !S.rec && !S.game; off.hidden = !feet; if (feet && off.dataset.k !== feet[0]) { off.dataset.k = feet[0]; off.querySelector('small').textContent = X.offWhy[feet[0]]; }
-  const p = !feet && g.mode === 'play' && !S.rec && !S.game && !S.card && openPads().filter(q => dist(hero, q) < 2.7).sort((a, b) => dist(hero, a) - dist(hero, b))[0], w = p ? `${p.name}|${why[p.id] ?? ''}` : g.mode === 'play' && !S.rec && !S.game && !S.card && !hero.ride && nearCart(hero) ? `${X.cart}|${X.cartWhy}` : '';
-  if (w !== whyKey) { whyKey = w; whyBox.hidden = !w; if (w) { const [a, b] = w.split('|'); whyBox.replaceChildren(Object.assign(document.createElement('b'), { textContent: a }), b); } }
+  const calm = !feet && g.mode === 'play' && !S.rec && !S.game && !S.card, p = calm && openPads().filter(q => dist(hero, q) < 2.7).sort((a, b) => dist(hero, a) - dist(hero, b))[0]; let w = '', art = '';
+  if (p) w = `${p.name}|${why[p.id] ?? X.backWhy}`; else if (calm && !S.storm && has('newger') && dist(hero, GUEST) < 3.4) {
+    const q = S.guest, mine = q && hero.stack.includes(q.k); if (q && !mine) S.fetch = S.t + 25;
+    w = q ? `${X.guest} ${q.n} ${GOODS[q.k].name.toLowerCase()}|${mine ? X.guestTake : `${X.from[q.k]} ${X.guestPay}`}` : `${X.guests}|${X.guestNone}`; if (q) art = q.k;
+  } else if (calm && !hero.ride && nearCart(hero)) w = `${X.cart}|${X.cartWhy}`; else if (calm && !S.storm) {
+    // Ширээ, авдрын дэргэд очиход юу болохыг хэдэн секунд тайлбарлана
+    const s = stations.find(q => q.on() && dist(hero, q.pos) < 2.35), n = s ? null : herd.find(q => q.fixed && q.root.visible && X.at[q.kind] && dist(hero, q) < 1.9), id = s?.id ?? n?.kind;
+    if (id !== tip) { tip = id; tipT = S.t; } if (id && X.at[id] && S.t - tipT < 7) { w = `${s ? GOODS[s.make].name : GOODS[n.make].name}|${X.at[id]}`; art = s ? `${s.take},${s.make}` : n.make; }
+  } else tip = null;
+  if (w + art !== whyKey) { whyKey = w + art; whyBox.hidden = !w; if (w) { const [a, b] = w.split('|'), t = Object.assign(document.createElement('b'), { textContent: a }); if (art) { const q = Object.assign(document.createElement('span'), { className: 'make' }); art.split(',').forEach((k, i) => { if (i) q.append(' → '); q.append(Object.assign(new Image(40, 40), { src: picOf(k), alt: '' })); }); whyBox.replaceChildren(q, t, b); } else whyBox.replaceChildren(t, b); } }
 }
 
 // ---------- Найзуудтай тоглох ----------
-const num = (v, a, b) => (Number.isFinite(v) ? clamp(v, a, b) : a), int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0), r2 = v => Math.round(v * 100) / 100, STATE = ['off', 'come', 'wait', 'leave'], VER = 1;
+const num = (v, a, b) => (Number.isFinite(v) ? clamp(v, a, b) : a), int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0), r2 = v => Math.round(v * 100) / 100, STATE = ['off', 'come', 'wait', 'leave'], VER = 2;
 const myLook = () => [Object.keys(DEELS).indexOf(S.look.deel), Object.keys(HATS).indexOf(S.look.hat)], readLook = q => ({ deel: Object.keys(DEELS)[int(q?.[0], 8)], hat: Object.keys(HATS)[int(q?.[1], 5)] });
 S.who = int(store.get('who', 0), WHO.length);
 const face = i => { const s = sign(110, 110, 0.85); s.draw(i, (c, w, h) => { bubble(c, w, h); c.font = '54px sans-serif'; c.textAlign = 'center'; c.fillText(WHO[i], w / 2, 65); }); return s; };
@@ -1108,9 +1167,9 @@ function netTick(dt) {
   for (const m of [...mates.values()]) if (now - m.seen > 45000) mateLeave(m.id);
   if (!mates.size) return;
   const list = [hero, ...mates.values()];
-  q.net.all({ t: 's', h: herd.map(a => [...pose(a), r2(a.ready), (a.fed ? 1 : 0) | (a.lost ? 2 : 0) | (a.safe ? 4 : 0) | (a.follow ? 8 : 0)]), b: buyers.map(b => [...pose(b), STATE.indexOf(b.state), codeOf(b.kind), b.n | 0]), k: helpers.map(h => [...pose(h), bag(h)]),
-    m: list.map(a => [a === hero ? 0 : a.id, ...(a === hero ? me() : [...pose(a), r2(a.y), a.ride ? 1 : 0]), bag(a), a === hero ? S.who : a.who]), st: stations.map(s => [s.inn, s.out]), $: [Math.floor(S.money), Math.floor(S.pile), S.followers, S.sold], g: S.guest ? [codeOf(S.guest.k), S.guest.n] : 0, w: S.storm ? [Math.ceil(S.storm.t), S.storm.n] : 0 }, true);
-  const c = { t: 'c', got: Object.keys(S.got), paid: Object.fromEntries(Object.entries(S.paid).map(([k, v]) => [k, Math.floor(v)])), clips: S.clips, stock: KINDS.map(k => stock[k]), looks: list.map(a => [a === hero ? 0 : a.id, a === hero ? myLook() : [Object.keys(DEELS).indexOf(a.look.deel), Object.keys(HATS).indexOf(a.look.hat)]]) }, key = JSON.stringify(c);
+  q.net.all({ t: 's', h: herd.map(a => [...pose(a), r2(a.ready), (a.fed ? 1 : 0) | (a.lost ? 2 : 0) | (a.safe ? 4 : 0) | (a.follow ? 8 : 0) | (a.home ? 16 : 0) | (a.sick << 5)]), b: buyers.map(b => [...pose(b), STATE.indexOf(b.state), codeOf(b.kind), b.n | 0]), k: helpers.map(h => [...pose(h), bag(h)]),
+    m: list.map(a => [a === hero ? 0 : a.id, ...(a === hero ? me() : [...pose(a), r2(a.y), a.ride ? 1 : 0]), bag(a), a === hero ? S.who : a.who]), st: stations.map(s => [s.inn, s.out]), $: [Math.floor(S.money), Math.floor(S.pile), S.followers, S.sold], g: S.guest ? [codeOf(S.guest.k), S.guest.n, S.guest.big ? Math.ceil(S.guest.t) : 0] : 0, w: S.storm ? [Math.ceil(S.storm.t), S.storm.n] : 0 }, true);
+  const c = { t: 'c', got: Object.keys(S.got), paid: Object.fromEntries(Object.entries(S.paid).map(([k, v]) => [k, Math.floor(v)])), clips: S.clips, gone: S.gone, stock: KINDS.map(k => stock[k]), looks: list.map(a => [a === hero ? 0 : a.id, a === hero ? myLook() : [Object.keys(DEELS).indexOf(a.look.deel), Object.keys(HATS).indexOf(a.look.hat)]]) }, key = JSON.stringify(c);
   if (key !== slow) { slow = key; q.net.all(c); }
 }
 function hostData(id, m) {
@@ -1134,21 +1193,22 @@ function guestData(_, m) {
   if (m.t === 'c') {
     const fresh = Array.isArray(m.got) ? m.got.filter(k => pads.some(p => p.id === k) && !has(k)) : [], first = !q.synced; q.synced = true;
     if (first) S.got = {}; for (const k of fresh) S.got[k] = true;
-    S.paid = {}; for (const p of pads) if (Number.isFinite(m.paid?.[p.id])) S.paid[p.id] = m.paid[p.id];
+    S.paid = {}; for (const p of allPads) if (Number.isFinite(m.paid?.[p.id])) S.paid[p.id] = m.paid[p.id];
     S.clips = Array.isArray(m.clips) ? m.clips.filter(k => typeof k === 'string' && Object.hasOwn(CLIPS, k)) : []; KINDS.forEach((k, i) => { stock[k] = num(m.stock?.[i], 0, 99); });
+    const had = S.gone; setGone(Array.isArray(m.gone) ? m.gone : []); if (S.gone.join() !== had.join()) { apply(); const n = S.gone.filter(i => !had.includes(i)); if (n.length && !first) g.toast(`${X.lost} ${n.map(i => X.beast[herd[i].kind]).join(', ')}`); }
     if (fresh.length) { apply(); if (!first) { const p = pads.find(u => u.id === fresh.at(-1)); g.toast(p.done ?? p.name); voice.say('yay', { gap: 25 }); sound.trick(); fx.burst(60, V(p.x, 1, p.z), 0xffd84d, 4, 1); if (p.id === 'naadam') S.party = 6; } }
     for (const [id, l] of Array.isArray(m.looks) ? m.looks : []) { const a = mates.get(id); if (a) { const n = readLook(l); if (n.deel !== a.look.deel || n.hat !== a.look.hat) { a.look = n; reskin(a); } } }
     return;
   }
   if (m.t !== 's') return;
   const put = (a, n) => { if (!Array.isArray(n)) return; const start = !a.net; a.net = [num(n[0], -40, 40), num(n[1], -40, 40), num(n[2], -4, 4)]; if (start) [a.x, a.z, a.a] = a.net; };
-  herd.forEach((a, i) => { const n = m.h?.[i]; if (!n) return; put(a, n); a.ready = num(n[3], 0, 1); a.fed = !!(n[4] & 1); a.lost = !!(n[4] & 2); a.safe = !!(n[4] & 4); a.follow = !!(n[4] & 8); });
+  herd.forEach((a, i) => { const n = m.h?.[i]; if (!n) return; put(a, n); a.ready = num(n[3], 0, 1); a.fed = !!(n[4] & 1); a.lost = !!(n[4] & 2); a.safe = !!(n[4] & 4); a.follow = !!(n[4] & 8); a.home = !!(n[4] & 16); a.sick = (n[4] >> 5) & 3; });
   buyers.forEach((b, i) => { const n = m.b?.[i]; if (!n) return; const was = b.state; b.state = STATE[int(n[3], 4)]; if (was === 'off') b.net = null; put(b, n); b.kind = kind(n[4]); b.n = num(n[5], 0, 9); b.p.root.visible = b.state !== 'off'; });
   helpers.forEach((h, i) => { const n = m.k?.[i]; if (n) { put(h, n); h.stack = items(n[3]); } });
   stations.forEach((s, i) => { s.inn = num(m.st?.[i]?.[0], 0, 20); s.out = num(m.st?.[i]?.[1], 0, 20); });
   const [cash, pile, fans2, sold] = (m.$ ?? []).map(v => num(v, 0, 1e12)); if (cash > S.money && cash - S.money < 1e6) sound.tone(1200, 1500, 0.05, 0.05, 'triangle'); Object.assign(S, { money: cash, pile, followers: fans2, sold });
-  S.guest = m.g ? { k: kind(m.g[0]), n: num(m.g[1], 0, 9), cool: 0 } : null;
-  if (W) { const starts = m.w && !S.storm; if (!m.w && S.storm) g.toast(L.calm); S.storm = m.w ? { t: num(m.w[0], 0, 99), n: num(m.w[1], 0, 9) } : null; if (starts) warn(); }
+  { const was = S.guest?.big, t = num(m.g?.[2], 0, BIG); S.guest = m.g ? { k: kind(m.g[0]), n: num(m.g[1], 0, 20), cool: 0, t, big: t > 0 } : null; if (S.guest?.big && !was) bigNews(); }
+  if (W) { const starts = m.w && !S.storm; if (!m.w && S.storm) g.toast(L.calm); S.storm = m.w ? { t: num(m.w[0], 0, 100), n: num(m.w[1], 0, 9) } : null; if (starts) warn(); }
   const here = new Set();
   for (const n of Array.isArray(m.m) ? m.m.slice(0, 6) : []) {
     if (n[0] === q.id) { const l = items(n[6]); if (l.length > hero.stack.length) sound.tone(420 + l.length * 40, 620 + l.length * 40, 0.09, 0.1, 'triangle'); else if (l.length < hero.stack.length) sound.thump(0.18, 1500); hero.stack = l; continue; }
@@ -1252,11 +1312,12 @@ function guide() {
   if (W) {
     const near = (list) => list.sort((a, b) => dist(hero, a) - dist(hero, b))[0], cue = (id, aim, hint = L[id]) => { S.cue = id; S.aim = aim; S.hint = hint; };
     if (S.storm) {
-      const all = flock(), lost = near(all.filter(a => !a.follow)), n = ` ${herd.filter(a => a.safe).length}/${S.storm.n}`;
+      const all = flock(), lost = near(all.filter(a => !a.follow)), n = ` ${herd.filter(a => a.safe && !a.home).length}/${S.storm.n}. ${clock(S.storm.t)}`;
       if (lost) cue('find', lost, L.find + n); else if (all.length) cue('home', P.shed, L.home + n); return;
     }
     const wait = herd.filter(hungry), hay = hero.stack.filter(k => k === 'uvs').length, ready = near(herd.filter(h => !h.fixed && h.root.visible && h.ready >= 1)), goods = hero.stack.length - hero.stack.filter(k => GOODS[k].low).length;
-    if (S.sold < 6 || (S.pile > 0 && !openList.length)) {
+    const ill = near(wait.filter(a => a.sick));
+    if (ill && (hay || hero.stack.length < hero.cap)) cue(hay ? 'feed' : 'hay', hay ? ill : P.hay, `${X.faint} ${X.beast[ill.kind]}`); else if (S.sold < 6 || (S.pile > 0 && !openList.length)) {
       if (S.pile > 0) cue('coins', P.coins); else if (goods >= 2) cue('stall', { x: 10.6, z: 1 }); else if (hay && wait.length) cue('feed', near(wait)); else if (ready && hero.stack.length < hero.cap) cue('argal', ready); else if (goods) cue('stall', { x: 10.6, z: 1 }); else if (wait.length) cue('hay', P.hay); else S.hint = L.argal;
     } else if (rich) cue('buy', rich, `${L.can} ${rich.name}`); else if (S.pile > 1500) cue('coins', P.coins); else if (has('tea') && !(S.iced ||= stock.tsai > 0 || stations[0].inn > 0)) cue('ice', near(herd.filter(h => h.kind === 'ice'))); else {
       const next = openList.sort((a, b) => a.cost - b.cost)[0]; S.hint = next ? `${L.next} ${next.name}` : L.done;
@@ -1290,8 +1351,8 @@ const pitch = n => 196 * 2 ** (Math.floor((n - 1) / 5) + [0, 2, 4, 7, 9][(n - 1)
 /** Хотны амьдрал: мал, бараа, худалдаа. Өрөөнд эзэн тал л тооцно. on: Маргад өөрөө ажиллаж байгаа эсэх. */
 function world(dt, on) {
   const all = on ? team() : [...mates.values()];
-  if (W) storm(dt);
-  orders(dt);
+  if (W) { storm(dt); hunger(dt); }
+  orders(dt); if (on) wealth();
   for (const a of all) { work(a, dt); trade(a, dt); }
   for (const h of helpers) helper(h, dt);
   for (const s of stations) if (s.on()) { if (s.inn >= s.need && s.out < s.max) { s.t += dt / s.time; if (s.t >= 1) { s.t = 0; s.inn -= s.need; s.out++; } } }
@@ -1377,7 +1438,7 @@ function weather(dt) {
   S.snow(dt, look, gust, g.renderer.domElement.height); dome.material.uniforms.storm.value = gust;
   scene.fog.near = fogNear + (9 - fogNear) * gust; scene.fog.far = fogFar + (33 - fogFar) * gust; scene.fog.color.setHex(0xd9e6f0);
   sun.intensity = 1.9 - gust * 1.35; fill.intensity = 1.75 + gust * 0.35;
-  if (sound.ctx && sound.wind) { const t = sound.ctx.currentTime; sound.wind.gain.gain.setTargetAtTime(g.mode === 'play' ? 0.012 + gust * (voice.talking ? 0.2 : 0.6) : 0, t, 0.4); sound.wind.filter.frequency.setTargetAtTime(330 + gust * 520 + Math.sin(performance.now() / 900) * 160 * gust, t, 0.3);
+  if (sound.ctx && sound.wind) { const t = sound.ctx.currentTime; sound.wind.gain.gain.setTargetAtTime(g.mode === 'play' && !g.paused && (dt || S.room) ? 0.012 + gust * (voice.talking ? 0.2 : 0.6) : 0, t, 0.4); sound.wind.filter.frequency.setTargetAtTime(330 + gust * 520 + Math.sin(performance.now() / 900) * 160 * gust, t, 0.3);
     // Шуурга үргэлжлэх турш салхи хааяа исгэрнэ
     if (S.storm && dt && g.mode === 'play' && (S.howlIn = (S.howlIn ?? 7) - dt) <= 0) { S.howlIn = 6 + Math.random() * 4; if (!voice.talking) howl(sound.ctx, sound.noise, sound.out, 1.5, t, 3); }
   }
@@ -1415,7 +1476,7 @@ function render(dt, time) {
   }
   for (const [kind, j, m] of shelf) m.visible = stock[kind] > j;
   coins.count = Math.min(48, Math.ceil(S.pile / 250));
-  for (const p of pads) if (p.m.visible) { p.draw(); p.m.scale.setScalar(S.on === p ? 1.07 : 1); p.m.rotation.y = S.view === 'back' ? S.yaw : 0; }
+  for (const p of allPads) if (p.m.visible) { p.draw(); p.m.scale.setScalar(S.on === p ? 1.07 : 1); p.m.rotation.y = S.view === 'back' ? S.yaw : 0; }
   arrow.visible = pointer.visible = !!S.aim && g.mode === 'play' && !S.rec && !S.game;
   const what = S.extra ? (S.extra === 'guest' ? 'guest' : 'cup') : W ? (S.cue in PIC ? S.cue : 'buy') : S.aim && { [L.coins]: 'coins', [L.stall]: 'stall', [L.wool]: 'wool' }[S.hint] || 'buy';
   pic.visible = arrow.visible && !S.card;

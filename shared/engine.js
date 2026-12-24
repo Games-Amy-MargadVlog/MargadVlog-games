@@ -291,7 +291,11 @@ export function createGame(cfg) {
   });
   addEventListener('keyup', e => g.keys.delete(e.code));
   addEventListener('blur', () => g.keys.clear());
-  document.addEventListener('visibilitychange', () => { if (document.hidden && g.mode === 'play') pause(true); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && g.mode === 'play') pause(true);
+    // Өөр апп руу шилжихэд дуу дангаараа үргэлжлэхгүй
+    if (sound.ctx && sound.ctx.state !== 'closed') (document.hidden ? sound.ctx.suspend() : sound.ctx.resume()).catch(() => {});
+  });
   let touchSeen = matchMedia('(pointer: coarse)').matches, stickId = null, lookId = null, origin = null, lastLook = null;
   const place = e => { const p = spot(e, $('scene')); g.pointer.x = p.x * 2 - 1; g.pointer.y = 1 - p.y * 2; g.pointer.type = e.pointerType; };
   $('scene').addEventListener('pointerdown', e => {

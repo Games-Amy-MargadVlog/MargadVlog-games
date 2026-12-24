@@ -26,7 +26,7 @@ export const mn = {
   FACTS: {
     sheep3: ['Аргал', 'Үхрийн хатсан баасыг аргал, адууныхыг хомоол, хонь, ямаа, тэмээнийхийг хоргол гэдэг. Малчид хатаасан аргалаа өвөл галд түлж, гэрээ дулаацуулдаг.'],
     tea: ['Мөсөөр цай чанах', 'Өвөл гол хөлддөг. Малчид мөс хагалж авчраад тогоонд хайлуулж, сүүтэй цай чанадаг.'],
-    shed: ['Дулаан хороо', 'Цасан шуурганд мал даарч, төөрдөг. Тэнгэр муудвал төөрсөн малынхаа дэргэд очоорой, чамайг дагана. Тэднийг хороондоо оруулаарай!'],
+    shed: ['Дулаан хороо', 'Цасан шуурганд мал даарч, төөрдөг. Тэнгэр муудвал төөрсөн малынхаа дэргэд очоорой, чамайг дагана. Хугацаанд нь хороондоо оруулаагүй мал алдагдана шүү!'],
     cow: ['Үнээ', 'Өвөл газар цастай тул үнээнд зун хадсан өвсөө өгдөг. Сайн идсэн үнээ сүүтэй байна.'],
     knit: ['Ноосон оймс', 'Зун хяргасан ноосоо ээрээд утас болгож, дулаахан оймс, бээлий нэхдэг.'],
     shagai: ['Шагай', 'Шагай бол малын шагайны яс. Морь, тэмээ, хонь, ямаа гэсэн дөрвөн талтай. Морь буувал чиний морь урагшилна.'],
@@ -64,7 +64,7 @@ export const en = {
   FACTS: {
     sheep3: ['Argal', 'Argal is dried animal dung. Animals eat grass, so it dries clean with no smell. Herders burn it in winter to keep the ger warm.'],
     tea: ['Tea from ice', 'Rivers freeze in winter. Herders cut ice, melt it in a big pot and make milk tea.'],
-    shed: ['Warm shelter', 'Animals get cold and lost in a snowstorm. When a storm comes, walk up to each lost animal and it will follow you. Bring them all to the shelter!'],
+    shed: ['Warm shelter', 'Animals get cold and lost in a snowstorm. When a storm comes, walk up to each lost animal and it will follow you. Animals that do not reach the shelter in time are lost!'],
     cow: ['Cow', 'Snow covers the grass in winter, so cows eat hay that was cut in summer. A well fed cow gives milk.'],
     knit: ['Wool socks', 'Wool from the summer is spun into yarn and knitted into warm socks and mittens.'],
     shagai: ['Shagai', 'Shagai are ankle bones of animals. They have four sides: horse, camel, sheep and goat. Every horse you throw moves your horse forward.'],
