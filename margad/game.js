@@ -26,7 +26,7 @@ const W = (() => {
 })();
 const base = EN ? en : mn, { FACTS, QUIZ } = W ? winter[lang] : base, L = { ...base.UI, ...(W && winter[lang].UI) }, { GOODS, UPGRADES } = W ? winter : mn, NAMES = W ? winter.en.NAMES : en.NAMES, UPS = W ? winter.en.UPS : en.UPS;
 if (EN) { for (const k in GOODS) GOODS[k].name = NAMES[k]; for (const u of UPGRADES) [u.name, u.done] = UPS[u.id]; }
-const CLIPS = Object.fromEntries(PHRASES.filter(p => p[0].startsWith('clip_') && (W ? p[3] === 'w' || ['clip_mimi', 'clip_sheep', 'clip_goat', 'clip_camel', 'clip_dog', 'clip_ger'].includes(p[0]) : !p[3])).map(p => [p[0].slice(5), p[EN ? 2 : 1]]));
+const CLIPS = Object.fromEntries(PHRASES.filter(p => p[0].startsWith('clip_') && (W ? p[3] === 'w' || ['clip_mimi', 'clip_sheep', 'clip_goat', 'clip_camel', 'clip_dog', 'clip_ger'].includes(p[0]) : !p[3])).map(p => [p[0].slice(5).replace('2', ''), p[EN ? 2 : 1]]));
 
 const F = FRIENDS[lang], X = TEXT[lang], why = WHY[lang][W ? 1 : 0];
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -510,25 +510,40 @@ if (W) {
   // Цагаан сарын ширээ: ул боов, бууз
   if (W) p.push(box(1.5, 0.1, 0.9, 0xc8562c, { x: 1.1, y: 0.95, z: 0.9 }), box(1.3, 0.5, 0.7, 0xe8a02c, { x: 1.1, y: 0.68, z: 0.9 }), ...[0, 1, 2, 3, 4].flatMap(i => [0, 1, 2, 3, 4, 5].map(j => ball(0.13, i % 2 ? 0xc98a42 : 0xdba052, { x: 0.8 + Math.cos(j * 1.047 + i * 0.5) * (0.27 - i * 0.03), y: 1.06 + i * 0.12, z: 0.9 + Math.sin(j * 1.047 + i * 0.5) * (0.27 - i * 0.03), sy: 0.55, sx: 1.35 }, 8))), ...[0, 1, 2, 3].map(j => box(0.12, 0.09, 0.12, 0xffffff, { x: 0.8 + (j % 2) * 0.14 - 0.07, y: 1.68, z: 0.84 + (j >> 1) * 0.14 })), cyl(0.3, 0.3, 0.04, 0x2f6fc0, { x: 1.5, y: 1.02, z: 0.9 }, 18), ...[[1.4, 0.8], [1.6, 0.8], [1.5, 1.02]].flatMap(([x, z]) => dumpling(x, 1.11, z)));
   add(merge(p), stage);
-  // Мими: од гарагаас ирсэн цэнхэр бөх, боксын тоглоомын найз
+  // S.capy: дэвжээний зочин. Мими: од гарагаас ирсэн цэнхэр найз, үргэлж Маргадтай явна.
   const F = 0x2f8fd6, F2 = 0x45a6e6, C = 0xd4f3ff, Y = 0xffc63a; S.capy = group(0, 0, stage); S.capy.position.y = 0.42; S.capy.rotation.y = 0.4; S.capy.scale.setScalar(0.62);
-  /** walk: дагаж явдаг Мими. Хөл нь савлаж, гар нь тусдаа хөдөлнө. */
-  const mimiParts = walk => [ball(0.55, F, { y: 0.78, sx: 0.76, sy: 1.16, sz: 0.72 }, 22), ball(0.42, C, { y: 0.86, z: 0.12, sx: 0.74, sy: 1.02, sz: 0.72 }, 20), ...[-0.2, 0.2].flatMap(x => [cyl(0.16, 0.14, 0.34, F, { x, y: 0.17 }), cyl(0.205, 0.225, 0.24, 0x14235c, { x, y: 0.33 }, 18), cyl(0.229, 0.229, 0.035, 0xffffff, { x, y: 0.22 }, 18)].map(q => (walk ? tagLeg(q, 0.45, 0, Math.sign(x)) : q))),
+  /** Хөл нь савлаж, гар нь тусдаа хөдөлнө. */
+  const mimiParts = () => [ball(0.55, F, { y: 0.78, sx: 0.76, sy: 1.16, sz: 0.72 }, 22), ball(0.42, C, { y: 0.86, z: 0.12, sx: 0.74, sy: 1.02, sz: 0.72 }, 20), ...[-0.2, 0.2].flatMap(x => [cyl(0.16, 0.14, 0.34, F, { x, y: 0.17 }), cyl(0.205, 0.225, 0.24, 0x14235c, { x, y: 0.33 }, 18), cyl(0.229, 0.229, 0.035, 0xffffff, { x, y: 0.22 }, 18)].map(q => tagLeg(q, 0.45, 0, Math.sign(x)))),
     part(new THREE.SphereGeometry(0.565, 18, 8, 0, 6.3, 1.9, 1.24), 0x14235c, { y: 0.78, sx: 0.8, sy: 1.16, sz: 0.76 }), ...[0, 1, 2, 3].map(k => { const a = k * Math.PI / 2; return cone(0.045, 0.14, Y, { x: -Math.sin(a) * 0.078, y: 0.96 + Math.cos(a) * 0.078, z: 0.42, rz: a, sz: 0.4 }, 4); }), ball(0.045, Y, { y: 0.96, z: 0.42, sz: 0.45 }, 10),
     ball(0.4, F2, { y: 1.6, sx: 1.12, sy: 0.96 }, 22), ball(0.24, C, { y: 1.47, z: 0.21, sx: 1.25, sy: 0.72 }, 16), ball(0.04, 0xff7aa0, { y: 1.56, z: 0.435, sx: 1.3, sy: 0.8 }, 10), part(new THREE.TorusGeometry(0.09, 0.013, 6, 16, Math.PI), 0x1c4f8c, { y: 1.485, z: 0.448, rz: Math.PI, rx: 0.2 }), ...[-1, 1].map(k => box(0.041, 0.054, 0.02, 0xffffff, { x: k * 0.023, y: 1.376, z: 0.428 })),
     ...[-1, 1].flatMap(k => [ball(0.105, 0xffffff, { x: k * 0.17, y: 1.69, z: 0.31, sy: 1.12, sz: 0.5 }, 14), ball(0.075, 0x8a3fd0, { x: k * 0.16, y: 1.685, z: 0.352, sy: 1.1, sz: 0.4 }, 12), ball(0.045, 0x101820, { x: k * 0.155, y: 1.685, z: 0.375, sy: 1.1, sz: 0.4 }, 10), ball(0.02, 0xffffff, { x: k * 0.155 + 0.022, y: 1.715, z: 0.392, sz: 0.4 }, 7),
       ball(0.18, F, { x: k * 0.55, y: 1.48, z: -0.02, sx: 1.9, sy: 0.72, sz: 0.4, rz: k * -1.2 }, 14), ball(0.115, 0xffd98a, { x: k * 0.56, y: 1.46, z: 0.05, sx: 1.9, sy: 0.62, sz: 0.3, rz: k * -1.2 }, 12),
       cyl(0.013, 0.018, W ? 0.5 : 0.3, 0x1c4f8c, { x: k * (W ? 0.25 : 0.19), y: W ? 2.12 : 2.06, z: 0.02, rz: k * -0.35 }, 6), ball(0.06, Y, { x: k * (W ? 0.34 : 0.245), y: W ? 2.38 : 2.22, z: 0.02 }, 12),
-      ...(walk ? [] : [cyl(0.11, 0.125, 0.75, F, { x: k * 0.63, y: 1.15, rz: k * 1.9 }, 10)]), box(0.13, 0.46, 0.34, 0xd1282b, { x: k * 0.33, y: 1.09, z: -0.05, rz: k * 0.35 })])];
-  add(merge(mimiParts(false)), S.capy);
+      box(0.13, 0.46, 0.34, 0xd1282b, { x: k * 0.33, y: 1.09, z: -0.05, rz: k * 0.35 })])];
+  // Наадмын бөх Бондоо: бондгор тарвага. Цагаан сарын зочин Цоохор: цоохор ирвэсний бамбарууш.
+  const eyes = (iris, y, z) => [-1, 1].flatMap(k => [ball(0.085, 0xffffff, { x: k * 0.16, y, z, sy: 1.15, sz: 0.5 }, 14), ball(0.062, iris, { x: k * 0.155, y: y - 0.004, z: z + 0.032, sy: 1.1, sz: 0.4 }, 12), ball(0.038, 0x101820, { x: k * 0.152, y: y - 0.004, z: z + 0.05, sy: 1.1, sz: 0.4 }, 10), ball(0.018, 0xffffff, { x: k * 0.152 + 0.02, y: y + 0.026, z: z + 0.066, sz: 0.4 }, 7)]);
+  const smile = (y, z) => part(new THREE.TorusGeometry(0.075, 0.013, 6, 14, Math.PI), 0x5a2c1c, { y, z, rz: Math.PI, rx: 0.2 });
+  const bondoo = () => { const A = 0xc58a4e, B = 0xf0cf9a, D = 0x7a4a28; return [
+    ball(0.62, A, { y: 0.8, sx: 0.95, sy: 1.08, sz: 0.86 }, 22), ball(0.5, B, { y: 0.84, z: 0.2, sx: 0.86, sy: 1, sz: 0.72 }, 20), ...[-0.24, 0.24].flatMap(x => [cyl(0.18, 0.17, 0.32, A, { x, y: 0.2 }), ball(0.2, D, { x, y: 0.09, z: 0.09, sy: 0.5, sz: 1.35 }, 12)]),
+    part(new THREE.SphereGeometry(0.64, 20, 8, 0, 6.3, 1.95, 0.75), 0x2f6fd0, { y: 0.8, sx: 0.96, sy: 1.08, sz: 0.94 }), part(new THREE.TorusGeometry(0.575, 0.035, 6, 26), 0xffc63a, { y: 0.56, rx: Math.PI / 2, sy: 0.93 }),
+    ball(0.42, A, { y: 1.62, sx: 1.08, sy: 0.92, sz: 0.95 }, 22), ...[-1, 1].flatMap(k => [ball(0.17, B, { x: k * 0.17, y: 1.49, z: 0.25, sy: 0.82, sz: 0.8 }, 14), ball(0.11, D, { x: k * 0.33, y: 1.93, z: -0.02, sz: 0.55 }, 12), ball(0.065, 0xf3b9a0, { x: k * 0.325, y: 1.93, z: 0.035, sz: 0.4 }, 10), ball(0.07, 0xff9c8a, { x: k * 0.31, y: 1.53, z: 0.27, sz: 0.4 }, 10),
+      box(0.05, 0.1, 0.03, 0xffffff, { x: k * 0.028, y: 1.37, z: 0.385 }), cyl(0.12, 0.135, 0.74, A, { x: k * 0.7, y: 1.16, rz: k * 1.9 }, 12), ball(0.14, D, { x: k * 1.04, y: 1.28 }, 12), box(0.15, 0.5, 0.36, 0xd1282b, { x: k * 0.42, y: 1.08, z: -0.06, rz: k * 0.35 }), ...[-0.05, 0.03, 0.11].map(q => box(0.09, 0.012, 0.01, D, { x: k * 0.36, y: 1.47 + q * 0.5, z: 0.36, ry: k * 0.7, rz: k * q * 2 }))]),
+    ball(0.068, 0x3a2418, { y: 1.575, z: 0.425, sx: 1.25, sy: 0.8 }, 10), smile(1.47, 0.41), ...eyes(0x6a3a1c, 1.7, 0.335), cone(0.17, 0.6, D, { y: 0.55, z: -0.72, rx: -2 }, 12), ball(0.15, D, { y: 0.67, z: -0.98 }, 12),
+    cyl(0.31, 0.36, 0.13, 0xd1282b, { y: 1.985 }, 18), cone(0.27, 0.26, 0x2f6fd0, { y: 2.17 }, 18), ball(0.05, 0xffc63a, { y: 2.31 }, 10)]; };
+  const tsoohor = () => { const A = 0xe4e6ea, B = 0xffffff, D = 0x59616e, R = 0xb8325a, Y2 = 0xffd06a, dot = (x, y, z, q = 0.05) => ball(q, D, { x, y, z, sx: 1.1, sy: 0.85, sz: 0.85 }, 8); return [
+    ...[-0.18, 0.18].flatMap(x => [cyl(0.14, 0.13, 0.3, A, { x, y: 0.17 }), ball(0.17, B, { x, y: 0.09, z: 0.07, sy: 0.55, sz: 1.3 }, 12)]), part(new THREE.CylinderGeometry(0.33, 0.52, 0.98, 22), R, { y: 0.78 }), cyl(0.53, 0.545, 0.08, Y2, { y: 0.32 }, 22), cyl(0.452, 0.482, 0.13, Y2, { y: 0.72 }, 22), box(0.07, 0.5, 0.05, Y2, { x: 0.11, y: 1.03, z: 0.36, rz: 0.4, rx: -0.2 }), cyl(0.25, 0.3, 0.12, B, { y: 1.27 }, 18),
+    ball(0.42, A, { y: 1.62, sx: 1.12, sy: 0.92 }, 22), ...[-1, 1].flatMap(k => [ball(0.13, B, { x: k * 0.1, y: 1.485, z: 0.33, sy: 0.78, sz: 0.75 }, 12), ball(0.13, A, { x: k * 0.31, y: 1.94, sz: 0.55 }, 12), ball(0.08, 0xffb6c8, { x: k * 0.305, y: 1.94, z: 0.04, sz: 0.4 }, 10), ball(0.06, 0xffa6b4, { x: k * 0.31, y: 1.54, z: 0.29, sz: 0.4 }, 10), dot(k * 0.12, 1.985, 0.15), dot(k * 0.26, 1.85, 0.25, 0.045), dot(k * 0.42, 1.7, 0.14), dot(k * 0.43, 1.56, 0.1, 0.045), dot(k * 0.36, 1.8, -0.2, 0.06), dot(k * 0.15, 1.9, -0.27, 0.06), dot(k * 0.3, 1.58, -0.29, 0.06),
+      cyl(0.125, 0.16, 0.6, R, { x: k * 0.45, y: 0.98, z: 0.22, rx: -1.05, rz: k * 0.25 }, 12), ball(0.12, B, { x: k * 0.4, y: 1.12, z: 0.53 }, 12)]),
+    ball(0.055, 0xff7a90, { y: 1.555, z: 0.44, sx: 1.25, sy: 0.75 }, 10), smile(1.465, 0.43), ...eyes(0x2fa59a, 1.69, 0.335), ...[0, 1, 2, 3, 4, 5, 6].map(q => ball(0.12 - (q === 6 ? 0.01 : 0), q % 2 ? D : A, { x: 0.12 + Math.sin(q * 0.42) * 0.42, y: 0.4 + q * q * 0.024, z: -0.5 - Math.sin(q * 0.5) * 0.28 }, 12)),
+    cyl(0.33, 0.37, 0.14, 0xffffff, { y: 2.0 }, 18), cone(0.3, 0.3, R, { y: 2.2 }, 18), ball(0.055, Y2, { y: 2.36 }, 10), box(0.98, 0.05, 0.24, 0x8fd0ff, { y: 1.2, z: 0.58, rx: 0.3 }), ...[-1, 1].map(k => box(0.1, 0.5, 0.22, 0x8fd0ff, { x: k * 0.45, y: 0.96, z: 0.6 }))]; };
+  add(merge(W ? tsoohor() : bondoo()), S.capy);
   // Маргадыг банхартай хамт дагадаг Мими
   const inner = new THREE.Group(); inner.rotation.y = Math.PI; inner.scale.setScalar(0.5); mimi.root.add(inner); mimi.inner = inner; blob(mimi.root, 0.36, 1.2);
-  add(mergeBeast(mimiParts(true)), inner, softMaterial({ legs: mimi.legs }));
+  add(mergeBeast(mimiParts()), inner, softMaterial({ legs: mimi.legs }));
   if (W) add(merge([ball(0.6, 0x2458a8, { y: 0.84, sx: 0.8, sy: 0.95, sz: 0.8 }, 22), cyl(0.485, 0.485, 0.14, Y, { y: 0.78 }, 22), box(0.08, 0.5, 0.05, Y, { x: 0.1, y: 1.12, z: 0.42, rz: 0.4, rx: -0.45 }), cyl(0.33, 0.37, 0.13, 0x6a4a34, { y: 1.88 }, 18), cone(0.3, 0.3, 0x2458a8, { y: 2.08 }, 18)]), inner);
-  mimi.arms = [-1, 1].map(k => { const p = new THREE.Group(); p.position.set(k * 0.37, 1.18, 0); add(merge([cyl(0.105, 0.12, 0.5, W ? 0x2458a8 : F, { y: -0.24 }, 12), ball(0.125, F2, { y: -0.5 }, 12)]), p); inner.add(p); return p; });
+    mimi.arms = [-1, 1].map(k => { const p = new THREE.Group(); p.position.set(k * 0.37, 1.18, 0); add(merge([cyl(0.105, 0.12, 0.5, W ? 0x2458a8 : F, { y: -0.24 }, 12), ball(0.125, F2, { y: -0.5 }, 12)]), p); inner.add(p); return p; });
 }
 
-if (W) add(merge([ball(0.6, 0x2458a8, { y: 0.8, sx: 0.8, sy: 1.12, sz: 0.8 }, 22), cyl(0.485, 0.485, 0.14, 0xffc63a, { y: 0.74 }, 22), box(0.08, 0.55, 0.05, 0xffc63a, { x: 0.1, y: 1.12, z: 0.42, rz: 0.4, rx: -0.45 }), cyl(0.33, 0.37, 0.13, 0x6a4a34, { y: 1.88 }, 18), cone(0.3, 0.3, 0x2458a8, { y: 2.08 }, 18), box(0.95, 0.05, 0.28, 0x8fd0ff, { y: 1.12, z: 0.72, rx: 0.3 }), ...[-1, 1].map(k => box(0.1, 0.5, 0.26, 0x8fd0ff, { x: k * 0.45, y: 0.88, z: 0.74 }))]), S.capy);
 // ---------- Худалдаж авах тэмдэг ----------
 const makePad = u => {
   const t = canvasTexture(320, 256, () => {}), c = t.image.getContext('2d');
@@ -558,14 +573,14 @@ const flying = [];
 const fly = (k, from, to) => { const m = k === 'coin' ? new THREE.Mesh(coinGeo, coins.material) : itemMesh(k); m.position.copy(from); scene.add(m); flying.push({ m, from: from.clone(), to, t: 0 }); };
 
 // ---------- Хадгалалт ----------
-function save() { if (!guest()) store.set(SAVE, { money: Math.floor(S.money + S.pile), got: S.got, paid: S.paid, clips: S.clips, followers: S.followers, sold: S.sold, quiz: S.quiz, riddle: S.riddle, star: S.star, snowed: S.snowed, wins: S.wins, gone: S.gone, rich: S.rich, stormed: S.stormed }); }
+function save() { if (!guest()) store.set(SAVE, { money: Math.floor(S.money + S.pile), got: S.got, paid: S.paid, clips: S.clips, followers: S.followers, sold: S.sold, quiz: S.quiz, riddle: S.riddle, star: S.star, snowed: S.snowed, wins: S.wins, gone: S.gone, rich: S.rich }); }
 addEventListener('pagehide', () => { if (g.mode === 'play') save(); });
 function start() {
   for (const b of herd) b.net = null; for (const h of [...helpers, ...buyers]) h.net = null;
   if (S.live) save();
   S.storm = null; S.stormIn = 120; S.game = null; S.boneIn = 0; S.sx = S.sz = 0; duel.hidden = fest.hidden = true; S.guest = null; S.guestIn = 2; S.teaIn = 0; S.boost = 0; S.stageIn = 3; S.shootIn = 3; dog.root.visible = true; for (const a of herd) { a.lost = a.safe = a.follow = a.home = false; a.hunger = a.sick = 0; if (W && !a.fixed) { a.fed = false; a.ready = 0; } }
   const d = guest() ? null : store.get(SAVE, null);
-  Object.assign(S, { money: 0, got: {}, paid: {}, clips: [], followers: 0, sold: 0, quiz: 0, riddle: 0, star: 0, snowed: 0, wins: 0, gone: [], rich: 0, stormed: 0 }, d, { pile: 0, hint: '', live: false, rec: 0, card: false, spawn: 0, askIn: 25, riddleIn: 12, snowIn: 6, dig: null, saveIn: 5, t: 0, tune: 0, payT: 0 });
+  Object.assign(S, { money: 0, got: {}, paid: {}, clips: [], followers: 0, sold: 0, quiz: 0, riddle: 0, star: 0, snowed: 0, wins: 0, gone: [], rich: 0 }, d, { pile: 0, hint: '', live: false, rec: 0, card: false, spawn: 0, askIn: 25, riddleIn: 12, snowIn: 6, dig: null, saveIn: 5, t: 0, tune: 0, payT: 0 });
   setGone(W && Array.isArray(S.gone) ? S.gone : []); S.bigIn = 0; S.fetch = 0;
   for (const q of drifts) q.left = q.show = 0;
   closeCard(); rec.hidden = true; document.body.classList.remove('rec');
@@ -674,14 +689,15 @@ function move(a, dir, v, dt) { a.a += clamp(wrap(dir - a.a), -11 * dt, 11 * dt);
 // ---------- Цасан шуурга ----------
 const flock = () => herd.filter(a => a.lost);
 function beginStorm() {
-  const out = herd.filter(a => !a.fixed && a.root.visible), all = out.filter(a => !a.sick).sort(() => Math.random() - 0.5).slice(0, Math.min(7, 2 + Object.keys(S.got).length / 2 | 0));
+  const out = herd.filter(a => !a.fixed && a.root.visible), all = out.filter(a => !a.sick).sort(() => Math.random() - 0.5).slice(0, Math.min(5, 2 + Object.keys(S.got).length / 3 | 0));
   for (const a of all) {
     let x, z, n = 0; do { x = -17 + Math.random() * 26; z = -8 + Math.random() * 21; } while (n++ < 60 && (Math.hypot(x - P.shed.x, z - P.shed.z) < 6 || solids.some(s => Math.hypot(x - s[0], z - s[1]) < s[2] + 0.9) || all.some(b => b !== a && b.lost && Math.hypot(b.x - x, b.z - z) < 4)));
     Object.assign(a, { lost: true, safe: false, follow: false, home: false, lead: null, x, z });
   }
   // Төөрөөгүй мал өөрсдөө хороондоо гүйж орно: гадаа үлдсэн мал бүр дагадаг
   out.filter(a => !a.lost).forEach((a, i) => Object.assign(a, { safe: true, home: true, follow: false, inside: false, tx: P.shed.x - 1.5 + (i % 4), tz: P.shed.z - 0.9 + Math.floor(i / 4) * 1.4 }));
-  S.storm = { t: 100, n: all.length }; S.said = 'storm'; S.sayIn = 8; warn();
+  for (const b of buyers) if (b.state !== 'off') b.state = 'leave';   // үйлчлүүлэгчид гэр гэр рүүгээ буцна
+  S.storm = { t: 60, n: all.length }; S.said = 'storm'; S.sayIn = 8; warn();
 }
 /** Эхлээд сүртэй дохио, дараа нь Маргад хэлнэ. */
 function warn() {
@@ -717,10 +733,10 @@ function storm(dt) {
     if (a.follow && (dist(a, P.shed) < 2.6 || (led && dist(a, P.shed) < 7.5))) { const i = herd.filter(b => b.safe).length; Object.assign(a, { lost: false, safe: true, follow: false, inside: false, tx: P.shed.x - 1.5 + (i % 4), tz: P.shed.z - 0.9 + Math.floor(i / 4) * 1.4 }); sound.star(i); fx.burst(14, V(a.x, 1.5, a.z), 0xffd84d, 2, 0.8); }
   }
   q.t -= dt; if (flock().length && q.t > 0) return;
-  // Дагаж явсан мал аврагдсанд тооцогдоно. Анхны шуурганд хөрш олж өгнө, дараагаас нь алдагдана.
-  const missing = S.stormed ? lose(flock().filter(a => !a.follow).slice(0, 3)) : [], left = missing.length, saved = q.n - flock().filter(a => !a.follow).length, prize = saved * (150 + Object.keys(S.got).length * 60);
+  // Хороонд ороогүй мал бүр алдагдана. Босгон дээр ирчихсэн нь орсонд тооцогдоно, сүүлийн хоёр хонийг хөрш олж өгнө.
+  const late = flock().filter(a => !(a.follow && dist(a, P.shed) < 7.5)), missing = lose(late), left = missing.length, saved = q.n - late.length, prize = saved * (150 + Object.keys(S.got).length * 60);
   for (const a of herd) if (a.lost || a.safe) { if (!a.home) { a.fed = true; a.hunger = 0; } a.lost = a.safe = a.follow = a.home = false; a.wait = 1; const f = FIELDS[a.kind]; a.tx = f[0]; a.tz = f[1]; }
-  S.storm = null; S.guide = null; S.stormed++; S.stormIn = 260 + Math.random() * 100; S.snowIn = Math.min(S.snowIn, 4); S.money += prize; S.followers += saved * 60; save();
+  S.storm = null; S.guide = null; S.spawn = 3; S.stormIn = 260 + Math.random() * 100; S.snowIn = Math.min(S.snowIn, 4); S.money += prize; S.followers += saved * 60; save();
   if (left) { gone(missing, X.lostWhy); if (S.card === false) g.toast(`${L.calm} +${money(prize)}`); } else if (saved < q.n) g.toast(prize ? `${X.neighbor} +${money(prize)}` : X.neighbor); else { sound.trick(); voice.say('saved'); g.toast(`${L.saved} +${money(prize)}`); fx.burst(60, V(P.shed.x, 2.4, P.shed.z), 0xffd84d, 4, 1.2); }
 }
 
@@ -820,7 +836,7 @@ const bars = (a, b) => festLanes.forEach((l, i) => { l.querySelector('u').style.
 function beginFest(kind) {
   dismount(); S.game = { kind, t: 0, ready: 1.1, p: 0.5, me: 0, capy: 0, push: 0, shots: 0, hits: 0, end: 0 }; hero.v = 0; dog.root.visible = false;
   fest.querySelector('h2').textContent = kind === 'shoot' ? L[kind] : `${L[kind]}. ${X.prize} +${money(6000 + level() * 1500)}`; festP.textContent = L[{ wrestle: 'pushHow', shoot: 'shootHow', eat: 'eatHow' }[kind]]; festBtn.textContent = L[{ wrestle: 'push', shoot: 'loose', eat: 'bite' }[kind]];
-  festLanes.forEach(l => { l.hidden = kind === 'shoot'; }); bars(kind === 'eat' ? 0 : 0.5, kind === 'eat' ? 0 : 0.5); fest.hidden = false; voice.say(kind); setTimeout(() => festBtn.focus({ preventScroll: true }), 200);
+  festLanes.forEach(l => { l.hidden = kind === 'shoot'; }); bars(kind === 'eat' ? 0 : 0.5, kind === 'eat' ? 0 : 0.5); fest.hidden = false; voice.say(kind === 'wrestle' ? 'wrestle2' : kind); setTimeout(() => festBtn.focus({ preventScroll: true }), 200);
   if (kind === 'shoot') { bow.visible = arrow3.visible = true; surs.forEach(s => { s.down = false; s.t = 0; }); }
 }
 /** Товч дарах бүрд. Дарангуут мэдрэгдэхийн тулд pointerdown дээр. */
@@ -879,7 +895,12 @@ function liven(dt, time, title) {
   cup.visible = play && S.teaIn <= 0 && S.sold >= 3; cup.position.y = 2.9 + Math.sin(time * 2.6) * 0.07;
   order.visible = play && !!S.guest && has('newger'); if (order.visible) order.draw(S.guest.k + S.guest.n + (S.guest.big ? '|' + Math.ceil(S.guest.t) : ''), (c, w, h) => { const q = S.guest; bubble(c, w, h, q.big ? (q.t < 45 ? '#ff9c8a' : '#ffb84d') : '#ffd84d'); icon(c, q.k, 24, q.big ? 6 : 14, q.big ? 62 : 74); c.fillStyle = '#12281f'; c.font = `700 ${q.big ? 44 : 54}px Rubik, sans-serif`; c.textAlign = 'left'; c.fillText('×' + q.n, 114, q.big ? 50 : 70); if (q.big) { c.font = '700 28px Rubik, sans-serif'; c.fillText(clock(q.t), 114, 82); } });
   badge[0].visible = play && has('naadam') && S.stageIn <= 0; badge[1].visible = play && !W && has('naadam') && S.shootIn <= 0;
-  if (has('newger')) visitors.forEach((p, i) => walk(p, 0, dt, false, !!S.guest && Math.sin(time * 0.8 + i * 3) > 0));
+  // Шуурга болоход зочид гэртээ орж, намдахад эргэж гарна
+  if (has('newger')) visitors.forEach((p, i) => {
+    const was = p.in ?? 0, k = p.in = clamp(was + (S.storm ? dt : -dt) / 1.6, 0, 1), go = k !== was, side = i ? 1 : -1, z = GUEST.z - 0.5 - k * 0.55;
+    p.root.visible = k < 1; p.root.position.set(GUEST.x + side * 1.7 * (1 - k), 0, z); p.root.rotation.y = go ? side * (S.storm ? 1 : -1) * 1.35 : Math.PI - side * 0.2;
+    walk(p, go ? 1.6 : 0, dt, false, !go && !!S.guest && Math.sin(time * 0.8 + i * 3) > 0);
+  });
   if (!has('naadam')) return;
   const cheer = q?.end > 0 && q.won; fans.forEach((p, i) => { walk(p, 0, dt, false, cheer || Math.sin(time * 0.7 + i * 1.9) > 0.55); p.root.position.y = Math.abs(Math.sin(time * (cheer ? 9 : 4) + i)) * (cheer ? 0.28 : 0.05); });
   surs.forEach(s => { s.t = s.down ? Math.min(1, s.t + dt * 3) : 0; s.m.position.set(s.x, s.y - s.t * s.t * (s.y - 0.12), -s.t * 0.55); s.m.rotation.x = s.t * 1.5; });
@@ -906,9 +927,9 @@ function liven(dt, time, title) {
   }
 }
 function festCam(k) {
-  const tall = camera.aspect < 0.8;
+  const tall = camera.aspect < 0.8, off = innerHeight <= 560 && camera.aspect > 1.2 ? 1 : 0;   // хэвтээ утсанд самбар баруун талд байна
   if (S.game.kind === 'shoot') { wantEye.set(RANGE.x + 0.5, tall ? 3.2 : 2.4, RANGE.z + (tall ? 3.6 : 2.6)); wantLook.set(RANGE.x, tall ? -0.6 : 0.35, -13.8); return tall ? 50 : 42; }
-  wantEye.set(P.stage.x, tall ? 3.8 : 3, P.stage.z + (tall ? 9 : 6.6)); wantLook.set(P.stage.x, tall ? 0.35 : 0.55, P.stage.z); return 42;
+  wantEye.set(P.stage.x + off, tall ? 3.8 : 3, P.stage.z + (tall ? 9 : 6.6)); wantLook.set(P.stage.x + off, tall ? 0.35 : 0.55, P.stage.z); return 42;
 }
 /** Дараагийн хийх сонирхолтой зүйл: зочны захиалга, наадам. */
 function extras() {
@@ -961,8 +982,13 @@ function mimiHelps(dt) {
 /** Мимиг хөдөлгөж зурна: дагаж гүйнэ, зогсоход бүжиглэнэ, морин дээр хамт сууна. */
 const gift = sign(96, 96, 0.7); scene.add(gift);
 function drawMimi(dt, time, title) {
-  const m = mimi, c = Math.cos(hero.a), n = Math.sin(hero.a), back = S.view === 'back', far = dist(m, hero), still = S.rec > 0 || S.game || !dt, star = S.rec > 0 && ['naadam', 'sar'].includes(S.shot.id);
-  S.capy.visible = star || ['wrestle', 'eat'].includes(S.game?.kind); if (S.game || star) m.root.visible = false; else if (!S.rec) m.root.visible = true;
+  const m = mimi, c = Math.cos(hero.a), n = Math.sin(hero.a), back = S.view === 'back', far = dist(m, hero), still = S.rec > 0 || S.game || !dt;
+  if (!S.rec) m.root.visible = true;
+  if (['wrestle', 'eat', 'shoot'].includes(S.game?.kind)) {   // Тоглоомын үед хажууд нь зогсоод дэмжинэ
+    const q = S.game, o = q.kind === 'shoot' ? { x: RANGE.x + 0.95, z: RANGE.z - 0.5, y: 0, a: 0.5 } : { x: P.stage.x + (W ? -1.75 : 1.75), z: P.stage.z + 0.75, y: 0.42, a: Math.PI + (W ? -0.5 : 0.5) }, hop = q.end > 0 && !q.won ? 0 : Math.abs(Math.sin(time * 6));
+    m.root.position.set(o.x, o.y + hop * 0.14, o.z); m.root.rotation.set(0, o.a, 0); m.legs.value.y = 0; gift.visible = false;
+    m.arms.forEach((e, i) => e.rotation.set(0, 0, (i ? 1 : -1) * (hop ? 2.4 + Math.sin(time * 12 + i) * 0.35 : 0.35))); return;
+  }
   let v = 0;
   if (hero.ride && !still) { m.job = null; Object.assign(m, { x: hero.x + n * 0.5, z: hero.z + c * 0.5, a: hero.a }); } else if (!still) {
     const pace2 = Math.max(7, pace() * 1.12) * (far > 6 ? 1.4 : 1), t = m.job;
@@ -1005,9 +1031,9 @@ function wanted() {
   return null;
 }
 function shop(dt) {
-  S.spawn -= dt;
+  if (!S.storm) S.spawn -= dt;
   const off = buyers.filter(b => b.state === 'off'), used = buyers.filter(b => b.state === 'come' || b.state === 'wait').map(b => b.slot), free = [0, 1, 2, 3].slice(0, slots()).filter(i => !used.includes(i));
-  if (S.spawn <= 0 && off.length && free.length) {
+  if (!S.storm && S.spawn <= 0 && off.length && free.length) {
     const b = pick(off), list = [...sells(), ...KINDS.filter(k => GOODS[k].low && stock[k] > 0)], there = list.filter(k => stock[k] > 0), taken = buyers.filter(q => q.state === 'come' || q.state === 'wait').map(q => q.kind), fresh = list.filter(k => !taken.includes(k));
     // Нээгдсэн бараанаас л захиална. Зэрэг ирсэн хүмүүс аль болох өөр өөр юм хүснэ.
     Object.assign(b, { state: 'come', slot: free[0], x: 16.2 + Math.random(), z: -17, kind: there.length && Math.random() < 0.3 ? pick(there) : pick(fresh.length ? fresh : list), sum: 0, n: 1 + Math.floor(Math.random() * (has('newger') ? 5 : has('goat') ? 4 : 3)), cool: 0.4, wait: 0 });
@@ -1113,7 +1139,7 @@ function side() {
   moodBtn.hidden = roomBtn.hidden = !S.room; if (!S.room || g.mode !== 'play') moods.hidden = true; if (S.room) { const t = `👫 ${mates.size + 1}`; if (roomBtn.textContent !== t) roomBtn.textContent = t; }
   // Лангуун дээрх бүх захиалга нэг дор. Зочны захиалга алтан өнгөтэй, эхэндээ
   const want = {}; for (const b of buyers) if (b.state === 'come' || b.state === 'wait') want[b.kind] = (want[b.kind] ?? 0) + b.n;
-  const list = Object.entries(want).map(([k, n]) => [k, n, stock[k] >= n, false]); if (S.guest && has('newger')) list.unshift([S.guest.k, S.guest.n, hero.stack.filter(k => k === S.guest.k).length >= S.guest.n, true, S.guest.big ? clock(S.guest.t) : '']);
+  const list = Object.entries(want).map(([k, n]) => [k, n, stock[k] >= n, false]); if (S.guest && has('newger') && !S.storm) list.unshift([S.guest.k, S.guest.n, hero.stack.filter(k => k === S.guest.k).length >= S.guest.n, true, S.guest.big ? clock(S.guest.t) : '']);
   const key = list.join('|'); if (key !== sideKey) { sideKey = key; panel.querySelector('ul').innerHTML = list.map(([k, n, ok, vip, left]) => `<li class="${vip ? 'vip' : ''}${ok ? ' ok' : ''}"><img src="${picOf(k)}" alt="${GOODS[k].name}">×${n}${ok ? ' ✓' : ''}${left ? ` ⏱ ${left}` : ''}</li>`).join(''); }
   const feet = g.mode === 'play' && needsFeet(); cartS.visible = !S.rec && !S.game; off.hidden = !feet; if (feet && off.dataset.k !== feet[0]) { off.dataset.k = feet[0]; off.querySelector('small').textContent = X.offWhy[feet[0]]; }
   const calm = !feet && g.mode === 'play' && !S.rec && !S.game && !S.card, p = calm && openPads().filter(q => dist(hero, q) < 2.7).sort((a, b) => dist(hero, a) - dist(hero, b))[0]; let w = '', art = '';
@@ -1284,7 +1310,7 @@ function vlog() {
   if (S.rec > 0 || S.storm) return;
   const s = subject();
   if (!s) { g.toast(S.clips.length === Object.keys(CLIPS).length ? L.allDone : L.near); return; }
-  voice.say('clip_' + s.id); dismount(); hero.y = hero.vy = 0;
+  voice.say(['naadam', 'sar'].includes(s.id) ? `clip_${s.id}2` : 'clip_' + s.id); dismount(); hero.y = hero.vy = 0;
   S.rec = 4.2; S.shot = s; S.recA = Math.atan2(s.p.x - hero.x, s.p.z - hero.z);   // сэдэв нь ард нь байна
   if (s.id === 'mimi') {   // Мими Маргадын хажууд зогсож камер руу даллана
     const p = { x: mimi.x, z: mimi.z }, dx = hero.x - p.x, dz = hero.z - p.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d; S.shot = { ...s, p };

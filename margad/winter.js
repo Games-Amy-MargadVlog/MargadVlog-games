@@ -34,7 +34,7 @@ export const mn = {
     horse: ['Адуу', 'Адуу цасыг туурайгаараа малтаж, доорх өвсийг нь иддэг. Тиймээс өвөл ч өөрөө бэлчиж чаддаг.'],
     camel: ['Тэмээ', 'Тэмээ бөхөндөө өөх нөөцөлдөг, зузаан ноостой тул хүйтнийг сайн даадаг.'],
     newger: ['Өвлийн гэр', 'Өвөл гэрийн эсгийг давхарлаж, хаяаг нь цасаар шахаж дулаалдаг. Одоо энд зочид буулаа! Хүссэн зүйлийг нь аваачиж өгвөл 3 дахин их мөнгө төлнө.'],
-    naadam: ['Сар шинэдээ сайхан шинэлээрэй!', 'Цагаан сараар өвөл дуусаж, хавар эхэлдэг. Ахмадтайгаа золгож, ул боов засдаг. Мими зочин ирсэн байна, түүнтэй золгоод бууз идэх уралдаан хийгээрэй!'],
+    naadam: ['Сар шинэдээ сайхан шинэлээрэй!', 'Цагаан сараар өвөл дуусаж, хавар эхэлдэг. Ахмадтайгаа золгож, ул боов засдаг. Цоохор ирвэс зочлохоор ирсэн байна, түүнтэй золгоод бууз идэх уралдаан хийгээрэй!'],
   },
   QUIZ: [
     ['Шагай хэдэн талтай вэ?', ['Дөрөв', 'Хоёр', 'Арав'], 'Морь, тэмээ, хонь, ямаа гэсэн дөрвөн талтай.'],
@@ -49,6 +49,7 @@ export const mn = {
     ['Дөрвөн шагай дөрвүүлээ өөр буувал юу гэдэг вэ?', ['Дөрвөн бэрх', 'Дөрвөн морь', 'Дөрвөн уул'], 'Дөрвөн бэрх бол сайн сайхны бэлгэдэл.'],
   ],
   UI: {
+    capy: 'Цоохор', lost: 'Цоохор яллаа!',
     lead: 'Хөдөө цас орлоо! Маргадтай хамт малаа өвсөөр тэжээж, мөсөөр цай чанаж, шуурганаас малаа авраарай!',
     moves: [['Өвс ав', 'өлссөн малдаа өг'], ['Аргал цуглуул', 'лангуу дээр зарж мөнгө олно'], ['Шуурга болбол', 'төөрсөн малаа хороонд оруул'], ['Vlog товч (V)', 'өвлийн 12 зүйлийг бичээрэй']],
     first: 'Өвсний овоолго руу очоорой', hay: 'Өвс аваарай', feed: 'Малдаа өвс өгөөрэй', argal: 'Аргалаа аваарай', ice: 'Нуурнаас мөс аваарай', storm: 'Цасан шуурга!', find: 'Төөрсөн малаа олоорой', home: 'Малаа хороонд оруулаарай', snow: 'Хотоо цаснаас цэвэрлээрэй', clean: 'Хот цэвэрхэн боллоо! Бонус', saved: 'Бүх малаа аварлаа!', calm: 'Шуурга намжлаа',
@@ -72,7 +73,7 @@ export const en = {
     horse: ['Horses', 'Horses dig through the snow with their hooves to reach the grass below.'],
     camel: ['Camel', 'Camels store fat in their humps and have thick wool, so they handle the cold very well.'],
     newger: ['Winter ger', 'In winter, herders add more layers of felt and pack snow around the bottom of the ger to keep it warm. Guests are staying here now! Bring them what they ask for and they pay 3 times more.'],
-    naadam: ['Happy Lunar New Year!', 'Tsagaan Sar ends the winter and starts the spring. People greet their elders and build a tower of cakes. Your friend Mimi has come. Say hello and have a buuz eating race!'],
+    naadam: ['Happy Lunar New Year!', 'Tsagaan Sar ends the winter and starts the spring. People greet their elders and build a tower of cakes. Tsoohor the snow leopard has come to visit. Say hello and have a buuz eating race!'],
   },
   QUIZ: [
     ['How many sides does a shagai have?', ['Four', 'Two', 'Ten'], 'Horse, camel, sheep and goat.'],
@@ -87,6 +88,7 @@ export const en = {
     ['What is it called when four shagai all land differently?', ['Four Difficult Ones', 'Four Horses', 'Four Mountains'], 'Dorvon berkh is a sign of good luck.'],
   ],
   UI: {
+    capy: 'Tsoohor', lost: 'Tsoohor wins!',
     lead: 'Snow has come to the countryside! Help Margad feed the animals, make tea from ice and rescue the herd from snowstorms!',
     moves: [['Get some hay', 'and feed the hungry animals'], ['Collect argal', 'and sell it at the shop'], ['In a snowstorm', 'bring lost animals to the shelter'], ['Vlog button (V)', 'film 12 winter things']],
     first: 'Go to the haystack', hay: 'Get some hay', feed: 'Feed the animals', argal: 'Pick up the argal', ice: 'Get ice from the lake', storm: 'Snowstorm!', find: 'Find the lost animals', home: 'Bring them to the shelter', snow: 'Clear the snow', clean: 'The camp is clean! Bonus', saved: 'You saved them all!', calm: 'The storm is over',

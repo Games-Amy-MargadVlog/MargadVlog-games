@@ -45,6 +45,7 @@ body.canfilm #pads button{animation:ping .9s infinite}
 #fest .lane i{display:block;height:26px;border-radius:13px;background:var(--soft);overflow:hidden}
 #fest .lane u{display:block;height:100%;width:0;background:var(--main)}#fest .lane+.lane u{background:#2f8fd6}
 #fest button{min-height:84px;font-size:26px;touch-action:manipulation}
+@media(orientation:landscape) and (max-height:560px){#fest{place-items:end end;padding:10px}#fest .panel{width:min(300px,42vw);gap:6px;padding:12px}#fest h2{font-size:16px}#fest p{font-size:14px;min-height:0}#fest .lane{grid-template-columns:70px 1fr;font-size:14px}#fest .lane i{height:18px}#fest button{min-height:64px;font-size:22px}}
 #duel{position:fixed;inset:auto 0 0;display:grid;place-items:end center;padding:16px;pointer-events:none;z-index:5}
 #duel .lane{display:grid;grid-template-columns:82px 1fr;gap:10px;align-items:center;text-align:left}
 #duel .lane i{position:relative;display:block;height:40px;border-radius:12px;background:linear-gradient(90deg,var(--row) 88%,#ffd84d 88%)}
