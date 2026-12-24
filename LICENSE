@@ -24,6 +24,10 @@ MargadVlog-Games-ийн өмч. Нээлттэй харагдаж байгаа �
 GitHub-ийн үйлчилгээний нөхцөлөөр хэрэглэгчдэд олгогддог, GitHub дотор
 үзэх, fork хийх эрх хэвээр үлдэнэ. Түүнээс өөр эрх олгохгүй.
 
+Нууцлал: Сайтад хэдэн хүн орж, аль тоглоомыг нээснийг Umami үйлчилгээгээр
+нэргүйгээр тоолдог. Үүнд нээсэн хуудас, хаанаас орж ирсэн, улс, төхөөрөмж,
+хэлний мэдээлэл орно. Нэр, имэйл асуухгүй, цуглуулахгүй.
+
 
 ENGLISH
 
@@ -48,6 +52,10 @@ granted.
 
 The work is provided "as is", without warranty of any kind, to the extent
 permitted by law.
+
+Privacy: we count visits and which games are opened, anonymously, using the
+Umami service. This covers the page opened, the referring site, country, device
+and language. We do not ask for or collect names or email addresses.
 
 
 THIRD-PARTY SOFTWARE
