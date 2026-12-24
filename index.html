@@ -214,19 +214,35 @@ section+section{margin-top:44px}
     <li><b>Add to Dock</b>, дараа нь <b>Add</b> дарна.</li></ol></details>
   <form method="dialog"><button>Хаах</button></form>
 </dialog>
+<dialog id="done" aria-labelledby="doneTitle">
+  <h2 id="doneTitle">Суулгалаа!</h2>
+  <p>Дүрсийг нь доод мөрөнд ингэж бэхлээрэй:</p>
+  <ol>
+    <li>Доод мөрөн дэх Margad Vlog дүрс дээр хулганы баруун товч дарна.</li>
+    <li data-os="win"><b>Pin to taskbar</b> дарна.</li>
+    <li data-os="mac"><b>Options</b>, дараа нь <b>Keep in Dock</b> дарна.</li></ol>
+  <form method="dialog"><button>Ойлголоо</button></form>
+</dialog>
 <script>
 {
   // Chrome, Edge суулгах цонхоо өөрсдөө өгнө (beforeinstallprompt). Бусад хөтчид зааврыг нээнэ.
-  const btn = document.getElementById('install'), how = document.getElementById('how'), ua = navigator.userAgent;
+  const btn = document.getElementById('install'), how = document.getElementById('how'), done = document.getElementById('done'), ua = navigator.userAgent;
   const inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger/.test(ua);
   const kind = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : /Edg\//.test(ua) ? 'edge' : /Macintosh/.test(ua) && !/Chrome|Firefox/.test(ua) ? 'mac' : 'chrome';
   let ask = null;
   btn.hidden = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
-  addEventListener('appinstalled', () => { btn.hidden = true; });
+  // Компьютерт суулгасны дараа дүрсээ бэхлэхийг нэг удаа зааж өгнө. Утсанд дүрс нь өөрөө үлддэг.
+  const os = /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) ? 'mac' : '';
+  addEventListener('appinstalled', () => {
+    btn.hidden = true; if (how.open) how.close();
+    if (!os || kind === 'ios' || done.open) return;
+    for (const li of done.querySelectorAll('[data-os]')) li.hidden = li.dataset.os !== os;
+    done.showModal();
+  });
   const guide = () => { document.getElementById('inapp').hidden = !inApp; for (const d of how.querySelectorAll('details')) d.open = d.dataset.for === kind; how.showModal(); how.scrollTop = 0; };
   btn.onclick = () => { const e = ask; ask = null; if (e) e.prompt().catch(guide); else guide(); };
-  how.onclick = e => { if (e.target === how) { const r = how.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) how.close(); } };
+  for (const box of [how, done]) box.onclick = e => { if (e.target === box) { const r = box.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) box.close(); } };
 }
 </script>
 </body>
