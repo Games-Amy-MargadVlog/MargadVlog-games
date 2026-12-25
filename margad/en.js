@@ -10,6 +10,8 @@ export const FACTS = {
   rack: ['Aaruul', 'Aaruul is dried curd. It dries in the sun and can be kept through the winter.'],
   goat: ['Goat', 'A baby goat is a kid (ишиг). In spring, herders comb out the soft cashmere to make warm sweaters and scarves.'],
   felt: ['Felt', 'Beat the wool, spread it flat, sprinkle water, roll it up tight, then roll and roll until it becomes felt.'],
+  emee: ['What does Grandma do?', 'Grandma turns milk into aaruul. When you have mares, she makes airag too. She puts everything on the shop table.'],
+  ah: ['What does Brother do?', 'Brother turns wool into felt and carries cashmere. When you have camels, he brings camel milk too. He puts everything on the shop table.'],
   mare: ['Mares and airag', 'A mare is a female horse. Her baby is a foal (унага). Her milk is stirred thousands of times in a leather bag to make airag.'],
   camel: ['Camel', 'Mongolian camels have two humps. A baby camel is called a botgo (ботго). When a mother rejects her baby, herders sing to her until she accepts it.'],
   newger: ['Mongolian ger', 'A ger has wall lattices, roof poles, a round roof ring called a toono, and a door. Guests are staying here now! Bring them what they ask for and they pay 3 times more than the shop.'],

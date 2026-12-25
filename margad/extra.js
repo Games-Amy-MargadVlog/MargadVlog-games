@@ -36,18 +36,18 @@ export const TEXT = {
 };
 /** Дөрвөлжин дээр ойртоход гарах тайлбар: авбал юу болох вэ. */
 const MN = {
-  bag1: 'Нэг удаад илүү их бараа үүрнэ', bag2: 'Маш их бараа үүрнэ', shoes: 'Маргад илүү хурдан гүйнэ', emee: 'Эмээ өөрөө бараа зөөж зарна', ah: 'Ах өөрөө бараа зөөж зарна',
+  bag1: 'Нэг удаад илүү их бараа үүрнэ', bag2: 'Маш их бараа үүрнэ', shoes: 'Маргад илүү хурдан гүйнэ',
   newger: 'Худалдан авагчид нэмэгдэнэ! Гэрт зочид бууж, 3 дахин их мөнгө төлнө',
 };
 const EN = {
-  bag1: 'Carry more things at once', bag2: 'Carry a lot more things', shoes: 'Margad runs faster', emee: 'Grandma carries and sells things for you', ah: 'Brother carries and sells things for you',
+  bag1: 'Carry more things at once', bag2: 'Carry a lot more things', shoes: 'Margad runs faster',
   newger: 'More customers come! Guests stay in the ger and pay 3 times more',
 };
 export const WHY = {
-  mn: [{ ...MN, sheep3: 'Илүү их ноос авна', cow: 'Сүү зарна. Худалдан авагч нэмэгдэнэ', cow2: 'Илүү их сүү авна', rack: 'Сүүгээр ааруул хийж, 2 дахин үнэтэй зарна', goat: 'Үнэтэй ноолуур авна', felt: 'Ноосоор эсгий хийж, үнэтэй зарна', mare: 'Гүүний сүүгээр айраг бүлнэ', camel: 'Хамгийн үнэтэй сүү авна', naadam: 'Бондоотой барилдаж, сур харваж мөнгө хожно' },
-    { ...MN, sheep3: 'Илүү их аргал авна', tea: 'Мөсөөр сүүтэй цай чанаж зарна', shed: 'Шуурганд малаа оруулж хамгаална', cow: 'Өвсөөр тэжээж сүү авна', knit: 'Ноосоор оймс нэхэж зарна', shagai: 'Өвөөтэй шагай наадаж мөнгө хожно', goat: 'Илүү их аргал авна', horse: 'Илүү их аргал авна', buuz: 'Бууз чимхэж үнэтэй зарна', camel: 'Хамгийн үнэтэй сүү авна', naadam: 'Цоохортой бууз идэх уралдаан хийнэ' }],
-  en: [{ ...EN, sheep3: 'Get more wool', cow: 'Sell milk. More customers come', cow2: 'Get more milk', rack: 'Turn milk into aaruul worth twice as much', goat: 'Get valuable cashmere', felt: 'Turn wool into felt and sell it', mare: "Make airag from mare's milk", camel: 'Get the most valuable milk', naadam: 'Wrestle Bondoo and shoot arrows for money' },
-    { ...EN, sheep3: 'Get more argal', tea: 'Make milk tea from ice and sell it', shed: 'Keep your animals safe in a storm', cow: 'Feed them hay to get milk', knit: 'Knit wool socks and sell them', shagai: 'Play shagai with Grandpa for money', goat: 'Get more argal', horse: 'Get more argal', buuz: 'Make buuz and sell them', camel: 'Get the most valuable milk', naadam: 'Have a buuz eating race with Tsoohor' }],
+  mn: [{ ...MN, emee: 'Сүү, ааруул, айраг зөөж, лангуун дээр тавьж өгнө', ah: 'Ноос, ноолуур, эсгий зөөж, лангуун дээр тавьж өгнө', sheep3: 'Илүү их ноос авна', cow: 'Сүү зарна. Худалдан авагч нэмэгдэнэ', cow2: 'Илүү их сүү авна', rack: 'Сүүгээр ааруул хийж, 2 дахин үнэтэй зарна', goat: 'Үнэтэй ноолуур авна', felt: 'Ноосоор эсгий хийж, үнэтэй зарна', mare: 'Гүүний сүүгээр айраг бүлнэ', camel: 'Хамгийн үнэтэй сүү авна', naadam: 'Бондоотой барилдаж, сур харваж мөнгө хожно' },
+    { ...MN, emee: 'Мөсөөр цай чанаж, бууз чимхэж, лангуун дээр тавьж өгнө', ah: 'Өлссөн малд өвс өгч, оймс нэхэж, аргал зөөж өгнө', sheep3: 'Илүү их аргал авна', tea: 'Мөсөөр сүүтэй цай чанаж зарна', shed: 'Шуурганд малаа оруулж хамгаална', cow: 'Өвсөөр тэжээж сүү авна', knit: 'Ноосоор оймс нэхэж зарна', shagai: 'Өвөөтэй шагай наадаж мөнгө хожно', goat: 'Илүү их аргал авна', horse: 'Илүү их аргал авна', buuz: 'Бууз чимхэж үнэтэй зарна', camel: 'Хамгийн үнэтэй сүү авна', naadam: 'Цоохортой бууз идэх уралдаан хийнэ' }],
+  en: [{ ...EN, emee: 'Carries milk, aaruul and airag to the shop table', ah: 'Carries wool, cashmere and felt to the shop table', sheep3: 'Get more wool', cow: 'Sell milk. More customers come', cow2: 'Get more milk', rack: 'Turn milk into aaruul worth twice as much', goat: 'Get valuable cashmere', felt: 'Turn wool into felt and sell it', mare: "Make airag from mare's milk", camel: 'Get the most valuable milk', naadam: 'Wrestle Bondoo and shoot arrows for money' },
+    { ...EN, emee: 'Makes tea and buuz and puts them on the shop table', ah: 'Feeds hungry animals, knits socks and carries argal', sheep3: 'Get more argal', tea: 'Make milk tea from ice and sell it', shed: 'Keep your animals safe in a storm', cow: 'Feed them hay to get milk', knit: 'Knit wool socks and sell them', shagai: 'Play shagai with Grandpa for money', goat: 'Get more argal', horse: 'Get more argal', buuz: 'Make buuz and sell them', camel: 'Get the most valuable milk', naadam: 'Have a buuz eating race with Tsoohor' }],
 };
 /** Найзуудтай тоглох. Нэрийн оронд амьтан сонгоно, дохио нь бэлэн зураг. */
 export const WHO = ['🐑', '🐴', '🐫', '🐐', '🐮', '🐶', '🦊', '🐰'], EMOTES = ['👋', '❤️', '😂', '👍', '😮', '🎉', '🆘', '🏇'];
