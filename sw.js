@@ -25,6 +25,16 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
 
   if (url.origin === self.location.origin) {
+    // 3D загваруудыг (.glb) эхлээд кэшээс шууд өгч, ард нь шинэчлэл байгаа эсэхийг шалгана.
+    if (url.pathname.endsWith('.glb')) {
+      e.respondWith(
+        caches.open(SITE).then(c => c.match(req).then(hit => {
+          const net = fetch(req).then(res => { if (res.ok && res.type === 'basic') c.put(req, res.clone()); return res; }).catch(() => hit || Response.error());
+          return hit || net;
+        }))
+      );
+      return;
+    }
     // Дууны файл хэсэгчлэн (Range) асуувал хөтөчид нь үлдээнэ.
     if (req.headers.has('range')) return;
     e.respondWith(

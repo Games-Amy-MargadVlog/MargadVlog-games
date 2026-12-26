@@ -384,12 +384,13 @@ function attachMargadGlb(a, look = S.look) {
   const targetP = a.p;
   if (!targetP || targetP.glb || targetP.glbLoading) return;
   targetP.glbLoading = true;
+  // Hide procedural placeholder immediately so old model never flashes while GLB loads
+  targetP.body.visible = targetP.head.visible = targetP.lids.visible = false;
+  targetP.legs.forEach(l => { l.visible = false; });
+  targetP.arms.forEach(r => { r.visible = false; });
   loadMargadModel().then(glb => {
     targetP.glbLoading = false;
     if (a.p !== targetP || targetP.glb) return;
-    targetP.body.visible = targetP.head.visible = targetP.lids.visible = false;
-    targetP.legs.forEach(l => { l.visible = false; });
-    targetP.arms.forEach(r => { r.visible = false; });
     targetP.root.add(glb.wrap);
     targetP.glb = glb.wrap;
     targetP.mixer = glb.mixer;
@@ -398,6 +399,11 @@ function attachMargadGlb(a, look = S.look) {
     applyMargadLook(glb.wrap, margadLookOpts(a.player ? S.look : (a.look ?? look)));
   }).catch(err => {
     targetP.glbLoading = false;
+    if (a.p === targetP && !targetP.glb) {
+      targetP.body.visible = targetP.head.visible = true;
+      targetP.legs.forEach(l => { l.visible = true; });
+      targetP.arms.forEach(r => { r.visible = true; });
+    }
     console.warn('Could not load margad.glb:', err);
   });
 }
@@ -501,15 +507,19 @@ const bankhar = buildBankharParts();
 const dogBody = add(mergeBeast(bankhar.bodyParts), dog.root, softMaterial({ legs: dogLegs }));
 const tail = new THREE.Group(); tail.position.set(0, 0.62, 0.42); dog.root.add(tail);
 add(merge(bankhar.tailParts), tail);
+dogBody.visible = false;
+tail.visible = false;
 loadBankharModel().then(glb => {
-  dogBody.visible = false;
-  tail.visible = false;
   dog.root.add(glb.wrap);
   dog.glb = glb.wrap;
   dog.mixer = glb.mixer;
   dog.actions = glb.actions;
   dog.curAct = 'Idle';
-}).catch(err => console.warn('Could not load bankhar.glb:', err));
+}).catch(err => {
+  dogBody.visible = true;
+  tail.visible = true;
+  console.warn('Could not load bankhar.glb:', err);
+});
 
 // ---------- Мими: үргэлж хамт явдаг найз ----------
 const mimi = { x: 0, z: -3, a: 0, v: 0, y: 0, root: new THREE.Group(), legs: { value: new THREE.Vector2(0, 0) }, arms: [], rest: 8 }; scene.add(mimi.root);
@@ -696,14 +706,17 @@ if (W) {
   }
   if (W) add(merge([ball(0.6, 0x2458a8, { y: 0.84, sx: 0.8, sy: 0.95, sz: 0.8 }, 22), cyl(0.485, 0.485, 0.14, Y, { y: 0.78 }, 22), box(0.08, 0.5, 0.05, Y, { x: 0.1, y: 1.12, z: 0.42, rz: 0.4, rx: -0.45 }), cyl(0.33, 0.37, 0.13, 0x6a4a34, { y: 1.88 }, 18), cone(0.3, 0.3, 0x2458a8, { y: 2.08 }, 18)]), inner);
     mimi.arms = [-1, 1].map(k => { const p = new THREE.Group(); p.position.set(k * 0.37, 1.18, 0); add(merge([cyl(0.105, 0.12, 0.5, W ? 0x2458a8 : F, { y: -0.24 }, 12), ball(0.125, F2, { y: -0.5 }, 12)]), p); inner.add(p); return p; });
+  inner.visible = false;
   loadMimiModel().then(glb => {
-    inner.visible = false;
     mimi.root.add(glb.wrap);
     mimi.glb = glb.wrap;
     mimi.mixer = glb.mixer;
     mimi.actions = glb.actions;
     mimi.curAct = 'Idle';
-  }).catch(err => console.warn('Could not load mimi.glb:', err));
+  }).catch(err => {
+    inner.visible = true;
+    console.warn('Could not load mimi.glb:', err);
+  });
 }
 
 // ---------- Худалдаж авах тэмдэг ----------

@@ -126,6 +126,9 @@ function glowHalo(color, size, alpha = 0.65) {
   return s;
 }
 let mimiRig = null;
+// Hide procedural fallback immediately so old Mimi never flashes while mimi.glb loads
+capyBody.visible = capyHead.visible = false;
+arms.forEach(a => { a.upper.visible = a.mitt.visible = false; });
 const maxAniso = Math.min(8, g.renderer?.capabilities?.getMaxAnisotropy?.() || 8);
 new GLTFLoader().load('../margad/models/mimi.glb', gltf => {
   const model = gltf.scene;
@@ -198,9 +201,12 @@ new GLTFLoader().load('../margad/models/mimi.glb', gltf => {
     }
   }
   mimiRig = rig;
-  capyBody.visible = capyHead.visible = false;
-  arms.forEach(a => { a.upper.visible = false; });
-}, undefined, err => console.warn('Could not load mimi.glb for boxing:', err));
+  arms.forEach(a => { a.upper.visible = false; a.mitt.visible = true; });
+}, undefined, err => {
+  capyBody.visible = capyHead.visible = true;
+  arms.forEach(a => { a.upper.visible = a.mitt.visible = true; });
+  console.warn('Could not load mimi.glb for boxing:', err);
+});
 
 const tmpSh = V(0, 0, 0), tmpTgt = V(0, 0, 0), tmpFwd = V(0, 0, 0), tmpDir = V(0, 0, 0), tmpRest = V(0, 0, 0);
 const tmpQ = new THREE.Quaternion(), tmpDelta = new THREE.Quaternion(), tmpE = new THREE.Euler();
