@@ -119,6 +119,45 @@ export function createGame(cfg) {
     } else if (ratio > 0.6) { ratio = 0.6; resize(); }
   }
 
+  let touchSeen = matchMedia('(pointer: coarse)').matches, stickId = null, lookId = null, origin = null, lastLook = null;
+  const activePointers = new Set();
+  function clearInput() {
+    g.keys.clear();
+    g.pressed.clear();
+    activePointers.clear();
+    stickId = null;
+    lookId = null;
+    origin = null;
+    lastLook = null;
+    g.stick.x = g.stick.y = 0;
+    g.look.x = g.look.y = 0;
+    g.pointer.down = false;
+    $('stick').hidden = true;
+  }
+  function releasePointer(id) {
+    activePointers.delete(id);
+    if (id === stickId) {
+      stickId = null;
+      origin = null;
+      g.stick.x = g.stick.y = 0;
+      $('stick').hidden = true;
+    }
+    if (id === lookId) {
+      lookId = null;
+      lastLook = null;
+    }
+    if (activePointers.size === 0) {
+      stickId = null;
+      lookId = null;
+      origin = null;
+      lastLook = null;
+      g.stick.x = g.stick.y = 0;
+      g.pointer.down = false;
+      $('stick').hidden = true;
+    }
+  }
+  g.clearInput = clearInput;
+
   // --- Дэлгэцүүд ---
   function show(mode) {
     g.mode = mode;
@@ -126,6 +165,7 @@ export function createGame(cfg) {
     for (const el of document.querySelectorAll('[data-for]')) el.hidden = !el.dataset.for.split(' ').includes(mode);
     if (!cfg.seconds && !cfg.timer) $('timer').hidden = true;
     $('pads').hidden = !(mode === 'play' && cfg.buttons && touchSeen);
+    clearInput();
     resize();
   }
   let toastTimer;
@@ -138,6 +178,7 @@ export function createGame(cfg) {
   }
   function pause(on, text = 'Түр зогссон') {
     g.paused = on;
+    if (on) clearInput();
     $('pause').hidden = !on;
     $('pauseText').textContent = tr(text);
   }
@@ -285,22 +326,32 @@ export function createGame(cfg) {
     if (e.target.closest?.('button, input, a')) return;
     if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
     if (e.repeat) return;
+    if ((e.code === 'KeyP' || e.code === 'Escape') && g.mode === 'play') { pause(!g.paused); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     g.keys.add(e.code);
     g.pressed.add(e.code);
-    if ((e.code === 'KeyP' || e.code === 'Escape') && g.mode === 'play') pause(!g.paused);
   });
-  addEventListener('keyup', e => g.keys.delete(e.code));
-  addEventListener('blur', () => g.keys.clear());
+  addEventListener('keyup', e => {
+    g.keys.delete(e.code);
+    if (e.code === 'MetaLeft' || e.code === 'MetaRight' || e.code === 'AltLeft' || e.code === 'AltRight') g.keys.clear();
+  });
+  addEventListener('blur', clearInput);
+  addEventListener('pagehide', clearInput);
+  addEventListener('contextmenu', e => { if (!e.defaultPrevented) clearInput(); });
   document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearInput();
     if (document.hidden && g.mode === 'play') pause(true);
     // Өөр апп руу шилжихэд дуу дангаараа үргэлжлэхгүй
     if (sound.ctx && sound.ctx.state !== 'closed') (document.hidden ? sound.ctx.suspend() : sound.ctx.resume()).catch(() => {});
   });
-  let touchSeen = matchMedia('(pointer: coarse)').matches, stickId = null, lookId = null, origin = null, lastLook = null;
   const place = e => { const p = spot(e, $('scene')); g.pointer.x = p.x * 2 - 1; g.pointer.y = 1 - p.y * 2; g.pointer.type = e.pointerType; };
+  $('scene').addEventListener('contextmenu', e => e.preventDefault());
   $('scene').addEventListener('pointerdown', e => {
     document.activeElement?.blur();
     if (e.pointerType === 'touch' && !touchSeen) { touchSeen = true; $('pads').hidden = !(cfg.buttons && g.mode === 'play'); }
+    activePointers.add(e.pointerId);
+    try { $('scene').setPointerCapture(e.pointerId); } catch { /* ignore unsupported capture */ }
+    if (stickId !== null && !activePointers.has(stickId)) stickId = null;
     if (stickId === null && (cfg.stick === 'all' || (cfg.stick && e.pointerType === 'touch' && spot(e, $('scene')).x < 0.5))) {
       stickId = e.pointerId;
       origin = [e.clientX, e.clientY];
@@ -315,6 +366,9 @@ export function createGame(cfg) {
     if (g.mode === 'play' && !g.paused) cfg.tap?.(g.pointer);
   });
   addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse' && e.buttons === 0 && (stickId === e.pointerId || lookId === e.pointerId || g.pointer.down)) {
+      releasePointer(e.pointerId);
+    }
     if (e.pointerId === stickId) {
       let x = (e.clientX - origin[0]) / 50, y = (e.clientY - origin[1]) / 50;
       const l = Math.max(1, Math.hypot(x, y));
@@ -327,15 +381,15 @@ export function createGame(cfg) {
     } else place(e);
   });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => {
-    if (e.pointerId === stickId) { stickId = null; g.stick.x = g.stick.y = 0; $('stick').hidden = true; return; }
-    if (e.pointerId === lookId) lookId = null;
-    if (e.pointerType === 'touch') place(e);
-    g.pointer.down = false;
+    const wasStick = e.pointerId === stickId;
+    if (!wasStick && e.pointerType === 'touch') place(e);
+    releasePointer(e.pointerId);
   });
+  $('scene').addEventListener('lostpointercapture', e => releasePointer(e.pointerId));
   for (const [code, label] of cfg.buttons ?? []) {
     const b = Object.assign(document.createElement('button'), { textContent: label });
-    b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); g.keys.add(code); g.pressed.add(code); };
-    b.onpointerup = b.onpointercancel = () => g.keys.delete(code);
+    b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ } g.keys.add(code); g.pressed.add(code); };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => g.keys.delete(code);
     $('pads').append(b);
   }
 

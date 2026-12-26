@@ -1306,7 +1306,7 @@ document.body.append(panel, whyBox, wear);
 panel.querySelector('ul').setAttribute('aria-label', X.orders);
 const tool = (icon, label, fn) => { const b = Object.assign(document.createElement('button'), { className: 'small', textContent: icon, title: label, onclick: () => { b.blur(); if (!S.card && !S.game && !(S.rec > 0)) fn(b); } }); b.setAttribute('aria-label', label); panel.firstChild.append(b); return b; };
 tool('👗', X.wear, () => { dismount(); S.dress = S.card = true; wear.hidden = false; });
-tool('👁️', X.view, () => { setView(S.view === 'top' ? 'back' : 'top'); store.set('view', S.view); g.stick.x = g.stick.y = 0; g.toast(S.view === 'top' ? X.viewTop : X.viewBack); });
+tool('👁️', X.view, () => { setView(S.view === 'top' ? 'back' : 'top'); store.set('view', S.view); g.clearInput?.(); g.toast(S.view === 'top' ? X.viewTop : X.viewBack); });
 function redress() {
   if (hero.p?.glb) {
     applyMargadLook(hero.p.glb, margadLookOpts(S.look));
@@ -1593,9 +1593,12 @@ function world(dt, on) {
   if ((S.saveIn -= dt) <= 0) { S.saveIn = 5; save(); }
 }
 const onPad = (a, p) => Math.abs(a.x - p.x) < 1.3 && Math.abs(a.z - p.z) < 1.05;
+let wasFree = true;
 function update(dt) {
   netTick(dt);
   const free = !S.card && !(S.rec > 0) && !S.game;
+  if (!free && wasFree) g.clearInput?.();
+  wasFree = free;
   // Өрөөнд байхад нэг нь асуулт уншиж, тоглож байсан ч бусдад нь хот амьдарсаар байна
   if (!free && S.room?.role === 'host') world(dt, false);
   if (S.card) return;
