@@ -2,6 +2,7 @@ import '../shared/fonts.js';
 import { createGame } from '../shared/engine.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { part, merge, box, cyl, ball, cone, stretch, Particles, canvasTexture } from '../shared/geo.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -77,8 +78,8 @@ const add = (geo, m = mat, parent = scene) => { const o = new THREE.Mesh(geo, m)
 
 // --- Мими: од гарагаас ирсэн цэнхэр найз (өөрсдийн зохиосон дүр) ---
 const FUR = 0x2f8fd6, FUR2 = 0x45a6e6, CREAM = 0xd4f3ff, DARK = 0x1c4f8c, SUNNY = 0xffc63a, NAVY = 0x14235c;
-const capy = new THREE.Group(); scene.add(capy); capy.position.set(0, 0, -0.75);
-add(merge([
+const capy = new THREE.Group(); scene.add(capy); capy.position.set(0, 0, -0.38);
+const capyBody = add(merge([
   ball(0.64, FUR, { y: 1.08, sx: 0.76, sy: 1.14, sz: 0.68 }, 26), ball(0.5, CREAM, { y: 1.14, z: 0.12, sx: 0.72, sy: 1.02, sz: 0.68 }, 24),
   // Гэдсэн дээрх алтан од
   ...[0, 1, 2, 3].map(k => { const a = k * Math.PI / 2; return cone(0.055, 0.17, SUNNY, { x: -Math.sin(a) * 0.095, y: 1.25 + Math.cos(a) * 0.095, z: 0.455, rz: a, sz: 0.4 }, 4); }), ball(0.055, SUNNY, { y: 1.25, z: 0.455, sz: 0.45 }, 12),
@@ -108,6 +109,108 @@ const arms = [-1, 1].map(side => {
   mitt.add(ring);
   return { side, glow, mitt, ring, pos: V(side * 0.6, 1.3, 0), upper: add(new THREE.CylinderGeometry(0.14, 0.17, 1, 12), new THREE.MeshStandardMaterial({ color: FUR, roughness: 0.8 })) };
 });
+
+// --- Rigged 3D Pixar Mimi (margad/models/mimi.glb reused, 0 KB extra download) ---
+function glowHalo(color, size, alpha = 0.65) {
+  const tex = canvasTexture(64, 64, (c, w, h) => {
+    const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    const col = new THREE.Color(color);
+    const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
+    gr.addColorStop(0, `rgba(255,255,255,${alpha})`);
+    gr.addColorStop(0.28, `rgba(${rgb},${alpha * 0.9})`);
+    gr.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = gr; c.fillRect(0, 0, w, h);
+  });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  s.scale.setScalar(size);
+  return s;
+}
+let mimiRig = null;
+const maxAniso = Math.min(8, g.renderer?.capabilities?.getMaxAnisotropy?.() || 8);
+new GLTFLoader().load('../margad/models/mimi.glb', gltf => {
+  const model = gltf.scene;
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = false;
+    if (o.isSkinnedMesh) o.frustumCulled = false;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(m => {
+      if (!m) return;
+      if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+      for (const tex of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap]) {
+        if (tex) { tex.anisotropy = maxAniso; tex.needsUpdate = true; }
+      }
+      m.onBeforeCompile = s => {
+        s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>',
+          `float upK = normal.y * 0.5 + 0.5;
+          float rimK = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);
+          outgoingLight = mix(outgoingLight * 1.12 + diffuseColor.rgb * vec3(0.14, 0.16, 0.22), outgoingLight * 1.08 + diffuseColor.rgb * vec3(0.05, 0.06, 0.09), smoothstep(0.15, 0.78, upK));
+          outgoingLight += diffuseColor.rgb * vec3(0.95, 0.96, 1.0) * rimK * 0.24;
+          #include <opaque_fragment>`);
+      };
+      m.customProgramCacheKey = () => 'mimi_boxing_pixar_v1';
+    });
+  });
+  const wrap = new THREE.Group();
+  wrap.scale.setScalar(2.12);
+  wrap.add(model);
+  capy.add(wrap);
+
+  const getBone = name => {
+    const b = model.getObjectByName(name)
+      || model.getObjectByName(name.replace(/\./g, ''))
+      || model.getObjectByName(name.replace(/\./g, '_'));
+    if (b) b.userData.restQ = b.quaternion.clone();
+    else console.warn('Missing Mimi bone:', name);
+    return b;
+  };
+  const makeArm = sideName => {
+    const upper = getBone(`upper_arm.${sideName}`);
+    const lower = getBone(`lower_arm.${sideName}`);
+    let handTip = null, restLen = 0.52;
+    if (upper && lower) {
+      handTip = new THREE.Object3D();
+      handTip.position.set(0, 0.125, 0);
+      lower.add(handTip);
+      model.updateMatrixWorld(true);
+      restLen = Math.max(0.25, upper.getWorldPosition(tmpSh).distanceTo(handTip.getWorldPosition(tmpTgt)));
+    }
+    return { upper, lower, handTip, restLen };
+  };
+  const rig = {
+    wrap, model,
+    hips: getBone('hips'),
+    spine: getBone('spine'),
+    chest: getBone('chest'),
+    head: getBone('head'),
+    tail: getBone('tail'),
+    earL: getBone('ear.L'),
+    earR: getBone('ear.R'),
+    // mimi.glb faces +Z toward camera -> viewer left (side -1) = character right (.R)
+    arms: [makeArm('R'), makeArm('L')],
+  };
+  if (rig.head) {
+    for (const s of [-1, 1]) {
+      const halo = glowHalo(0xffe066, 0.24, 0.65);
+      halo.position.set(s * 0.205, 0.695, -0.01);
+      rig.head.add(halo);
+    }
+  }
+  mimiRig = rig;
+  capyBody.visible = capyHead.visible = false;
+  arms.forEach(a => { a.upper.visible = false; });
+}, undefined, err => console.warn('Could not load mimi.glb for boxing:', err));
+
+const tmpSh = V(0, 0, 0), tmpTgt = V(0, 0, 0), tmpFwd = V(0, 0, 0), tmpDir = V(0, 0, 0), tmpRest = V(0, 0, 0);
+const tmpQ = new THREE.Quaternion(), tmpDelta = new THREE.Quaternion(), tmpE = new THREE.Euler();
+const UP_Y = V(0, 1, 0);
+function rotFromRest(bone, rx, ry, rz) {
+  if (!bone?.userData?.restQ) return;
+  tmpE.set(rx, ry, rz, 'YXZ');
+  tmpDelta.setFromEuler(tmpE);
+  bone.quaternion.copy(bone.userData.restQ).multiply(tmpDelta);
+}
 
 // --- Тоглогчийн бээлий ---
 for (const h of hands) {
@@ -216,14 +319,57 @@ const plane = (x, y) => V(x * kx, 1.45 + y * 0.5, 0.4);
 const eye = V(0, 1.7, 3), q = V(0, 0, 0);
 function render(dt, time) {
   const k = r => 1 - Math.exp(-dt * r), idle = g.mode !== 'play';
-  capy.position.y = Math.abs(Math.sin(time * 5)) * 0.035;
-  capy.rotation.z = Math.sin(time * 2.5) * 0.03;
-  capyHead.rotation.set(0.1 + Math.sin(time * 5) * 0.04, Math.sin(time * 1.3) * 0.15, S.recoil?.t > 0 ? S.recoil.t * 0.1 : 0);
   if (S.recoil) S.recoil.t = Math.max(0, S.recoil.t - dt * 5);
+
+  // Footwork, step & lunge toward active pad/swing (keeps hitboxes untouched)
+  const restZ = mimiRig ? -0.38 : -0.75;
+  let bx = 0, bz = restZ, hop = 0, twistY = 0, leanX = 0;
+  if (mimiRig && !idle) {
+    if (S.swing) {
+      if (S.swing.done) {
+        bx = -S.swing.side * 0.15; bz = 0.25; twistY = -S.swing.side * 0.34; leanX = 0.18;
+      } else {
+        bx = S.swing.side * 0.22; bz = -0.48; twistY = S.swing.side * 0.28; leanX = -0.06;
+      }
+    } else if (S.pad) {
+      bx = clamp(S.pad.x * kx * 0.42, -0.34, 0.34);
+      bz = 0.02;
+      twistY = clamp(-S.pad.x * 0.22, -0.28, 0.28);
+      leanX = 0.12;
+      if (S.pad.y > 0.5) hop = 0.10;
+    }
+  }
+  const recoilT = S.recoil?.t > 0 ? S.recoil.t : 0;
+  const recoilSide = S.recoil ? (S.recoil.arm === 0 ? -1 : 1) : 1;
+  capy.position.x += (bx - capy.position.x) * k(10);
+  capy.position.z += (bz - capy.position.z) * k(10);
+  const bounce = Math.abs(Math.sin(time * 5)) * 0.04;
+  capy.position.y += (bounce + hop - capy.position.y) * k(14);
+  capy.rotation.z = Math.sin(time * 2.5) * 0.03;
+
+  if (mimiRig) {
+    rotFromRest(mimiRig.spine, leanX * 0.5, twistY * 0.45 + recoilT * recoilSide * 0.08, 0);
+    rotFromRest(mimiRig.chest, leanX * 0.5, twistY * 0.55 + recoilT * recoilSide * 0.12, 0);
+    rotFromRest(mimiRig.head, 0.06 + Math.sin(time * 5) * 0.04 - leanX * 0.35, Math.sin(time * 1.3) * 0.12 - twistY * 0.55, recoilT * 0.14 * recoilSide);
+    const earBob = Math.abs(Math.sin(time * 5)) * 0.12 + hop * 0.6;
+    rotFromRest(mimiRig.earL, Math.sin(time * 5) * 0.06, 0, -earBob);
+    rotFromRest(mimiRig.earR, Math.sin(time * 5) * 0.06, 0, earBob);
+    rotFromRest(mimiRig.tail, 0, Math.sin(time * 9) * 0.28, 0);
+    capy.updateMatrixWorld(true);
+  } else {
+    capyHead.rotation.set(0.1 + Math.sin(time * 5) * 0.04, Math.sin(time * 1.3) * 0.15, recoilT * 0.1);
+  }
+
   arms.forEach((a, i) => {
     const lit = S.pad?.arm === i, sw = S.swing && (S.swing.side < 0 ? 0 : 1) === i;
-    let to = V(a.side * 0.62 * Math.min(1, kx / 0.5), 1.25 + Math.sin(time * 5 + i * 2) * 0.04, -0.05);
-    if (idle) to = V(a.side * 0.8, 1.55 + Math.sin(time * 3 + i * 3) * 0.2, 0.1);
+    let to = mimiRig
+      ? V(capy.position.x + a.side * 0.58, 1.16 + Math.sin(time * 5 + i * 2) * 0.04, capy.position.z + 0.44)
+      : V(a.side * 0.62 * Math.min(1, kx / 0.5), 1.25 + Math.sin(time * 5 + i * 2) * 0.04, -0.05);
+    if (idle) {
+      to = mimiRig
+        ? V(capy.position.x + a.side * 0.72, 1.32 + Math.sin(time * 3 + i * 3) * 0.14, capy.position.z + 0.34)
+        : V(a.side * 0.8, 1.55 + Math.sin(time * 3 + i * 3) * 0.2, 0.1);
+    }
     if (lit) to = plane(S.pad.x, S.pad.y);
     if (sw) to = S.swing.done ? V(-a.side * 0.5, 1.7, 1.1) : V(a.side * 1.25, 1.9, -0.5 - S.swing.t * 0.3);
     if (S.recoil?.arm === i && S.recoil.t > 0) to.z -= S.recoil.t * 0.7;
@@ -235,7 +381,36 @@ function render(dt, time) {
     a.glow.color.set(c); a.glow.emissive.set(lit || sw ? c : 0); a.glow.emissiveIntensity = 0.75 + Math.sin(time * 14) * 0.2;
     a.ring.visible = lit;
     if (lit) { a.ring.scale.setScalar(1 + Math.max(0, 1 - S.pad.t / S.pad.life) * 0.9); a.ring.material.color.set(S.pad.t / S.pad.life > 0.7 ? 0xff5a3a : 0xffffff); }
-    stretch(a.upper, V(a.side * 0.42, 1.5 + capy.position.y, -0.72), q.copy(a.pos).setZ(a.pos.z - 0.08));
+
+    if (mimiRig) {
+      a.upper.visible = false;
+      const { upper, lower, handTip, restLen } = mimiRig.arms[i];
+      if (upper && lower && mimiRig.chest) {
+        upper.getWorldPosition(tmpSh);
+        tmpFwd.subVectors(tmpSh, a.mitt.position);
+        const rawDist = tmpFwd.length();
+        if (rawDist > 1e-4) tmpFwd.multiplyScalar(1 / rawDist);
+        tmpTgt.copy(a.mitt.position).addScaledVector(tmpFwd, 0.07);
+        tmpDir.subVectors(tmpTgt, tmpSh);
+        const armDist = tmpDir.length();
+        if (armDist > 1e-4) {
+          tmpDir.multiplyScalar(1 / armDist);
+          mimiRig.chest.getWorldQuaternion(tmpQ).invert();
+          tmpDir.applyQuaternion(tmpQ);
+          tmpRest.copy(UP_Y).applyQuaternion(upper.userData.restQ);
+          tmpDelta.setFromUnitVectors(tmpRest, tmpDir);
+          upper.quaternion.copy(tmpDelta).multiply(upper.userData.restQ);
+          lower.quaternion.copy(lower.userData.restQ);
+          const reachScale = clamp(armDist / restLen, 0.72, 1.95);
+          const rad = clamp(1 / Math.sqrt(reachScale), 0.82, 1.08);
+          upper.scale.set(rad, reachScale, rad);
+          lower.scale.set(1, 1, 1);
+          if (handTip) upper.updateWorldMatrix(true, true);
+        }
+      }
+    } else {
+      stretch(a.upper, V(a.side * 0.42, 1.5 + capy.position.y, -0.72), q.copy(a.pos).setZ(a.pos.z - 0.08));
+    }
   });
   const warnOn = S.swing && !S.swing.done;
   warn.material.opacity += ((warnOn ? 0.2 + Math.sin(time * 18) * 0.1 : 0) - warn.material.opacity) * k(16);
