@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const HALF = 11;           // замын хагас өргөн (м)
 export const RAMP = { length: 6, height: 1.5, half: 2.7 };
@@ -139,8 +140,79 @@ export class World {
     this.markerGeo = mergeGeometries([paint(at(new THREE.CylinderGeometry(0.06, 0.06, 1.7, 6), 0, 0.7, 0), 0xf4451f), paint(at(new THREE.CylinderGeometry(0.075, 0.075, 0.3, 6), 0, 1.3, 0), 0xffffff)]);
     this.chunks = [];
     this.items = [];
+    this.gerParts = null;
+    this.gerFailed = false;
+    this.activeChimneys = [];
+    const sc = document.createElement('canvas'); sc.width = sc.height = 64;
+    const sg = sc.getContext('2d'), rg = sg.createRadialGradient(32, 32, 2, 32, 32, 30);
+    rg.addColorStop(0, 'rgba(255,255,255,0.92)'); rg.addColorStop(0.5, 'rgba(244,248,252,0.55)'); rg.addColorStop(1, 'rgba(244,248,252,0)');
+    sg.fillStyle = rg; sg.fillRect(0, 0, 64, 64);
+    const smokeTex = new THREE.CanvasTexture(sc);
+    this.gerSmoke = Array.from({ length: 48 }, (_, i) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: 0xf4f8fc, transparent: true, depthWrite: false }));
+      sp.visible = false;
+      sp.off = (i % 4) / 4;
+      this.scene.add(sp);
+      return sp;
+    });
+    this.loadGerGlb();
     this.buildSky();
     this.reset(false);
+  }
+
+  loadGerGlb() {
+    new GLTFLoader().loadAsync(new URL('../../margad/models/ger.glb', import.meta.url).href).then(gltf => {
+      gltf.scene.updateMatrixWorld(true);
+      const parts = [];
+      gltf.scene.traverse(o => {
+        if (!o.isMesh) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach(m => {
+          if (!m) return;
+          if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+          for (const tex of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap]) {
+            if (tex) { tex.anisotropy = 8; tex.needsUpdate = true; }
+          }
+        });
+        const im = new THREE.InstancedMesh(o.geometry, o.material, 24);
+        im.castShadow = im.receiveShadow = true;
+        im.frustumCulled = false;
+        im.count = 0;
+        im.visible = false;
+        this.scene.add(im);
+        parts.push({ im, local: o.matrixWorld.clone() });
+      });
+      this.gerParts = parts;
+      this.syncGers();
+    }).catch(err => {
+      this.gerFailed = true;
+      this.syncGers();
+      console.warn('Could not load ger.glb:', err);
+    });
+  }
+
+  syncGers() {
+    const tmp = new THREE.Matrix4();
+    const mats = [];
+    this.activeChimneys = [];
+    for (const c of this.chunks) {
+      c.gers.visible = this.gerFailed && c.hasGers;
+      if (!c.hasGers) continue;
+      for (let i = 0; i < 2; i++) {
+        if (mats.length < 24) mats.push(c.gerMats[i]);
+        this.activeChimneys.push(c.gerChimneys[i]);
+      }
+    }
+    if (!this.gerParts) return;
+    for (const { im, local } of this.gerParts) {
+      for (let i = 0; i < mats.length; i++) {
+        tmp.multiplyMatrices(mats[i], local);
+        im.setMatrixAt(i, tmp);
+      }
+      im.count = mats.length;
+      im.visible = mats.length > 0;
+      im.instanceMatrix.needsUpdate = true;
+    }
   }
 
   buildSky() {
@@ -237,7 +309,16 @@ export class World {
       this.scene.add(m);
       return m;
     };
-    const c = { index: -99, mesh, trees: inst(this.geo.tree, 58), markers: inst(this.markerGeo, 8), gers: inst(this.geo.ger, 2) };
+    const c = {
+      index: -99, mesh,
+      trees: inst(this.geo.tree, 58),
+      markers: inst(this.markerGeo, 8),
+      gers: inst(this.geo.ger, 2),
+      hasGers: false,
+      gerMats: [new THREE.Matrix4(), new THREE.Matrix4()],
+      gerChimneys: [new THREE.Vector3(), new THREE.Vector3()],
+    };
+    c.gers.visible = false;
     this.scene.add(mesh);
     this.chunks.push(c);
     return c;
@@ -282,8 +363,22 @@ export class World {
       put(c.trees, i, u, d0 + Math.random() * CHUNK, 0.85 + Math.random() * 0.9, Math.random() * 6);
     }
     for (let i = 0; i < 8; i++) put(c.markers, i, (i % 2 ? 1 : -1) * (HALF + 0.7), d0 + (i >> 1) * 10, 1);
-    c.gers.visible = !!gerSide;
-    if (gerSide) for (let i = 0; i < 2; i++) put(c.gers, i, gerSide * (HALF + 9 + i * 9), d0 + 12 + i * 9, 1, -gerSide * 1.0);
+    c.hasGers = !!gerSide;
+    if (gerSide) {
+      const r = 3.0, sXZ = r / 0.852, sY = (3.4 / 0.852) * 0.82 * (1 + (r - 3.4) * 0.06);
+      for (let i = 0; i < 2; i++) {
+        const gu = gerSide * (HALF + 9 + i * 9), gd = d0 + 12 + i * 9, ry = -gerSide * 1.0;
+        put(c.gers, i, gu, gd, 1, ry);
+        o.position.set(center(gd) + gu, ground(gu, gd) - 0.15, -gd);
+        o.rotation.set(0, ry, 0);
+        o.scale.set(sXZ, sY, sXZ);
+        o.updateMatrix();
+        c.gerMats[i].copy(o.matrix);
+        c.gerChimneys[i].set(-0.105, 1.19, 0.065).applyMatrix4(c.gerMats[i]);
+        c.gerChimneys[i].y += 0.06;
+      }
+    }
+    this.syncGers();
     for (const m of [c.trees, c.markers, c.gers]) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
   }
 
@@ -355,6 +450,17 @@ export class World {
       return false;
     });
     for (const it of this.items) if (it.type === 'star') it.mesh.rotation.y = time * 2.6 + it.d;
+
+    const puffsPer = 4, maxGers = Math.min(this.activeChimneys.length, Math.floor(this.gerSmoke.length / puffsPer));
+    for (let i = 0; i < this.gerSmoke.length; i++) {
+      const sp = this.gerSmoke[i], gi = Math.floor(i / puffsPer);
+      if (gi >= maxGers) { sp.visible = false; continue; }
+      const ch = this.activeChimneys[gi], k = (time * 0.18 + sp.off + gi * 0.17) % 1;
+      sp.visible = true;
+      sp.position.set(ch.x + k * k * 1.6 + Math.sin(k * 6 + gi) * 0.14, ch.y + k * 3.2, ch.z + Math.cos(k * 5 + gi) * 0.14);
+      sp.scale.setScalar(0.38 + k * 1.55);
+      sp.material.opacity = 0.62 * Math.min(1, k * 5) * Math.pow(1 - k, 1.15);
+    }
 
     const x = center(d), y = ground(0, d);
     this.back.position.set(x, y, -d);

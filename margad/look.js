@@ -646,13 +646,34 @@ export function blob(parent, r, long = 1) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2 * long).rotateX(-Math.PI / 2), blobMat); m.position.y = 0.035; parent.add(m); return m;
 }
 
-/** Яндангийн утаа, эрвээхэй. */
-export function life(scene, chimney, butterflies = true) {
-  const dot = geo.softDot(), puffs = Array.from({ length: 8 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xf7f9fb, transparent: true, depthWrite: false })); s.off = i / 8; scene.add(s); return s; });
+/** Яндангийн утаа (зөвхөн өвөл), эрвээхэй (зөвхөн зун). */
+export function life(scene, chimneys, butterflies = true, smoke = !butterflies) {
+  const list = (Array.isArray(chimneys) ? chimneys : [chimneys]).filter(Boolean).map(c => (c.isVector3 ? { pos: c } : c));
+  const groups = smoke ? list.map(entry => {
+    const dot = geo.softDot();
+    const puffs = Array.from({ length: 8 }, (_, i) => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xf7f9fb, transparent: true, depthWrite: false }));
+      s.off = i / 8;
+      scene.add(s);
+      return s;
+    });
+    return { entry, puffs };
+  }) : [];
   const wing = new THREE.CircleGeometry(0.11, 10).rotateX(-Math.PI / 2).translate(0.1, 0, 0);
   const flies = (butterflies ? [0xff8ac0, 0xffd23c, 0x7fc4ff, 0xffffff, 0xffa24a] : []).map((c, i) => { const o = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }), a = new THREE.Mesh(wing, m), b = new THREE.Group(); b.add(new THREE.Mesh(wing, m)); b.rotation.y = Math.PI; const l = new THREE.Group(); l.add(a); o.add(l, b); o.l = l; o.b = b; o.c = [-9 + i * 4.6, (i * 7) % 11 - 1]; scene.add(o); return o; });
   return t => {
-    for (const s of puffs) { const k = (t * 0.14 + s.off) % 1; s.position.set(chimney.x + k * k * 1.8 + Math.sin(k * 7 + s.off * 12) * 0.12, chimney.y + k * 3.4, chimney.z + Math.cos(k * 5 + s.off * 9) * 0.14); s.scale.setScalar(0.32 + k * 1.45); s.material.opacity = 0.6 * Math.min(1, k * 5.5) * Math.pow(1 - k, 1.15); }
+    for (const { entry, puffs } of groups) {
+      const show = entry.active ? !!entry.active() : true;
+      const ch = entry.pos;
+      for (const s of puffs) {
+        s.visible = show;
+        if (!show) continue;
+        const k = (t * 0.14 + s.off) % 1;
+        s.position.set(ch.x + k * k * 1.8 + Math.sin(k * 7 + s.off * 12) * 0.12, ch.y + k * 3.4, ch.z + Math.cos(k * 5 + s.off * 9) * 0.14);
+        s.scale.setScalar(0.32 + k * 1.45);
+        s.material.opacity = 0.6 * Math.min(1, k * 5.5) * Math.pow(1 - k, 1.15);
+      }
+    }
     flies.forEach((o, i) => { const a = t * 0.35 + i * 2; o.position.set(o.c[0] + Math.sin(a) * 2.4 + Math.sin(t * 1.9 + i) * 0.3, 0.9 + Math.sin(t * 2.3 + i) * 0.3, o.c[1] + Math.cos(a * 1.3) * 2); o.rotation.y = -a; const f = Math.sin(t * 17 + i) * 0.95; o.l.rotation.z = f; o.b.rotation.z = f; });
   };
 }
@@ -941,4 +962,47 @@ export function loadBankharModel(url = './models/bankhar.glb') {
       wrap.scale.setScalar(0.86);
     }
   );
+}
+
+/** Static cached GLB loader for the Mongolian ger (door already faces +Z). */
+export const GER_Y_SCALE = 0.82;
+const GER_BASE_R = 3.4;
+export function gerScaleFor(r = 3.4) {
+  return {
+    sXZ: r / 0.852,
+    sY: (GER_BASE_R / 0.852) * GER_Y_SCALE * (1 + (r - GER_BASE_R) * 0.06),
+  };
+}
+export function loadGerModel(r = 3.4, url = './models/ger.glb') {
+  const cacheKey = 'ger_glb_v2';
+  if (!glbCache.has(cacheKey)) {
+    const loader = new GLTFLoader();
+    glbCache.set(cacheKey, loader.loadAsync(url).then(gltf => {
+      const root = gltf.scene;
+      root.traverse(o => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+          o.userData.sharedGlb = true;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach(m => {
+            if (!m) return;
+            if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+            for (const tex of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap]) {
+              if (tex) { tex.anisotropy = maxAniso; tex.needsUpdate = true; }
+            }
+          });
+        }
+      });
+      return { scene: root };
+    }));
+  }
+  return glbCache.get(cacheKey).then(src => {
+    const wrap = new THREE.Group();
+    const model = src.scene.clone(true);
+    const { sXZ, sY } = gerScaleFor(r);
+    model.scale.set(sXZ, sY, sXZ);
+    wrap.add(model);
+    return { wrap };
+  });
 }

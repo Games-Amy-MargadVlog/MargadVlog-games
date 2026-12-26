@@ -2,7 +2,7 @@ import '../shared/fonts.js';
 import { createGame } from '../shared/engine.js';
 import * as THREE from 'three';
 import { part, merge, cone, Particles, canvasTexture, ball as ball0, cyl as cyl0 } from '../shared/geo.js';
-import { box, ball, cyl, applyEnv, softMaterial, woodMaterial, tagLeg, mergeBeast, sky, clouds, mountains, buildGer, buildBankharParts, buildHorseParts, buildCamelParts, glowHalo, meadow, pollen, blob, life, snowfall, forest, loadMargadModel, applyMargadLook, loadMimiModel, loadBankharModel } from './look.js';
+import { box, ball, cyl, applyEnv, softMaterial, woodMaterial, tagLeg, mergeBeast, sky, clouds, mountains, buildGer, buildBankharParts, buildHorseParts, buildCamelParts, glowHalo, meadow, pollen, blob, life, snowfall, forest, loadMargadModel, applyMargadLook, loadMimiModel, loadBankharModel, loadGerModel, gerScaleFor } from './look.js';
 import * as mn from './data.js';
 import * as en from './en.js';
 import * as winter from './winter.js';
@@ -187,7 +187,14 @@ if (W) {
   const sm = add(merge([ball(0.5, 0xfafdff, { y: 0.42 }, 18), ball(0.36, 0xfafdff, { y: 1.08 }, 16), ball(0.26, 0xfafdff, { y: 1.6 }, 16), ...[-1, 1].map(k => ball(0.035, 0x17120f, { x: k * 0.09, y: 1.66, z: 0.235 }, 8)), cone(0.05, 0.3, 0xf08a24, { y: 1.58, z: 0.38, rx: Math.PI / 2 }, 8), ...[0.95, 1.12, 1.28].map(y => ball(0.035, 0x17120f, { y, z: 0.35 }, 8)), part(new THREE.TorusGeometry(0.23, 0.065, 8, 18), 0xd1282b, { y: 1.37, rx: Math.PI / 2 }), box(0.12, 0.42, 0.06, 0xd1282b, { x: 0.12, y: 1.15, z: 0.34, rx: -0.15 }), cyl(0.27, 0.28, 0.13, 0xf1ece2, { y: 1.77 }), ball(0.22, 0x0f5236, { y: 1.83, sy: 0.8 }, 14), ...[-1, 1].map(k => cyl(0.02, 0.025, 0.7, 0x6a4a34, { x: k * 0.6, y: 1.25, rz: k * -1.1 }, 6))])); sm.position.copy(P.snowman); sm.rotation.y = -0.2;
 }
 {
-  const mainGer = buildGer(3.4, 0x2c6fc4, W); mainGer.position.copy(P.ger); scene.add(mainGer); S.alive = life(scene, V(P.ger.x + 0.3, 4.8, P.ger.z), !W);
+  const mainGer = group(P.ger.x, P.ger.z);
+  const mainGerFallback = buildGer(3.4, 0x2c6fc4, W); mainGerFallback.visible = false; mainGer.add(mainGerFallback);
+  loadGerModel(3.4).then(glb => { mainGer.add(glb.wrap); }).catch(err => { mainGerFallback.visible = true; console.warn('Could not load ger.glb:', err); });
+  const gerChimney = (pos, r) => {
+    const { sXZ, sY } = gerScaleFor(r);
+    return V(pos.x - 0.105 * sXZ, 1.19 * sY + 0.06, pos.z + 0.065 * sXZ);
+  };
+  S.alive = life(scene, [{ pos: gerChimney(P.ger, 3.4) }, { pos: gerChimney(P.newger, 2.7), active: () => has('newger') }], !W, W);
   // Нарны хавтан, антен, мотоцикл
   add(merge([box(1.3, 0.06, 0.9, 0x1d3a78, { x: 5.6, y: 1.1, z: -12, rx: 0.7 }), cyl(0.04, 0.04, 1.1, 0x8a929c, { x: 5.6, y: 0.55, z: -12.1 }), part(new THREE.SphereGeometry(0.6, 16, 6, 0, 6.3, 0, 0.9), 0xe8ecf0, { x: -4.7, y: 1.2, z: -12.6, rx: 2.2 }), cyl(0.04, 0.04, 1, 0x8a929c, { x: -4.7, y: 0.5, z: -12.6 })]));
   const bike = add(merge([...[-0.62, 0.62].map(x => part(new THREE.TorusGeometry(0.3, 0.09, 8, 18), 0x22262c, { x, y: 0.34 })), box(0.9, 0.16, 0.16, 0x3a4048, { y: 0.45 }), ball(0.2, 0xc8262c, { x: 0.12, y: 0.78, sx: 1.7 }), box(0.62, 0.1, 0.24, 0x2a2420, { x: -0.38, y: 0.76 }), cyl(0.03, 0.03, 0.7, 0xb8c0c8, { x: 0.55, y: 0.68, rz: 0.35 }), cyl(0.025, 0.025, 0.6, 0x2a2420, { x: 0.44, y: 1.02, rx: Math.PI / 2 }), ball(0.09, 0xfff2b0, { x: 0.62, y: 0.86 })])); bike.position.set(-4.9, 0, -7.2); bike.rotation.y = 0.5;
@@ -610,7 +617,9 @@ ask3.draw('?', (c, w, h) => { bubble(c, w, h, '#ffb3d1'); c.fillStyle = '#12281f
 const riddling = () => S.riddleIn <= 0 && S.sold >= 3 && !S.storm;
 
 // ---------- Томрох зүйлс ----------
-const newger = buildGer(2.7, 0x1f7a58, W); newger.position.copy(P.newger); scene.add(newger);
+const newger = group(P.newger.x, P.newger.z);
+const newgerFallback = buildGer(2.7, 0x1f7a58, W); newgerFallback.visible = false; newger.add(newgerFallback);
+loadGerModel(2.7).then(glb => { newger.add(glb.wrap); }).catch(err => { newgerFallback.visible = true; console.warn('Could not load ger.glb:', err); });
 // Шагай: 0 хонь (өргөн гүдгэр), 1 морь (нарийн тэгш), 2 ямаа (өргөн хонхор), 3 тэмээ (нарийн хонхор). REST: тал бүрээрээ буухад голын өндөр
 const BONE = 0.58, REST = [0.52, 0.56, 0.6, 0.56].map(v => 0.08 + v * BONE / 2);
 const stage = group(P.stage.x, P.stage.z), shed = group(P.shed?.x ?? 0, P.shed?.z ?? 0), mat2 = group(P.shagai?.x ?? 0, P.shagai?.z ?? 0), bones = [];

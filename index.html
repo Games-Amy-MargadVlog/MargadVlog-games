@@ -311,7 +311,7 @@ section+section{margin-top:44px}
   for (const box of [how, done]) box.onclick = e => { if (e.target === box) { const r = box.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) box.close(); } };
   // Нүүр хуудас ачаалсны дараа 3D дүрүүдийг ард нь урьдчилж татаад кэшэд хадгална (тоглоом руу ороход шууд гарна).
   const warmModels = () => {
-    for (const url of ['/margad/models/margad.glb', '/margad/models/mimi.glb', '/margad/models/bankhar.glb']) {
+    for (const url of ['/margad/models/margad.glb', '/margad/models/mimi.glb', '/margad/models/bankhar.glb', '/margad/models/ger.glb']) {
       fetch(url, { priority: 'low' }).catch(() => {});
     }
   };

@@ -1,6 +1,7 @@
 import '../shared/fonts.js';
 import { createGame } from '../shared/engine.js';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { merge, box, cyl, ball, cone, part, stretch, Particles, canvasTexture } from '../shared/geo.js';
 import { StepCounter } from '../shared/body.js';
 
@@ -71,7 +72,47 @@ scene.add(sky);
   inst(merge([ball(0.07, 0xff5a7a, { y: 0.4 }, 6), cyl(0.015, 0.015, 0.4, 0x5f8a2c, { y: 0.2 }, 4)]), 500, (o, i) => { const x = side(i) * (HALF + 3 + Math.random() * 16), z = 20 - Math.random() * 1100; o.position.set(x, hillAt(x, z), z); }, false);
   inst(merge([box(0.12, 1.5, 0.12, 0xffffff, { y: 0.75 }), box(0.13, 0.3, 0.13, 0xd1282b, { y: 1.35 })]), 130, (o, i) => { o.rotation.y = 0; o.position.set(side(i) * (HALF + 1.6), 0, 10 - (i >> 1) * 16.5); });
   const ger = merge([cyl(3, 3, 1.9, 0xf4efe4, { y: 0.95 }, 24), cyl(3.05, 3.05, 0.16, 0x2c6fc4, { y: 1.55 }, 24), cyl(0.6, 3.2, 1.3, 0xffffff, { y: 2.5 }, 24), cyl(0.62, 0.62, 0.16, 0xe06a1c, { y: 3.17 }, 16), cyl(0.12, 0.12, 1.5, 0x3b414b, { y: 3.7 }), box(1.1, 1.6, 0.2, 0xe06a1c, { y: 0.8, z: 3 })]);
-  inst(ger, 34, (o, i) => { const s = side(i), z = -20 - (i >> 1) * 62 - Math.random() * 20, x = s * (26 + Math.random() * 26); o.position.set(x, hillAt(x, z) - 0.2, z); o.rotation.y = -s * 1.3 + Math.random() * 0.4; });
+  const gerFallback = inst(ger, 34, (o, i) => { const s = side(i), z = -20 - (i >> 1) * 62 - Math.random() * 20, x = s * (26 + Math.random() * 26); o.position.set(x, hillAt(x, z) - 0.2, z); o.rotation.y = -s * 1.3 + Math.random() * 0.4; });
+  gerFallback.visible = false;
+  const gerMats = [];
+  {
+    const o = new THREE.Object3D(), r = 3.0, sXZ = r / 0.852, sY = (3.4 / 0.852) * 0.82 * (1 + (r - 3.4) * 0.06);
+    for (let i = 0; i < 34; i++) {
+      const m = new THREE.Matrix4();
+      gerFallback.getMatrixAt(i, m);
+      m.decompose(o.position, o.quaternion, o.scale);
+      o.scale.set(sXZ, sY, sXZ);
+      o.updateMatrix();
+      gerMats.push(o.matrix.clone());
+    }
+  }
+  new GLTFLoader().loadAsync(new URL('../margad/models/ger.glb', import.meta.url).href).then(gltf => {
+    gltf.scene.updateMatrixWorld(true);
+    const tmp = new THREE.Matrix4();
+    gltf.scene.traverse(ch => {
+      if (!ch.isMesh) return;
+      const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+      mats.forEach(m => {
+        if (!m) return;
+        if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+        for (const tex of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap]) {
+          if (tex) { tex.anisotropy = 8; tex.needsUpdate = true; }
+        }
+      });
+      const im = new THREE.InstancedMesh(ch.geometry, ch.material, gerMats.length);
+      for (let i = 0; i < gerMats.length; i++) {
+        tmp.multiplyMatrices(gerMats[i], ch.matrixWorld);
+        im.setMatrixAt(i, tmp);
+      }
+      im.instanceMatrix.needsUpdate = true;
+      im.castShadow = im.receiveShadow = true;
+      im.frustumCulled = false;
+      scene.add(im);
+    });
+  }).catch(err => {
+    gerFallback.visible = true;
+    console.warn('Could not load ger.glb:', err);
+  });
   // Хонь
   inst(merge([ball(0.5, 0xf6f1e6, { y: 0.75, sz: 1.35 }, 9), ball(0.2, 0x2a2422, { y: 0.98, z: 0.75 }, 8), ...[-1, 1].flatMap(x => [-1, 1].map(z => cyl(0.06, 0.06, 0.5, 0x2a2422, { x: x * 0.22, y: 0.25, z: z * 0.4 }, 5)))]), 130, (o, i) => { const c = i % 9, s = side(c), z = -60 - c * 108 + Math.random() * 26, x = s * (34 + Math.random() * 24); o.position.set(x, hillAt(x, z), z); });
   // Үзэгчид бариа орчимд
