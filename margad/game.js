@@ -2,7 +2,7 @@ import '../shared/fonts.js';
 import { createGame } from '../shared/engine.js';
 import * as THREE from 'three';
 import { part, merge, cone, Particles, canvasTexture, ball as ball0, cyl as cyl0 } from '../shared/geo.js';
-import { box, ball, cyl, softMaterial, tagLeg, mergeBeast, sky, meadow, blob, life, snowfall, forest } from './look.js';
+import { box, ball, cyl, applyEnv, softMaterial, woodMaterial, tagLeg, mergeBeast, sky, clouds, mountains, buildGer, buildBankharParts, buildHorseParts, buildCamelParts, glowHalo, meadow, pollen, blob, life, snowfall, forest, loadMargadModel, applyMargadLook, loadMimiModel, loadBankharModel } from './look.js';
 import * as mn from './data.js';
 import * as en from './en.js';
 import * as winter from './winter.js';
@@ -101,15 +101,16 @@ fresh.onclick = () => {
 };
 
 // ---------- Гэрэл, тэнгэр ----------
-const dome = W ? sky(scene, V(-26, 17, -60), 0xe4eef6, 0x79aede) : sky(scene, V(-16, 26, -60));
-g.renderer.toneMapping = THREE.NeutralToneMapping; g.renderer.toneMappingExposure = 1.02;
-scene.fog = new THREE.Fog(W ? 0xd9e6f0 : 0xb9e0f0, 60, 190);
-const fill = W ? new THREE.HemisphereLight(0xdfeaff, 0xd4dcec, 1.75) : new THREE.HemisphereLight(0xf0f6ff, 0xd8cfa6, 2.05); scene.add(fill);
-const sun = new THREE.DirectionalLight(W ? 0xffe0b8 : 0xfff0cf, W ? 1.9 : 2.5);
+const dome = W ? sky(scene, V(-26, 20, -60), 0xe2f0fb, 0x5296d8) : sky(scene, V(-16, 30, -60), 0xc9ecfc, 0x2688e4);
+applyEnv(g.renderer, scene, W);
+g.renderer.toneMapping = THREE.NeutralToneMapping; g.renderer.toneMappingExposure = W ? 1.01 : 1.03;
+scene.fog = new THREE.Fog(W ? 0xd9e6f0 : 0xbce3f5, 75, 235);
+const fill = W ? new THREE.HemisphereLight(0xe4f0ff, 0xcad8ea, 1.38) : new THREE.HemisphereLight(0xf2f8ff, 0xb8cc68, 1.48); scene.add(fill);
+const sun = new THREE.DirectionalLight(W ? 0xffeec8 : 0xfff1cc, W ? 2.15 : 2.55);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 22, bottom: -22, near: 1, far: 90 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
-const mat = softMaterial();
+const mat = softMaterial(), woodMat = woodMaterial();
 const add = (geo, parent = scene, m = mat) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
 const group = (x, z, parent = scene) => { const o = new THREE.Group(); o.position.set(x, 0, z); parent.add(o); return o; };
 
@@ -125,33 +126,49 @@ const solids = [[P.ger.x, P.ger.z, 3.7], [P.rack.x, P.rack.z, 0.9, W ? 'tea' : '
   let trails;
   const GW = 64, H = 52, px = 32, tx = x => (x + GW / 2) * px, tz = z => (z + H / 2 - 2) * px;
   const tex = canvasTexture(GW * px, H * px, (c, w, h) => {
-    c.fillStyle = W ? '#edf3fa' : '#8fc255'; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 520; i++) { const r = 40 + Math.random() * 130, x = Math.random() * w, y = Math.random() * h, q = c.createRadialGradient(x, y, 0, x, y, r); const k = pick(W ? ['214,226,241', '250,253,255', '226,235,246'] : ['120,178,70', '160,206,98', '132,190,80']); q.addColorStop(0, `rgba(${k},.5)`); q.addColorStop(1, `rgba(${k},0)`); c.fillStyle = q; c.fillRect(x - r, y - r, r * 2, r * 2); }
+    c.fillStyle = W ? '#edf4fb' : '#84c648'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 620; i++) { const r = 38 + Math.random() * 135, x = Math.random() * w, y = Math.random() * h, q = c.createRadialGradient(x, y, 0, x, y, r); const k = pick(W ? ['210,225,244', '252,254,255', '224,236,248'] : ['106,174,52', '158,212,82', '124,188,64', '174,218,92']); q.addColorStop(0, `rgba(${k},.52)`); q.addColorStop(1, `rgba(${k},0)`); c.fillStyle = q; c.fillRect(x - r, y - r, r * 2, r * 2); }
     c.lineCap = c.lineJoin = 'round';
     const path = (pts, lw, col) => { c.strokeStyle = col; c.lineWidth = lw * px; c.beginPath(); pts.forEach(([x, z], i) => (i ? c.lineTo(tx(x), tz(z)) : c.moveTo(tx(x), tz(z)))); c.stroke(); };
     trails = [[[0, -5], [1, 2], [9, 3]], [[1, 2], [-5, 1.5], [-10, 4]], [[1, 2], [-1, 7]], [[-5, 1.5], [-10.5, -3]], [[1, 2], [6, 7], [4, 13]]];
-    for (const [lw, col] of (W ? [[2.4, 'rgba(202,214,230,.6)'], [1.5, 'rgba(208,205,200,.75)']] : [[2.6, 'rgba(205,184,120,.35)'], [1.7, 'rgba(214,190,128,.75)']])) for (const t of trails) path(t, lw, col);
-    path([[16.4, -30], [16.4, 30]], 4.6, W ? 'rgba(206,212,222,.95)' : 'rgba(206,180,118,.9)'); path([[15.4, -30], [15.4, 30]], 0.5, W ? 'rgba(160,166,180,.6)' : 'rgba(170,140,86,.5)'); path([[17.5, -30], [17.5, 30]], 0.5, W ? 'rgba(160,166,180,.6)' : 'rgba(170,140,86,.5)');
-    for (const [x, z, r] of [[0, -10, 5], [12, 1, 3.4], [-8.5, -10.5, 3.8]]) { const q = c.createRadialGradient(tx(x), tz(z), r * px * 0.5, tx(x), tz(z), r * px); const e = W ? '200,204,214' : '210,190,130'; q.addColorStop(0, `rgba(${e},.8)`); q.addColorStop(1, `rgba(${e},0)`); c.fillStyle = q; c.fillRect(tx(x - r), tz(z - r), r * 2 * px, r * 2 * px); }
-    for (let i = 0; i < (W ? 0 : 9000); i++) { c.strokeStyle = `rgba(${Math.random() < 0.5 ? '86,140,44' : '190,222,120'},.4)`; c.lineWidth = 2; const x = Math.random() * w, y = Math.random() * h; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.random() * 6 - 3, y - 7); c.stroke(); }
+    for (const [lw, col] of (W ? [[2.5, 'rgba(202,216,232,.62)'], [1.5, 'rgba(206,208,214,.74)']] : [[2.7, 'rgba(202,178,108,.40)'], [1.85, 'rgba(218,194,126,.82)'], [1.2, 'rgba(234,214,152,.48)']])) for (const t of trails) path(t, lw, col);
+    path([[16.4, -30], [16.4, 30]], 4.6, W ? 'rgba(206,214,224,.95)' : 'rgba(210,184,122,.92)'); path([[15.4, -30], [15.4, 30]], 0.5, W ? 'rgba(160,170,186,.55)' : 'rgba(166,136,84,.48)'); path([[17.5, -30], [17.5, 30]], 0.5, W ? 'rgba(160,170,186,.55)' : 'rgba(166,136,84,.48)');
+    for (const [x, z, r] of [[0, -10, 5.2], [12, 1, 3.5], [-8.5, -10.5, 4]]) { const q = c.createRadialGradient(tx(x), tz(z), r * px * 0.45, tx(x), tz(z), r * px); const e = W ? '202,212,226' : '212,190,132'; q.addColorStop(0, `rgba(${e},.82)`); q.addColorStop(1, `rgba(${e},0)`); c.fillStyle = q; c.fillRect(tx(x - r), tz(z - r), r * 2 * px, r * 2 * px); }
+    for (let i = 0; i < (W ? 2600 : 12000); i++) {
+      const x = Math.random() * w, y = Math.random() * h;
+      if (W) { c.fillStyle = `rgba(${i % 3 ? '255,255,255' : '192,214,238'},.55)`; c.fillRect(x, y, 2, 2); }
+      else { c.strokeStyle = `rgba(${Math.random() < 0.5 ? '76,132,38' : '196,228,120'},.42)`; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.random() * 6 - 3, y - 7); c.stroke(); }
+    }
+    if (!W) for (let i = 0; i < 950; i++) { c.fillStyle = pick(['rgba(255,222,76,.6)', 'rgba(255,255,255,.55)', 'rgba(245,168,196,.48)']); c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 1.5 + Math.random() * 2, 0, 7); c.fill(); }
+    if (!W) for (let i = 0; i < 420; i++) { c.fillStyle = pick(['rgba(154,132,92,.32)', 'rgba(232,214,174,.38)']); c.beginPath(); c.arc(tx(16.4 + (Math.random() - 0.5) * 3.8), Math.random() * h, 2 + Math.random() * 3, 0, 7); c.fill(); }
   });
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(GW, H).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(GW, H).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, roughness: W ? 0.88 : 0.96, metalness: 0 }));
   f.position.set(0, 0, 2); f.receiveShadow = true; scene.add(f);
-  // Толгод, уулс
-  const q = new THREE.PlaneGeometry(420, 420, 70, 70).rotateX(-Math.PI / 2), p = q.attributes.position, c = [], k = new THREE.Color();
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x * 0.8, z), a = clamp((r - 34) / 110, 0, 1); p.setY(i, a * (13 + 9 * Math.sin(x * 0.045 + 1) + 8 * Math.cos(z * 0.05 + x * 0.02)) - 0.06); k.set(W ? 0xedf3fa : 0x8fc255).lerp(new THREE.Color(W ? 0xc9d9ea : 0x5f9a48), a * 0.8).toArray(c, i * 3); }
+  // Толгод, уулс, зөөлөн үүлс
+  const q = new THREE.PlaneGeometry(420, 420, 72, 72).rotateX(-Math.PI / 2), p = q.attributes.position, c = [], k = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x * 0.8, z), a = clamp((r - 34) / 110, 0, 1); p.setY(i, a * (13 + 9 * Math.sin(x * 0.045 + 1) + 8 * Math.cos(z * 0.05 + x * 0.02)) - 0.06); k.set(W ? 0xedf4fb : 0x84c648).lerp(new THREE.Color(W ? 0xcadbee : 0x569a3c), a * 0.8).toArray(c, i * 3); }
   q.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); q.computeVertexNormals(); add(q).castShadow = false;
-  const m = [];
-  for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283, h = 34 + 24 * Math.abs(Math.sin(i * 2.7)), x = Math.sin(a) * 165, z = Math.cos(a) * 165; m.push(cone(36, h, (W ? [0xa9c0d4, 0xb6cbdc, 0x9fb8ce] : [0x7fa3bd, 0x8fb0c6, 0x749ab4])[i % 3], { x, y: h / 2 - 2, z, ry: i }, 5), W ? cone(36 * 0.6, h * 0.6, 0xfafdff, { x, y: h * 0.7 - 1.7, z, ry: i }, 5) : cone(36 * 0.31, h * 0.31, 0xf8fcff, { x, y: h * 0.845 - 1.7, z, ry: i }, 5)); }
-  scene.add(new THREE.Mesh(merge(m), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
-  const cl = []; for (let i = 0; i < 16; i++) { const a = i * 0.4, x = Math.sin(a) * 130, z = Math.cos(a) * 130, y = 48 + (i * 7) % 16; for (let j = 0; j < 4; j++) cl.push(ball(5 + (i + j) % 3 * 1.6, 0xffffff, { x: x + (j - 1.5) * 6, y: y + (j % 2), z, sy: 0.5 }, 9)); }
-  S.clouds = new THREE.Mesh(merge(cl), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x9fb8c8, emissiveIntensity: 0.75, fog: false })); scene.add(S.clouds);
-  // Өвс, цэцэг
+  mountains(scene, W);
+  S.clouds = clouds(scene, W);
+  // Өвс, цэцэг, алсын бут/мод
   const o = new THREE.Object3D(), free = (x, z) => !solids.some(s => Math.hypot(x - s[0], z - s[1]) < s[2] + 0.8) && Math.abs(x - 16.4) > 3 && !UPGRADES.some(u => Math.abs(x - u.x) < 1.6 && Math.abs(z - u.z) < 1.3);
   const onPath = (x, z) => trails.some(t => t.some(([bx, bz], i) => { if (!i) return false; const [ax, az] = t[i - 1], dx = bx - ax, dz = bz - az, k = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - ax - k * dx, z - az - k * dz) < 0.8; }));
   const scatter = (geo, n, s0) => { const im = new THREE.InstancedMesh(geo, mat, n); for (let i = 0; i < n; i++) { let x, z; do { x = (Math.random() - 0.5) * 60; z = (Math.random() - 0.5) * 48 + 2; } while (!free(x, z)); o.position.set(x, 0, z); o.rotation.y = Math.random() * 6; o.scale.setScalar(s0 * (0.7 + Math.random() * 0.7)); o.updateMatrix(); im.setMatrixAt(i, o.matrix); } im.receiveShadow = true; scene.add(im); };
-  S.wind = W ? meadow(scene, 420, (x, z) => free(x, z) && !onPath(x, z) && !onIce({ x: x * 0.88, z: P.lake.z + (z - P.lake.z) * 0.8 }), 0xa08a50, 0xe2d08c) : meadow(scene, 5200, (x, z) => free(x, z) && !onPath(x, z));
-  for (const [c1, n] of W ? [] : [[0xffffff, 90], [0xffd23c, 90], [0xe86aa8, 60], [0x7a6ae0, 50]]) scatter(merge([cyl0(0.012, 0.012, 0.26, 0x5f8f34, { y: 0.13 }, 4), ...[0, 1, 2, 3, 4].map(i => ball0(0.05, c1, { x: Math.cos(i * 1.257) * 0.055, y: 0.28, z: Math.sin(i * 1.257) * 0.055, sy: 0.4 }, 5)), ball0(0.035, 0xffb020, { y: 0.3 }, 5)]), n, 1);
+  S.wind = W ? meadow(scene, 420, (x, z) => free(x, z) && !onPath(x, z) && !onIce({ x: x * 0.88, z: P.lake.z + (z - P.lake.z) * 0.8 }), 0xa08a50, 0xe2d08c) : meadow(scene, 5600, (x, z) => free(x, z) && !onPath(x, z));
+  S.pollen = W ? null : pollen(scene, 70);
+  if (!W) {
+    // Алсын зүүн хойд бэлийн зөөлөн төгөл мод (1 InstancedMesh)
+    const grove = merge([cyl0(0.18, 0.28, 1.8, 0x7c5434, { y: 0.9 }, 7), ball0(1.35, 0x56963c, { y: 2.3, sy: 0.92 }, 10), ball0(1.0, 0x72b44e, { x: 0.75, y: 2.0, z: 0.25 }, 9), ball0(0.95, 0x62a446, { x: -0.7, y: 2.1, z: -0.2 }, 9)]);
+    const gm = new THREE.InstancedMesh(grove, mat, 26);
+    for (let i = 0; i < 26; i++) {
+      const side = i < 16 ? -1 : 1, x = side * (36 + (i * 5.7) % 34), z = -34 - (i * 7.3) % 44;
+      const rr = Math.hypot(x * 0.8, z), a = clamp((rr - 34) / 110, 0, 1);
+      const y = a * (13 + 9 * Math.sin(x * 0.045 + 1) + 8 * Math.cos(z * 0.05 + x * 0.02)) - 0.15;
+      o.position.set(x, Math.max(0, y), z); o.rotation.y = i * 1.9; o.scale.setScalar(1.1 + (i % 4) * 0.35); o.updateMatrix(); gm.setMatrixAt(i, o.matrix);
+    }
+    gm.castShadow = false; gm.receiveShadow = true; scene.add(gm);
+  }
+  for (const [c1, n] of W ? [] : [[0xffffff, 110], [0xffd23c, 120], [0xe86aa8, 65], [0x7a6ae0, 55]]) scatter(merge([cyl0(0.012, 0.012, 0.26, 0x5f8f34, { y: 0.13 }, 4), ...[0, 1, 2, 3, 4].map(i => ball0(0.05, c1, { x: Math.cos(i * 1.257) * 0.055, y: 0.28, z: Math.sin(i * 1.257) * 0.055, sy: 0.4 }, 5)), ball0(0.035, 0xffb020, { y: 0.3 }, 5)]), n, 1);
 }
 if (W) {
   // Хөлдсөн нуур, цасан овоолго, шинэсэн ой
@@ -160,7 +177,7 @@ if (W) {
     c.strokeStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 34; i++) { let x = Math.random() * w, y = Math.random() * h, a = Math.random() * 6; c.lineWidth = 1 + Math.random() * 2.5; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 5; j++) { a += Math.random() - 0.5; x += Math.cos(a) * 34; y += Math.sin(a) * 34; c.lineTo(x, y); } c.stroke(); }
     c.fillStyle = 'rgba(255,255,255,.3)'; for (let i = 0; i < 26; i++) { c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 20 + Math.random() * 60, 6 + Math.random() * 12, 0, 0, 7); c.fill(); }
   });
-  const lake = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2).scale(LAKE[0] + 0.4, 1, LAKE[1] + 0.4), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.22, metalness: 0.05 })); lake.position.set(P.lake.x, 0.025, P.lake.z); lake.receiveShadow = true; scene.add(lake);
+  const lake = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2).scale(LAKE[0] + 0.4, 1, LAKE[1] + 0.4), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.16, metalness: 0.08 })); lake.position.set(P.lake.x, 0.025, P.lake.z); lake.receiveShadow = true; scene.add(lake);
   const d = []; for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283, k = 1.09 + Math.random() * 0.08; if (Math.sin(a) < -0.5) continue; d.push(ball0(0.5 + Math.random() * 0.5, 0xf4f8fd, { x: P.lake.x + Math.cos(a) * LAKE[0] * k, z: P.lake.z + Math.sin(a) * LAKE[1] * k, sy: 0.35, sx: 1.5 }, 10)); }
   for (let i = 0; i < 26; i++) { const x = (Math.random() - 0.5) * 58, z = (Math.random() - 0.5) * 46 + 2; if (x > -18 && x < 20 && z > -16 && z < 22) continue; d.push(ball0(1 + Math.random() * 1.6, 0xf2f7fd, { x, z, sy: 0.25, sx: 1.4 }, 12)); }
   add(merge(d)).castShadow = false;
@@ -169,15 +186,8 @@ if (W) {
   // Маргадтай адилхан малгайтай цасан хүн
   const sm = add(merge([ball(0.5, 0xfafdff, { y: 0.42 }, 18), ball(0.36, 0xfafdff, { y: 1.08 }, 16), ball(0.26, 0xfafdff, { y: 1.6 }, 16), ...[-1, 1].map(k => ball(0.035, 0x17120f, { x: k * 0.09, y: 1.66, z: 0.235 }, 8)), cone(0.05, 0.3, 0xf08a24, { y: 1.58, z: 0.38, rx: Math.PI / 2 }, 8), ...[0.95, 1.12, 1.28].map(y => ball(0.035, 0x17120f, { y, z: 0.35 }, 8)), part(new THREE.TorusGeometry(0.23, 0.065, 8, 18), 0xd1282b, { y: 1.37, rx: Math.PI / 2 }), box(0.12, 0.42, 0.06, 0xd1282b, { x: 0.12, y: 1.15, z: 0.34, rx: -0.15 }), cyl(0.27, 0.28, 0.13, 0xf1ece2, { y: 1.77 }), ball(0.22, 0x0f5236, { y: 1.83, sy: 0.8 }, 14), ...[-1, 1].map(k => cyl(0.02, 0.025, 0.7, 0x6a4a34, { x: k * 0.6, y: 1.25, rz: k * -1.1 }, 6))])); sm.position.copy(P.snowman); sm.rotation.y = -0.2;
 }
-function gerGeo(r, trim, seg = 28) {
-  const s = r / 3.4, p = [cyl(r, r, 2 * s, 0xfaf4e8, { y: 1 * s }, seg), cyl(r * 1.015, r * 1.015, 0.13 * s, trim, { y: 1.75 * s }, seg), cyl(r * 1.01, r * 1.01, 0.07 * s, 0xc98a3a, { y: 0.7 * s }, seg), cyl(r * 0.2, r * 1.05, 1.35 * s, 0xffffff, { y: 2.7 * s }, seg), cyl(r * 0.21, r * 0.21, 0.16 * s, 0xe06a1c, { y: 3.4 * s }, 18), cyl(0.12, 0.12, 1.5 * s, 0x3b414b, { x: 0.3 * s, y: 4 * s })];
-  // Модон хаалга, хээ нь урагш (өмнө зүг) харна
-  p.push(box(1.3 * s, 1.75 * s, 0.24, 0xb8401e, { y: 0.9 * s, z: r }), box(1.02 * s, 1.5 * s, 0.28, 0xe57a2a, { y: 0.88 * s, z: r }), box(0.05, 1.5 * s, 0.32, 0x8a2f14, { y: 0.88 * s, z: r }));
-  for (const x of [-0.26, 0.26]) p.push(box(0.3 * s, 0.3 * s, 0.32, 0x2f8f6a, { x: x * s, y: 1.15 * s, z: r, rz: 0.785 }), box(0.3 * s, 0.3 * s, 0.32, 0xffcf4a, { x: x * s, y: 0.6 * s, z: r }));
-  return merge(p);
-}
 {
-  add(gerGeo(3.4, 0x2c6fc4)).position.copy(P.ger); S.alive = life(scene, V(P.ger.x + 0.3, 4.8, P.ger.z), !W);
+  const mainGer = buildGer(3.4, 0x2c6fc4, W); mainGer.position.copy(P.ger); scene.add(mainGer); S.alive = life(scene, V(P.ger.x + 0.3, 4.8, P.ger.z), !W);
   // Нарны хавтан, антен, мотоцикл
   add(merge([box(1.3, 0.06, 0.9, 0x1d3a78, { x: 5.6, y: 1.1, z: -12, rx: 0.7 }), cyl(0.04, 0.04, 1.1, 0x8a929c, { x: 5.6, y: 0.55, z: -12.1 }), part(new THREE.SphereGeometry(0.6, 16, 6, 0, 6.3, 0, 0.9), 0xe8ecf0, { x: -4.7, y: 1.2, z: -12.6, rx: 2.2 }), cyl(0.04, 0.04, 1, 0x8a929c, { x: -4.7, y: 0.5, z: -12.6 })]));
   const bike = add(merge([...[-0.62, 0.62].map(x => part(new THREE.TorusGeometry(0.3, 0.09, 8, 18), 0x22262c, { x, y: 0.34 })), box(0.9, 0.16, 0.16, 0x3a4048, { y: 0.45 }), ball(0.2, 0xc8262c, { x: 0.12, y: 0.78, sx: 1.7 }), box(0.62, 0.1, 0.24, 0x2a2420, { x: -0.38, y: 0.76 }), cyl(0.03, 0.03, 0.7, 0xb8c0c8, { x: 0.55, y: 0.68, rz: 0.35 }), cyl(0.025, 0.025, 0.6, 0x2a2420, { x: 0.44, y: 1.02, rx: Math.PI / 2 }), ball(0.09, 0xfff2b0, { x: 0.62, y: 0.86 })])); bike.position.set(-4.9, 0, -7.2); bike.rotation.y = 0.5;
@@ -187,7 +197,7 @@ function gerGeo(r, trim, seg = 28) {
   add(merge(ov)).position.copy(P.ovoo);
 }
 // Хашаа
-const fence = ([x, z, w, d]) => { const p = [], W = w + 1.1, D = d + 1.1, c = 0xb98a56; for (const [a, b, cx, cz] of [[W * 2, 0, 0, -D], [0, D * 2, -W, 0]]) { for (const y of [0.35, 0.7]) { p.push(box(a || 0.08, 0.09, b || 0.08, c, { x: cx, y, z: cz })); if (W && y > 0.5) p.push(box(a || 0.11, 0.06, b || 0.11, 0xfafdff, { x: cx, y: y + 0.07, z: cz })); } for (let i = 0; i <= 5; i++) p.push(cyl(0.06, 0.07, 1, 0x9a6f42, { x: cx + a * (i / 5 - 0.5), y: 0.5, z: cz + b * (i / 5 - 0.5) }, 6)); } const o = add(merge(p)); o.position.set(x, 0, z); return o; };
+const fence = ([x, z, w, d]) => { const p = [], W = w + 1.1, D = d + 1.1, c = 0xb98a56; for (const [a, b, cx, cz] of [[W * 2, 0, 0, -D], [0, D * 2, -W, 0]]) { for (const y of [0.35, 0.7]) { p.push(box(a || 0.08, 0.09, b || 0.08, c, { x: cx, y, z: cz })); if (W && y > 0.5) p.push(box(a || 0.11, 0.06, b || 0.11, 0xfafdff, { x: cx, y: y + 0.07, z: cz })); } for (let i = 0; i <= 5; i++) p.push(cyl(0.06, 0.07, 1, 0x9a6f42, { x: cx + a * (i / 5 - 0.5), y: 0.5, z: cz + b * (i / 5 - 0.5) }, 6)); } const o = add(merge(p), scene, woodMat); o.position.set(x, 0, z); return o; };
 const fences = Object.fromEntries(Object.entries(FIELDS).map(([k, f]) => [k, fence(f)]));
 
 // ---------- Бараа: дүрс ба 3D хэлбэр ----------
@@ -243,27 +253,67 @@ const bubble = (c, w, h, fill = '#fff') => { c.fillStyle = fill; c.beginPath(); 
 
 // ---------- Хүн ----------
 const FRONT = -1;   // дүр -z зүг харна
-function person({ deel, trim, sash, hat, cap, scarf, hair = 0x17120f, girl, grey, s = 1 }) {
+function person({ deel, trim, sash, hat, cap, scarf, hair = 0x17120f, girl, grey, skin, s = 1 }) {
   if (W && !girl && !scarf) hat ??= 0x5a3a26;
-  const root = new THREE.Group(), skin = 0xf8d2ac, H = grey ? 0xd8d6d2 : hair; root.scale.setScalar(s); scene.add(root);
+  skin ??= girl ? 0xf4c99e : grey ? 0xe0ae82 : 0xebb98e;
+  const root = new THREE.Group(), H = grey ? 0xd8d6d2 : hair; root.scale.setScalar(s); scene.add(root);
   const body = add(merge([
-    cyl(0.2, 0.37, 0.66, deel, { y: 0.63 }, 18), cyl(0.375, 0.385, 0.07, trim, { y: 0.31 }, 18), cyl(0.262, 0.277, 0.12, sash, { y: 0.68 }, 18), ball(0.2, deel, { y: 0.93, sy: 0.55 }, 14),
-    cyl(0.13, 0.16, 0.09, trim, { y: 1.0 }, 14), ...(W ? [part(new THREE.TorusGeometry(0.17, 0.062, 8, 20), girl ? 0xf4efe6 : 0x6a5040, { y: 1.0, rx: Math.PI / 2 }), ...(girl ? [part(new THREE.TorusGeometry(0.375, 0.04, 8, 26), 0xf4efe6, { y: 0.31, rx: Math.PI / 2 })] : [])] : []), box(0.05, 0.3, 0.03, trim, { x: 0.075, y: 0.85, z: -0.225, rz: 0.55, rx: 0.16 }), box(0.045, 0.34, 0.03, trim, { x: 0.17, y: 0.52, z: -0.27, rx: 0.24 }),
-    ...(girl ? [0.9, 0.79].map((y, i) => ball(0.022, 0xffd84d, { x: 0.03 + i * 0.07, y, z: -0.25 }, 6)) : []),
+    cyl(0.2, 0.38, 0.66, deel, { y: 0.63 }, 20), cyl(0.385, 0.395, 0.07, trim, { y: 0.31 }, 20), cyl(0.264, 0.282, 0.125, sash, { y: 0.68 }, 20), ball(0.2, deel, { y: 0.93, sy: 0.55 }, 16),
+    cyl(0.135, 0.165, 0.095, trim, { y: 1.0 }, 16), ...(W ? [part(new THREE.TorusGeometry(0.17, 0.062, 8, 22), girl ? 0xf4efe6 : 0x6a5040, { y: 1.0, rx: Math.PI / 2 }), ...(girl ? [part(new THREE.TorusGeometry(0.385, 0.042, 8, 28), 0xf4efe6, { y: 0.31, rx: Math.PI / 2 })] : [])] : []), box(0.052, 0.3, 0.032, trim, { x: 0.075, y: 0.85, z: -0.228, rz: 0.55, rx: 0.16 }), box(0.045, 0.34, 0.032, trim, { x: 0.175, y: 0.52, z: -0.275, rx: 0.24 }),
+    ...(girl ? [
+      0.9, 0.79].map((y, i) => ball(0.024, 0xffd84d, { x: 0.03 + i * 0.07, y, z: -0.252 }, 8)).concat(
+      // Бүсний жижиг зангилаа ба хоёр унжлага тууз
+      ball(0.044, sash, { x: 0.16, y: 0.685, z: -0.272, sx: 1.05, sy: 0.72, sz: 0.35 }, 10),
+      box(0.042, 0.15, 0.022, sash, { x: 0.145, y: 0.59, z: -0.285, rz: 0.22, rx: 0.14 }),
+      box(0.038, 0.13, 0.022, sash, { x: 0.195, y: 0.60, z: -0.28, rz: -0.26, rx: 0.14 })
+    ) : []),
   ]), root);
   const head = new THREE.Group(); head.position.y = 1.3; root.add(head);
-  const parts = [ball(0.345, skin, { z: -0.03, sy: 0.97 }, 24), ball(0.032, 0xe3a880, { y: -0.055, z: -0.375 }, 8), ...[-1, 1].map(k => ball(0.06, 0xf09a8c, { x: k * 0.2, y: -0.1, z: -0.285, sz: 0.35, sy: 0.65 }, 10))];
-  for (const k of [-1, 1]) {
-    // Давхраагүй, бөөрөнхий нүд. Толгойн гадаргууг дагаж эргэдэг тул хоёр нүд аль ч өнцгөөс зэрэгцэн харна
-    const lid = new THREE.TorusGeometry(0.058, 0.0085, 6, 16, 2.1).rotateZ(0.52), brow = new THREE.TorusGeometry(0.075, 0.0095, 5, 10, 1.3).rotateZ(0.92);
-    for (const q of [ball(0.053, 0x1c120e, { y: 0.004, z: -0.338, sy: girl ? 1.2 : 0.95, sz: 0.3 }, 18), ball(0.018, 0xffffff, { x: 0.012, y: girl ? 0.028 : 0.02, z: -0.351, sz: 0.3 }, 10), ball(0.009, 0xffffff, { x: -0.014, y: -0.022, z: -0.35, sz: 0.3 }, 8), part(lid, 0x1c120e, { y: girl ? 0.012 : 0, z: -0.34 }), part(brow, grey ? 0xbdbab4 : 0x3a2a22, { y: girl ? 0.062 : 0.05, z: -0.33 })]) parts.push(q.rotateY(k * -0.39).translate(0, 0, -0.03));
+  const headBall = ball(0.355, skin, { z: -0.025, sx: 1.03, sy: 0.96 }, 26);
+  // 3D бөмбөлөг биш — арьсны өнгөн дээр зөөлөн уусгасан зууван ягаан хацар
+  {
+    const hp = headBall.attributes.position, hc = headBall.attributes.color;
+    const baseC = new THREE.Color(skin), blushC = new THREE.Color(girl ? 0xf0686c : grey ? 0xdc6a5e : 0xe6726e), outC = new THREE.Color();
+    const strength = girl ? 0.55 : grey ? 0.30 : 0.22;
+    for (let i = 0; i < hp.count; i++) {
+      const px = hp.getX(i), py = hp.getY(i), pz = hp.getZ(i);
+      if (pz > -0.12) continue;
+      const e = Math.hypot((Math.abs(px) - 0.185) / 0.088, (py + 0.082) / 0.052, (pz + 0.312) / 0.085);
+      if (e < 1) {
+        const t = 1 - e * e, w = t * t * strength;
+        outC.copy(baseC).lerp(blushC, w).toArray(hc.array, i * 3);
+      }
+    }
+    hc.needsUpdate = true;
   }
-  parts.push(part(new THREE.TorusGeometry(girl ? 0.062 : 0.05, 0.013, 6, 14, Math.PI), 0xa8483c, { y: -0.115, z: -0.348, rz: Math.PI, rx: 0.2 }));
+  const noseCol = new THREE.Color(skin).multiplyScalar(0.88).getHex();
+  const parts = [headBall, ball(0.026, noseCol, { y: -0.055, z: -0.368, sx: 1.1, sy: 0.85 }, 10)];
+  for (const k of [-1, 1]) {
+    // Давхраагүй, том гялалзсан бөөрөнхий нүд: дулаан хүрэн цагираг, хос цагаан гялбаа, нарийн сормуус
+    const lid = new THREE.TorusGeometry(0.064, 0.011, 6, 18, 2.25).rotateZ(0.45), brow = new THREE.TorusGeometry(0.078, 0.0105, 5, 12, 1.35).rotateZ(0.9);
+    for (const q of [
+      ball(0.053, 0x1b120e, { y: 0.005, z: -0.346, sy: girl ? 1.16 : 0.95, sz: 0.3 }, 18),
+      ball(0.036, girl ? 0x7b4a2b : 0x5c3a24, { y: -0.012, z: -0.352, sy: 0.85, sz: 0.26 }, 14),
+      ball(0.02, 0xffffff, { x: 0.014, y: girl ? 0.029 : 0.022, z: -0.362, sz: 0.3 }, 10),
+      ball(0.009, 0xffffff, { x: -0.016, y: -0.02, z: -0.361, sz: 0.3 }, 8),
+      part(lid, 0x1b120e, { y: girl ? 0.014 : 0.002, z: -0.346 }),
+      part(brow, grey ? 0xbdbab4 : 0x3b261c, { y: girl ? 0.072 : 0.056, z: -0.338 })
+    ]) parts.push(q.rotateY(k * -0.38).translate(0, 0, -0.025));
+  }
+  // Баярласан дулаан инээмсэглэл
+  parts.push(part(new THREE.TorusGeometry(girl ? 0.062 : 0.05, 0.013, 6, 16, Math.PI), 0xa84338, { y: -0.115, z: -0.352, rz: Math.PI, rx: 0.2 }));
   if (girl) {
-    // Эрүү хүртэл тайрмал үс, хажуу тийш хуваасан урд үс, ногоон хавчаар
-    parts.push(ball(0.385, H, { y: 0.05, z: 0.05 }, 24), ball(0.34, H, { y: -0.13, z: 0.1, sx: 1.12, sy: 0.72 }, 20));
-    for (const k of [-1, 1]) parts.push(ball(0.14, H, { x: k * 0.315, y: -0.1, z: -0.07, sx: 0.55, sy: 1.75, sz: 1.2 }, 16));
-    parts.push(ball(0.2, H, { x: 0.13, y: 0.235, z: -0.22, sx: 1.25, sy: 0.5, sz: 0.72, rz: -0.5 }, 16), ball(0.2, H, { x: -0.17, y: 0.25, z: -0.2, sx: 0.95, sy: 0.5, sz: 0.75, rz: 0.62 }, 16), box(0.13, 0.04, 0.03, 0x3fd08a, { x: 0.25, y: 0.2, z: -0.31, rz: -0.75, ry: -0.7 }), ball(0.03, 0xffd84d, { x: 0.25, y: 0.2, z: -0.33 }, 8));
+    // Эрүү хүртэл зөөлөн тайрмал үс, хажуу хуваасан урд үс, хоёр навчтай ногоон хавчаар
+    parts.push(ball(0.395, H, { y: 0.055, z: 0.05 }, 26), ball(0.35, H, { y: -0.13, z: 0.1, sx: 1.13, sy: 0.74 }, 22));
+    for (const k of [-1, 1]) parts.push(ball(0.145, H, { x: k * 0.325, y: -0.095, z: -0.065, sx: 0.56, sy: 1.75, sz: 1.24 }, 18), ball(0.095, H, { x: k * 0.31, y: -0.25, z: -0.1, sx: 0.75, sy: 0.75, sz: 1.0 }, 12));
+    parts.push(
+      ball(0.215, H, { x: 0.14, y: 0.24, z: -0.225, sx: 1.26, sy: 0.5, sz: 0.74, rz: -0.48 }, 18),
+      ball(0.21, H, { x: -0.18, y: 0.255, z: -0.205, sx: 1.0, sy: 0.5, sz: 0.75, rz: 0.6 }, 18),
+      // Хоёр навч + шар жимстэй үсний хавчаар
+      ball(0.056, 0x3ad160, { x: 0.23, y: 0.235, z: -0.355, sx: 1.65, sy: 0.72, sz: 0.45, rz: -0.5, ry: -0.62 }, 10),
+      ball(0.052, 0x5ae276, { x: 0.275, y: 0.185, z: -0.345, sx: 1.55, sy: 0.68, sz: 0.45, rz: -1.12, ry: -0.62 }, 10),
+      ball(0.032, 0xffd23c, { x: 0.235, y: 0.19, z: -0.378 }, 10)
+    );
     // Өвлийн үслэг малгай
     if (cap === 'toorts') parts.push(cyl(0.34, 0.43, 0.14, trim === 0xffffff ? 0xffc63a : trim, { y: 0.27, z: 0.05 }, 22), cone(0.34, 0.36, deel, { y: 0.51, z: 0.05 }, 22), ball(0.06, 0xd1282b, { y: 0.71, z: 0.05 }, 10));
     else if (cap === 'flower') parts.push(part(new THREE.TorusGeometry(0.375, 0.035, 8, 26), 0x3f9a4a, { y: 0.24, z: 0.03, rx: Math.PI / 2 - 0.15 }), ...Array.from({ length: 11 }, (_, i) => { const a = i / 11 * 6.283; return ball(0.075, [0xffffff, 0xff7aa8, 0xffd84d, 0xa77ae0][i % 4], { x: Math.cos(a) * 0.385, y: 0.25 - Math.sin(a) * 0.055, z: 0.03 + Math.sin(a) * 0.385 }, 10); }));
@@ -283,7 +333,7 @@ function person({ deel, trim, sash, hat, cap, scarf, hair = 0x17120f, girl, grey
   add(merge(parts), head);
   const limb = (geo, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); add(geo, p); root.add(p); return p; };
   // Маргадын цагаан пүүз, бусад нь гутал
-  const foot = girl && W ? [cyl(0.095, 0.105, 0.26, 0xb9a184, { y: -0.16 }, 12), ball(0.12, 0xb9a184, { y: -0.27, z: -0.09, sy: 0.62, sz: 1.35 }, 12), cyl(0.112, 0.112, 0.05, 0x0f5236, { y: -0.06 }, 12), box(0.2, 0.035, 0.36, 0x3a2a20, { y: -0.32, z: -0.05 })] : girl ? [box(0.19, 0.07, 0.36, 0xffffff, { y: -0.3, z: -0.06 }), box(0.175, 0.11, 0.26, 0xf4f7f5, { y: -0.225, z: -0.02 }), ball(0.09, 0xf4f7f5, { y: -0.24, z: -0.17, sy: 0.8 }, 10), box(0.19, 0.035, 0.13, 0x12814f, { y: -0.22, z: 0.0, rx: 0.4 }), box(0.08, 0.02, 0.12, 0xd7dfe0, { y: -0.17, z: -0.13, rx: 0.5 }), cyl(0.075, 0.075, 0.2, 0xffffff, { y: -0.1 }, 10)] : [cyl(0.08, 0.09, 0.26, 0x3a2418, { y: -0.13 }, 10), box(0.16, 0.12, 0.32, 0x3a2418, { y: -0.27, z: -0.05 })];
+  const foot = girl && W ? [cyl(0.095, 0.105, 0.26, 0xb9a184, { y: -0.16 }, 14), ball(0.125, 0xb9a184, { y: -0.27, z: -0.09, sy: 0.62, sz: 1.38 }, 14), part(new THREE.TorusGeometry(0.108, 0.032, 8, 18), 0xf4efe6, { y: -0.06, rx: Math.PI / 2 }), box(0.2, 0.036, 0.37, 0x3a2a20, { y: -0.32, z: -0.05 })] : girl ? [box(0.2, 0.055, 0.37, 0xd8dfe2, { y: -0.305, z: -0.06 }), box(0.185, 0.115, 0.28, 0xffffff, { y: -0.228, z: -0.02 }), ball(0.095, 0xfafcfc, { y: -0.24, z: -0.17, sy: 0.82 }, 12), box(0.12, 0.022, 0.11, 0xe4eaec, { y: -0.168, z: -0.08, rx: 0.35 }), box(0.12, 0.018, 0.022, 0xcbd4d8, { y: -0.18, z: -0.04 }), box(0.12, 0.018, 0.022, 0xcbd4d8, { y: -0.196, z: -0.09 }), cyl(0.078, 0.078, 0.2, 0xffffff, { y: -0.1 }, 12)] : [cyl(0.08, 0.09, 0.26, 0x3a2418, { y: -0.13 }, 10), box(0.16, 0.12, 0.32, 0x3a2418, { y: -0.27, z: -0.05 })];
   const legs = [-1, 1].map(k => limb(merge(foot.map(q => q.clone())), k * 0.13, 0.335));
   const arms = [-1, 1].map(k => limb(merge([cyl(0.075, 0.095, 0.4, deel, { y: -0.19 }, 10), cyl(0.1, 0.1, 0.07, trim, { y: -0.37 }, 10), ball(0.066, skin, { y: -0.43 }, 10), ...(girl && k > 0 ? [cyl(0.018, 0.018, 0.13, skin, { x: 0.03, y: -0.52, rz: 0.3 }, 6), cyl(0.018, 0.018, 0.13, skin, { x: -0.03, y: -0.52, rz: -0.3 }, 6)] : [])]), k * 0.245, 0.93));
   // Анивчих зовхи
@@ -291,29 +341,78 @@ function person({ deel, trim, sash, hat, cap, scarf, hair = 0x17120f, girl, grey
   lids.visible = lids.castShadow = false; blob(root, 0.55);
   return { root, body, head, legs, arms, lids, stride: 0, wink: Math.random() * 4 };
 }
+function playClip(e, name, timeScale = 1.0, fade = 0.16) {
+  if (!e?.actions) return;
+  const nextAct = e.actions[name] || e.actions.Idle;
+  if (nextAct && name !== e.curAct) {
+    const prevAct = e.actions[e.curAct];
+    nextAct.reset().fadeIn(fade).play();
+    if (prevAct && prevAct !== nextAct) prevAct.fadeOut(fade);
+    e.curAct = name;
+  }
+  if (nextAct) nextAct.timeScale = timeScale;
+}
 function walk(p, speed, dt, carry = false, vee = false) {
   p.stride += speed * dt * 3.1;
   const k = Math.min(1, speed / 3), a = Math.sin(p.stride) * 0.75 * k;
-  p.legs[0].rotation.x = a; p.legs[1].rotation.x = -a;
   const t = performance.now() / 1000;
+  if (p.glb && p.mixer && p.actions) {
+    p.lids.visible = false;
+    const targetName = p.riding
+      ? 'Ride'
+      : speed > 0.25
+        ? (carry ? 'Carry' : 'Walk')
+        : (vee ? 'Wave' : 'Idle');
+    playClip(p, targetName, (targetName === 'Walk' || targetName === 'Carry') ? clamp(speed / 2.8, 0.75, 1.6) : 1.0, 0.18);
+    p.mixer.update(Math.min(dt, 0.05));
+    return;
+  }
+  p.legs[0].rotation.x = a; p.legs[1].rotation.x = -a;
   p.lids.visible = (t + p.wink) % 3.7 < 0.13;
   p.arms[0].rotation.set(carry ? 0.55 : -a, 0, -0.22); p.arms[1].rotation.set(carry ? 0.55 : a, 0, 0.22);
   if (vee) p.arms[1].rotation.set(0.15, 0, 2.55 + Math.sin(t * 9) * 0.12);
   p.body.position.y = p.head.position.y = 0; p.head.position.y = 1.3 + Math.abs(Math.cos(p.stride)) * 0.05 * k;
   p.head.rotation.z = Math.sin(p.stride) * 0.05 * k + (vee ? 0.16 : 0);
 }
+const margadLookOpts = q => {
+  const deelKey = (q?.deel && q.deel in DEELS) ? q.deel : 'green';
+  const [deel, trim, sash] = DEELS[deelKey];
+  const hat = (q?.hat && q.hat in HATS) ? q.hat : 'none';
+  return { deelKey, deel, trim, sash, hat, winter: W };
+};
+function attachMargadGlb(a, look = S.look) {
+  const targetP = a.p;
+  if (!targetP || targetP.glb || targetP.glbLoading) return;
+  targetP.glbLoading = true;
+  loadMargadModel().then(glb => {
+    targetP.glbLoading = false;
+    if (a.p !== targetP || targetP.glb) return;
+    targetP.body.visible = targetP.head.visible = targetP.lids.visible = false;
+    targetP.legs.forEach(l => { l.visible = false; });
+    targetP.arms.forEach(r => { r.visible = false; });
+    targetP.root.add(glb.wrap);
+    targetP.glb = glb.wrap;
+    targetP.mixer = glb.mixer;
+    targetP.actions = glb.actions;
+    targetP.curAct = 'Idle';
+    applyMargadLook(glb.wrap, margadLookOpts(a.player ? S.look : (a.look ?? look)));
+  }).catch(err => {
+    targetP.glbLoading = false;
+    console.warn('Could not load margad.glb:', err);
+  });
+}
 const lookOf = q => { const [deel, trim, sash] = DEELS[q?.deel] ?? DEELS.green; return { deel, trim, sash, hair: 0x4b2a19, girl: true, cap: q?.hat in HATS && q.hat !== 'none' ? q.hat : undefined, s: 1.12 }; };
 
 // ---------- Мал ----------
 const legsOf = (c, x, z, h, r, hoof = 0x2a211c) => [-1, 1].flatMap(i => [-1, 1].flatMap(j => [cyl(r, r * 0.8, h, c, { x: i * x, y: h / 2, z: j * z }, 7), cyl(r * 0.95, r, 0.07, hoof, { x: i * x, y: 0.035, z: j * z }, 7)].map(q => tagLeg(q, h, j * z, i * j))));
-const eyes = (x, y, z, r = 0.035) => [-1, 1].map(k => ball(r, 0x120c0a, { x: k * x, y, z }, 8));
-const horse = (c, m) => [ball(0.42, c, { y: 1.05, sz: 1.75 }, 16), ...legsOf(c, 0.22, 0.5, 0.85, 0.09), cyl(0.15, 0.25, 0.8, c, { y: 1.5, z: -0.75, rx: -0.55 }, 10), ball(0.2, c, { y: 1.85, z: -0.98 }, 12), cyl(0.11, 0.16, 0.42, c, { y: 1.75, z: -1.2, rx: -1.95 }, 10), ball(0.115, 0x4a3328, { y: 1.67, z: -1.39 }, 8), cone(0.05, 0.17, c, { x: 0.09, y: 2.07, z: -0.93 }, 6), cone(0.05, 0.17, c, { x: -0.09, y: 2.07, z: -0.93 }, 6), ...[0, 1, 2, 3].map(i => box(0.07, 0.26, 0.2, m, { y: 1.98 - i * 0.16, z: -0.8 + i * 0.1, rx: -0.5 })), cyl(0.05, 0.11, 0.8, m, { y: 0.95, z: 0.82, rx: -0.3 }, 7), ...eyes(0.16, 1.9, -1.08)];
+const eyes = (x, y, z, r = 0.036) => [-1, 1].flatMap(k => [ball(r, 0x18100c, { x: k * x, y, z }, 10), ball(r * 0.36, 0xffffff, { x: k * x + k * r * 0.25, y: y + r * 0.3, z: z - r * 0.82 }, 6)]);
+const horse = (c, m) => buildHorseParts(c, m);
 const BEAST = {
-  sheep: { make: 'noos', time: 7, geo: () => mergeBeast([ball(0.3, 0x2f2622, { y: 0.62, sz: 1.3 }, 10), ...legsOf(0x2f2622, 0.16, 0.24, 0.42, 0.055), ball(0.17, 0x2f2622, { y: 0.86, z: -0.54, sz: 1.2 }, 12), ball(0.1, 0xfffaf0, { y: 1.0, z: -0.47 }, 8), ball(0.06, 0x2f2622, { x: 0.18, y: 0.87, z: -0.48, sx: 1.6, sy: 0.6 }, 7), ball(0.06, 0x2f2622, { x: -0.18, y: 0.87, z: -0.48, sx: 1.6, sy: 0.6 }, 7), ...[-1, 1].map(k => ball(0.032, 0xffffff, { x: k * 0.09, y: 0.91, z: -0.69 }, 8)), ...[-1, 1].map(k => ball(0.018, 0x000000, { x: k * 0.09, y: 0.91, z: -0.716 }, 6))]), wool: () => merge([ball(0.38, 0xfffaf0, { y: 0.68, sz: 1.32 }, 12), ...Array.from({ length: 12 }, (_, i) => ball(0.17, i % 2 ? 0xfffaf0 : 0xf3ebdc, { x: Math.sin(i * 2.4) * 0.3, y: 0.7 + Math.cos(i * 1.7) * 0.2, z: (i / 11 - 0.5) * 0.85 }, 8))]), h: 1.45 },
-  cow: { make: 'suu', time: 8, geo: () => mergeBeast([ball(0.47, 0xf7f2ea, { y: 0.95, sz: 1.6 }, 16), ball(0.3, 0x3a2a24, { x: 0.27, y: 1.1, z: 0.2 }, 10), ball(0.33, 0x3a2a24, { x: -0.24, y: 1.05, z: -0.25 }, 10), ball(0.2, 0x3a2a24, { x: 0.1, y: 1.28, z: -0.3 }, 8), ...legsOf(0xf7f2ea, 0.24, 0.45, 0.66, 0.095), ball(0.17, 0xf2a8a0, { y: 0.55, z: 0.32, sy: 0.8 }, 10), ball(0.25, 0x3a2a24, { y: 1.28, z: -0.85, sz: 1.15 }, 14), ball(0.17, 0xf2b8a8, { y: 1.18, z: -1.08, sy: 0.8 }, 12), ball(0.07, 0xf7f2ea, { y: 1.4, z: -1.085, sy: 1.5, sz: 0.5, rx: 0.35 }, 10), cone(0.05, 0.24, 0xe8dcc0, { x: 0.18, y: 1.54, z: -0.8, rz: -0.6 }, 7), cone(0.05, 0.24, 0xe8dcc0, { x: -0.18, y: 1.54, z: -0.8, rz: 0.6 }, 7), ball(0.08, 0x3a2a24, { x: 0.29, y: 1.36, z: -0.8, sx: 1.6, sy: 0.6 }, 7), ball(0.08, 0x3a2a24, { x: -0.29, y: 1.36, z: -0.8, sx: 1.6, sy: 0.6 }, 7), ...eyes(0.17, 1.36, -1.03, 0.04), cyl(0.025, 0.02, 0.6, 0xf7f2ea, { y: 0.9, z: 0.78, rx: -0.2 }, 6), ball(0.07, 0x3a2a24, { y: 0.6, z: 0.84 }, 7)]), h: 2.05 },
-  goat: { make: 'nooluur', time: 9, geo: () => mergeBeast([ball(0.3, 0xdcc3a0, { y: 0.7, sz: 1.5 }, 12), ...legsOf(0xcdb08a, 0.15, 0.28, 0.5, 0.05), cyl(0.09, 0.14, 0.36, 0xdcc3a0, { y: 0.96, z: -0.42, rx: -0.5 }, 8), ball(0.15, 0xe8d2b0, { y: 1.15, z: -0.55, sz: 1.25 }, 12), cone(0.05, 0.2, 0xf6ead2, { y: 0.96, z: -0.68, rx: Math.PI }, 6), ...[-1, 1].flatMap(k => [cyl(0.02, 0.04, 0.26, 0x5a4a3c, { x: k * 0.07, y: 1.38, z: -0.46, rx: 0.4, rz: -k * 0.2 }, 6), cyl(0.008, 0.02, 0.2, 0x5a4a3c, { x: k * 0.1, y: 1.52, z: -0.32, rx: 1.1 }, 6), ball(0.05, 0xdcc3a0, { x: k * 0.16, y: 1.16, z: -0.5, sx: 1.6, sy: 0.5 }, 6)]), ...eyes(0.1, 1.2, -0.66, 0.026)]), wool: () => merge(Array.from({ length: 10 }, (_, i) => ball(0.15, i % 2 ? 0xc79a6c : 0xd4aa7c, { x: Math.sin(i * 2.4) * 0.22, y: 0.7 + Math.cos(i * 1.7) * 0.14, z: (i / 9 - 0.5) * 0.75 }, 8))), h: 1.85 },
-  mare: { make: 'saam', time: 9, geo: () => mergeBeast(horse(0xb06a34, 0x3a2016)), h: 2.4 },
-  camel: { make: 'hoormog', time: 10, geo: () => mergeBeast([ball(0.5, 0xc98f4e, { y: 1.3, sz: 1.6 }, 14), cone(0.3, 0.55, 0xa86f36, { y: 1.9, z: -0.3 }, 10), cone(0.3, 0.55, 0xa86f36, { y: 1.9, z: 0.38 }, 10), ...legsOf(0xc98f4e, 0.25, 0.5, 1.05, 0.1, 0x6a4a2c), cyl(0.14, 0.2, 0.6, 0xc98f4e, { y: 1.3, z: -0.95, rx: -1.1 }, 9), cyl(0.12, 0.15, 0.85, 0xc98f4e, { y: 1.72, z: -1.25, rx: -0.12 }, 9), ball(0.19, 0xa86f36, { y: 1.55, z: -1.32, sy: 1.3 }, 9), ball(0.19, 0xc98f4e, { y: 2.2, z: -1.4, sz: 1.5 }, 12), ball(0.13, 0xdba868, { y: 2.14, z: -1.65 }, 10), ball(0.14, 0xa86f36, { y: 2.38, z: -1.3 }, 8), ...eyes(0.15, 2.27, -1.5), cyl(0.02, 0.04, 0.6, 0xa86f36, { y: 1.2, z: 0.84, rx: -0.2 }, 6)]), h: 2.8 },
+  sheep: { make: 'noos', time: 7, geo: () => mergeBeast([ball(0.32, 0x3a2f29, { y: 0.62, sz: 1.3 }, 12), ...legsOf(0x3a2f29, 0.17, 0.24, 0.42, 0.055), ball(0.195, 0x3d3028, { y: 0.88, z: -0.56, sz: 1.2 }, 14), ball(0.13, 0xfffaf0, { y: 1.04, z: -0.48, sx: 1.15 }, 10), ...[-1, 1].map(k => ball(0.068, 0x3d3028, { x: k * 0.21, y: 0.88, z: -0.49, sx: 1.65, sy: 0.62, rz: k * -0.28 }, 9)), ...[-1, 1].map(k => ball(0.036, 0xffffff, { x: k * 0.095, y: 0.92, z: -0.718 }, 10)), ...[-1, 1].map(k => ball(0.022, 0x100c0a, { x: k * 0.095, y: 0.92, z: -0.745 }, 8)), ...[-1, 1].map(k => ball(0.008, 0xffffff, { x: k * 0.095 + 0.007, y: 0.93, z: -0.761 }, 6))]), wool: () => merge([ball(0.41, 0xfffaf0, { y: 0.7, sz: 1.34 }, 14), ...Array.from({ length: 22 }, (_, i) => ball(0.175 + (i % 3) * 0.022, [0xfffaf0, 0xf2e8d4, 0xfaf3e4][i % 3], { x: Math.sin(i * 2.4) * 0.31, y: 0.72 + Math.cos(i * 1.7) * 0.23, z: (i / 21 - 0.5) * 0.94 }, 10))]), h: 1.48 },
+  cow: { make: 'suu', time: 8, geo: () => mergeBeast([ball(0.48, 0xf7f2ea, { y: 0.96, sz: 1.62 }, 18), ball(0.31, 0x453127, { x: 0.27, y: 1.1, z: 0.2 }, 12), ball(0.33, 0x453127, { x: -0.24, y: 1.05, z: -0.25 }, 12), ball(0.21, 0x453127, { x: 0.1, y: 1.29, z: -0.3 }, 10), ...legsOf(0xf7f2ea, 0.24, 0.45, 0.66, 0.095), ball(0.17, 0xf2a8a0, { y: 0.55, z: 0.32, sy: 0.8 }, 10), ball(0.26, 0x453127, { y: 1.28, z: -0.86, sz: 1.16 }, 16), ball(0.18, 0xf5beb0, { y: 1.18, z: -1.1, sy: 0.82 }, 14), ball(0.075, 0xf7f2ea, { y: 1.41, z: -1.1, sy: 1.5, sz: 0.5, rx: 0.35 }, 12), cone(0.052, 0.24, 0xe8dcc0, { x: 0.19, y: 1.55, z: -0.8, rz: -0.58 }, 8), cone(0.052, 0.24, 0xe8dcc0, { x: -0.19, y: 1.55, z: -0.8, rz: 0.58 }, 8), ball(0.085, 0x453127, { x: 0.3, y: 1.36, z: -0.8, sx: 1.6, sy: 0.6 }, 8), ball(0.085, 0x453127, { x: -0.3, y: 1.36, z: -0.8, sx: 1.6, sy: 0.6 }, 8), ...eyes(0.175, 1.36, -1.045, 0.044), cyl(0.025, 0.02, 0.6, 0xf7f2ea, { y: 0.9, z: 0.78, rx: -0.2 }, 6), ball(0.075, 0x453127, { y: 0.6, z: 0.84 }, 8)]), h: 2.08 },
+  goat: { make: 'nooluur', time: 9, geo: () => mergeBeast([ball(0.32, 0xdcc3a0, { y: 0.7, sz: 1.5 }, 14), ...legsOf(0xcdb08a, 0.15, 0.28, 0.5, 0.052), cyl(0.095, 0.145, 0.36, 0xdcc3a0, { y: 0.96, z: -0.42, rx: -0.5 }, 10), ball(0.16, 0xe8d2b0, { y: 1.15, z: -0.55, sz: 1.25 }, 14), cone(0.05, 0.2, 0xf6ead2, { y: 0.96, z: -0.68, rx: Math.PI }, 8), ...[-1, 1].flatMap(k => [cyl(0.02, 0.04, 0.26, 0x5a4a3c, { x: k * 0.07, y: 1.38, z: -0.46, rx: 0.4, rz: -k * 0.2 }, 7), cyl(0.008, 0.02, 0.2, 0x5a4a3c, { x: k * 0.1, y: 1.52, z: -0.32, rx: 1.1 }, 7), ball(0.055, 0xdcc3a0, { x: k * 0.165, y: 1.16, z: -0.5, sx: 1.6, sy: 0.52 }, 8)]), ...eyes(0.105, 1.2, -0.67, 0.03)]), wool: () => merge(Array.from({ length: 12 }, (_, i) => ball(0.155, i % 2 ? 0xc79a6c : 0xd6ae80, { x: Math.sin(i * 2.4) * 0.22, y: 0.7 + Math.cos(i * 1.7) * 0.14, z: (i / 11 - 0.5) * 0.78 }, 10))), h: 1.85 },
+  mare: { make: 'saam', time: 9, geo: () => mergeBeast(horse(0xb06a34, 0x3a2016)), h: 2.45 },
+  camel: { make: 'hoormog', time: 10, geo: () => mergeBeast(buildCamelParts()), h: 2.85 },
 };
 if (W) {
   for (const [k, make, time] of [['sheep', 'argal', 2.5], ['goat', 'argal', 2.5], ['cow', 'suu', 4], ['camel', 'hoormog', 6]]) Object.assign(BEAST[k], { make, time });
@@ -397,16 +496,27 @@ function stray(a, dt, time) {
 
 // ---------- Банхар нохой ----------
 const dog = { x: 2, z: -4, a: 0, root: new THREE.Group() }; scene.add(dog.root);
-const dogLegs = { value: new THREE.Vector2(0, 0) }; blob(dog.root, 0.5, 1.4);
-add(mergeBeast([ball(0.26, 0x1d1815, { y: 0.5, sz: 1.5 }, 12), ball(0.17, 0xc98a42, { y: 0.4, z: -0.28 }, 10), ...legsOf(0xc98a42, 0.13, 0.24, 0.36, 0.055, 0xc98a42), ball(0.2, 0x1d1815, { y: 0.78, z: -0.46 }, 14), ball(0.1, 0xc98a42, { y: 0.71, z: -0.63 }, 10), ball(0.035, 0x000000, { y: 0.75, z: -0.72 }, 8), ...[-1, 1].flatMap(k => [ball(0.028, 0xc98a42, { x: k * 0.075, y: 0.88, z: -0.62 }, 7), ball(0.028, 0x0a0605, { x: k * 0.08, y: 0.82, z: -0.635 }, 7), ball(0.075, 0x1d1815, { x: k * 0.18, y: 0.82, z: -0.42, sy: 1.5, sx: 0.5 }, 8)]), part(new THREE.TorusGeometry(0.17, 0.035, 6, 16), 0xd1282b, { y: 0.63, z: -0.36, rx: 0.5 })]), dog.root, softMaterial({ legs: dogLegs }));
-const tail = new THREE.Group(); tail.position.set(0, 0.62, 0.34); dog.root.add(tail); add(merge([ball(0.1, 0x1d1815, { y: 0.1, z: 0.05, sy: 1.5 }, 8), ball(0.08, 0xc98a42, { y: 0.24, z: 0 }, 8)]), tail);
+const dogLegs = { value: new THREE.Vector2(0, 0) }; blob(dog.root, 0.54, 1.45);
+const bankhar = buildBankharParts();
+const dogBody = add(mergeBeast(bankhar.bodyParts), dog.root, softMaterial({ legs: dogLegs }));
+const tail = new THREE.Group(); tail.position.set(0, 0.62, 0.42); dog.root.add(tail);
+add(merge(bankhar.tailParts), tail);
+loadBankharModel().then(glb => {
+  dogBody.visible = false;
+  tail.visible = false;
+  dog.root.add(glb.wrap);
+  dog.glb = glb.wrap;
+  dog.mixer = glb.mixer;
+  dog.actions = glb.actions;
+  dog.curAct = 'Idle';
+}).catch(err => console.warn('Could not load bankhar.glb:', err));
 
 // ---------- Мими: үргэлж хамт явдаг найз ----------
 const mimi = { x: 0, z: -3, a: 0, v: 0, y: 0, root: new THREE.Group(), legs: { value: new THREE.Vector2(0, 0) }, arms: [], rest: 8 }; scene.add(mimi.root);
 
 // ---------- Унаа морь ----------
 const steed = { x: 0, z: 0, a: 0, v: 0, y: 0, root: new THREE.Group(), legs: { value: new THREE.Vector2(0, 0) } }; scene.add(steed.root);
-const steedGeo = mergeBeast([...horse(0xf3ece0, 0x8d7f74), ball(0.36, 0x12814f, { y: 1.27, z: 0.02, sy: 0.72, sz: 1.15, sx: 1.25 }, 16), ball(0.27, 0xb3262e, { y: 1.42, z: 0.02, sy: 0.5, sz: 1.2 }, 14), cyl(0.05, 0.09, 0.24, 0xffc63a, { y: 1.58, z: -0.28 }, 10), cyl(0.05, 0.12, 0.2, 0xffc63a, { y: 1.55, z: 0.34 }, 10), ...[-1, 1].flatMap(k => [box(0.02, 0.4, 0.04, 0x5a3a22, { x: k * 0.45, y: 1.08, z: 0 }), part(new THREE.TorusGeometry(0.09, 0.02, 6, 14), 0xc8ced4, { x: k * 0.45, y: 0.82, z: 0, ry: Math.PI / 2 }), box(0.015, 0.03, 0.75, 0xb3262e, { x: k * 0.13, y: 1.68, z: -0.92, rx: -0.25 })])]);
+const steedGeo = mergeBeast([...buildHorseParts(0xf6f2ea, 0xa89b8e), ball(0.36, 0x12814f, { y: 1.27, z: 0.02, sy: 0.66, sz: 1.12, sx: 1.18 }, 18), ball(0.28, 0xffc63a, { y: 1.30, z: 0.02, sy: 0.55, sz: 1.14, sx: 1.15 }, 16), ball(0.26, 0xb82830, { y: 1.42, z: 0.02, sy: 0.46, sz: 1.10 }, 16), cyl(0.052, 0.092, 0.25, 0xffc63a, { y: 1.57, z: -0.26 }, 12), cyl(0.052, 0.12, 0.21, 0xffc63a, { y: 1.55, z: 0.31 }, 12), ...[-1, 1].flatMap(k => [box(0.02, 0.4, 0.04, 0x5a3a22, { x: k * 0.40, y: 1.08, z: 0 }), part(new THREE.TorusGeometry(0.085, 0.022, 6, 16), 0xd4dae0, { x: k * 0.40, y: 0.83, z: 0, ry: Math.PI / 2 }), box(0.015, 0.032, 0.82, 0xb82830, { x: k * 0.13, y: 1.72, z: -0.96, rx: -0.22 })])]);
 function drawSteed(q, dt) {
   q.legs.value.x += dt * (5 + q.v * 1.1); q.legs.value.y += ((q.v > 0.3 ? 0.75 : 0) - q.legs.value.y) * Math.min(1, dt * 8);
   q.root.position.set(q.x, (q.y ?? 0) + (q.v > 0.3 ? Math.abs(Math.sin(q.legs.value.x)) * 0.09 : 0), q.z); q.root.rotation.y = q.a;
@@ -436,7 +546,7 @@ const stations = (W ? WINTER_STATIONS : [
   { id: 'felt', on: () => has('felt'), pos: P.felt, take: 'noos', make: 'esgii', need: 2, time: 2.4, geo: () => [box(1.9, 0.08, 1.2, 0xc99a62, { y: 0.5 }), ...[-0.8, 0.8].flatMap(x => [-0.45, 0.45].map(z => cyl(0.05, 0.05, 0.5, 0x9a6f42, { x, y: 0.25, z }, 6))), box(1.5, 0.06, 0.9, 0xf4eee2, { y: 0.57 }), part(new THREE.TorusGeometry(0.2, 0.035, 6, 20), 0x2f8f6a, { x: -0.35, y: 0.605, rx: Math.PI / 2 }), part(new THREE.TorusGeometry(0.2, 0.035, 6, 20), 0x2f8f6a, { x: 0.35, y: 0.605, rx: Math.PI / 2 }), cyl(0.13, 0.13, 1.2, 0xe9e2d4, { y: 0.72, z: 0.5, rz: Math.PI / 2 }, 14)] },
   { id: 'airag', on: () => has('mare'), pos: P.airag, take: 'saam', make: 'airag', need: 1, time: 2.6, geo: () => [...[-0.6, 0.6].map(x => cyl(0.05, 0.06, 2, 0x9a6f42, { x, y: 1, z: 0 }, 7)), cyl(0.05, 0.05, 1.4, 0x9a6f42, { y: 1.95, rz: Math.PI / 2 }, 7), ball(0.42, 0x6a4128, { y: 0.8, sy: 1.25, sz: 0.65 }, 16), cyl(0.12, 0.2, 0.4, 0x6a4128, { y: 1.45 }, 12), cyl(0.15, 0.15, 0.06, 0xd9a03a, { y: 1.64 }, 12), cyl(0.028, 0.028, 0.7, 0xc99a62, { y: 1.9 }, 6), part(new THREE.TorusGeometry(0.2, 0.03, 6, 20), 0xd9a03a, { y: 0.8, z: 0.28 })] },
 ]).map(s => {
-  const root = group(s.pos.x, s.pos.z); add(merge(s.geo()), root);
+  const root = group(s.pos.x, s.pos.z); add(merge(s.geo()), root, s.id === 'tea' ? mat : woodMat);
   const plate = sign(300, 64, 0.42); plate.position.y = 2.5; root.add(plate);
   const outs = Array.from({ length: 6 }, (_, i) => { const m = itemMesh(s.make); m.position.set(1.35 + (i % 2) * 0.42, Math.floor(i / 2) * LIFT[s.make], 0.1); root.add(m); return m; });
   const ins = Array.from({ length: 6 }, (_, i) => { const m = itemMesh(s.take); m.position.set(-1.35 - (i % 2) * 0.42, Math.floor(i / 2) * LIFT[s.take], 0.1); root.add(m); return m; });
@@ -447,7 +557,7 @@ const stations = (W ? WINTER_STATIONS : [
 const CART = { x: 12, z: 8.6 }; solids.push([CART.x + 0.5, CART.z, 0.75]);
 {
   const c = group(CART.x + 0.5, CART.z), wood = 0xa9743f, dark = 0x7a4e28, wheel = z => [part(new THREE.TorusGeometry(0.4, 0.06, 8, 22), dark, { x: 0.1, y: 0.42, z }), ...[0, 1, 2].map(i => box(0.78, 0.05, 0.05, dark, { x: 0.1, y: 0.42, z, rz: i * Math.PI / 3 }))];
-  add(merge([box(1.5, 0.1, 1.15, wood, { y: 0.72 }), ...[-0.56, 0.56].map(z => box(1.5, 0.34, 0.07, wood, { y: 0.92, z })), ...[-0.72, 0.72].map(x => box(0.07, 0.34, 1.15, 0xc48a4e, { x, y: 0.92 })), ...wheel(-0.66), ...wheel(0.66), ...[-0.4, 0.4].map(z => box(0.9, 0.07, 0.07, dark, { x: 1.1, y: 0.62, z, rz: -0.35 })), ball(0.3, 0xe9dcc0, { x: -0.3, y: 1, z: 0.2, sy: 0.8 }, 12), ball(0.27, 0xd8c39a, { x: 0.3, y: 0.98, z: -0.18, sy: 0.8 }, 12)]), c);
+  add(merge([box(1.5, 0.1, 1.15, wood, { y: 0.72 }), ...[-0.56, 0.56].map(z => box(1.5, 0.34, 0.07, wood, { y: 0.92, z })), ...[-0.72, 0.72].map(x => box(0.07, 0.34, 1.15, 0xc48a4e, { x, y: 0.92 })), ...wheel(-0.66), ...wheel(0.66), ...[-0.4, 0.4].map(z => box(0.9, 0.07, 0.07, dark, { x: 1.1, y: 0.62, z, rz: -0.35 })), ball(0.3, 0xe9dcc0, { x: -0.3, y: 1, z: 0.2, sy: 0.8 }, 12), ball(0.27, 0xd8c39a, { x: 0.3, y: 0.98, z: -0.18, sy: 0.8 }, 12)]), c, woodMat);
 }
 const cartS = sign(170, 110, 0.95); cartS.position.set(CART.x + 0.4, 2.25, CART.z); scene.add(cartS);
 cartS.draw('c', (c, w, h) => { bubble(c, w, h, '#ffe9b0'); c.fillStyle = '#12281f'; c.font = '800 44px Rubik, sans-serif'; c.textAlign = 'center'; c.fillText('½', 46, 62); c.font = '800 34px Rubik, sans-serif'; c.fillText('→', 88, 58); c.fillStyle = '#ffc928'; c.beginPath(); c.arc(130, 46, 23, 0, 7); c.fill(); c.strokeStyle = '#b07a10'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#7a5206'; c.font = '700 28px Rubik, sans-serif'; c.fillText('₮', 130, 56); });
@@ -459,7 +569,7 @@ const KINDS = Object.keys(GOODS), stock = {}, shelf = [];
   for (const z of [-3.1, 3.1]) p.push(cyl(0.06, 0.06, 2.8, 0x8a6240, { x: -0.5, y: 1.4, z }, 7), cyl(0.06, 0.06, 2.4, 0x8a6240, { x: 0.6, y: 1.2, z }, 7));
   if (W) p.push(box(1.35, 0.12, 6.3, 0xfafdff, { x: -0.06, y: 2.72, rz: -0.3 }));
   for (let i = 0; i < 12; i++) p.push(box(1.5, 0.06, 0.54, i % 2 ? 0xffffff : 0x12814f, { y: 2.62, z: -2.98 + i * 0.54, rz: -0.3 }), box(0.05, 0.22, 0.54, i % 2 ? 0xffffff : 0x12814f, { x: 0.72, y: 2.28, z: -2.98 + i * 0.54 }));
-  const st = group(12, 1); add(merge(p), st);
+  const st = group(12, 1); add(merge(p), st, woodMat);
   KINDS.forEach((k, i) => { for (let j = 0; j < 3; j++) { const m = itemMesh(k); m.position.set(12 + (i % 2 ? 0.3 : -0.3), 0.91 + j * LIFT[k], 1 - 2.55 + Math.floor(i / 2) * (W ? 1.22 : 1.5) + (i % 2) * 0.3); scene.add(m); shelf.push([k, j, m]); } });
 }
 const coinGeo = cyl(0.17, 0.17, 0.055, 0xffc928, {}, 14), coins = new THREE.InstancedMesh(coinGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.3 }), 48);
@@ -476,6 +586,7 @@ const sells = low => KINDS.filter(k => GOODS[k].price && (low || !GOODS[k].low) 
 // ---------- Туслагчид ----------
 const agent = (look, x, z) => ({ p: person(look), x, z, a: 0, v: 0, stack: [], meshes: [], cool: 0, cap: 4, speed: 3 });
 const hero = Object.assign(agent(lookOf(S.look), 0, -4), { player: true, y: 0, vy: 0 });
+attachMargadGlb(hero);
 const helpers = [
   Object.assign(agent({ deel: 0x7a3f8a, trim: 0xf0c4e0, sash: 0xffc63a, grey: 'f', scarf: 0xc8385a, s: 0.98 }, P.grandma.x, P.grandma.z), { id: 'emee', jobs: W ? [['tea', 'stall'], ['ice', 'tea'], ['buuz', 'stall'], ['flour', 'buuz'], ['cow', 'stall']] : [['airag', 'stall'], ['rack', 'stall'], ['cow', 'rack'], ['mare', 'airag'], ['cow', 'stall']] }),
   Object.assign(agent({ deel: 0x9a4a24, trim: 0x2a1a12, sash: 0xffc63a, hat: 0x5a2c16 }, 2, -5), { id: 'ah', jobs: W ? [['hay', 'feed'], ['knit', 'stall'], ['sack', 'knit'], ['camel', 'stall'], ['sheep', 'stall'], ['goat', 'stall']] : [['felt', 'stall'], ['goat', 'stall'], ['sheep', 'felt'], ['camel', 'stall'], ['sheep', 'stall']] }),
@@ -489,7 +600,7 @@ ask3.draw('?', (c, w, h) => { bubble(c, w, h, '#ffb3d1'); c.fillStyle = '#12281f
 const riddling = () => S.riddleIn <= 0 && S.sold >= 3 && !S.storm;
 
 // ---------- Томрох зүйлс ----------
-const newger = add(gerGeo(2.7, 0x12814f)); newger.position.copy(P.newger);
+const newger = buildGer(2.7, 0x1f7a58, W); newger.position.copy(P.newger); scene.add(newger);
 // Шагай: 0 хонь (өргөн гүдгэр), 1 морь (нарийн тэгш), 2 ямаа (өргөн хонхор), 3 тэмээ (нарийн хонхор). REST: тал бүрээрээ буухад голын өндөр
 const BONE = 0.58, REST = [0.52, 0.56, 0.6, 0.56].map(v => 0.08 + v * BONE / 2);
 const stage = group(P.stage.x, P.stage.z), shed = group(P.shed?.x ?? 0, P.shed?.z ?? 0), mat2 = group(P.shagai?.x ?? 0, P.shagai?.z ?? 0), bones = [];
@@ -513,15 +624,50 @@ if (W) {
   // S.capy: дэвжээний зочин. Мими: од гарагаас ирсэн цэнхэр найз, үргэлж Маргадтай явна.
   const F = 0x2f8fd6, F2 = 0x45a6e6, C = 0xd4f3ff, Y = 0xffc63a; S.capy = group(0, 0, stage); S.capy.position.y = 0.42; S.capy.rotation.y = 0.4; S.capy.scale.setScalar(0.62);
   /** Хөл нь савлаж, гар нь тусдаа хөдөлнө. */
-  const mimiParts = () => [ball(0.55, F, { y: 0.78, sx: 0.76, sy: 1.16, sz: 0.72 }, 22), ball(0.42, C, { y: 0.86, z: 0.12, sx: 0.74, sy: 1.02, sz: 0.72 }, 20), ...[-0.2, 0.2].flatMap(x => [cyl(0.16, 0.14, 0.34, F, { x, y: 0.17 }), cyl(0.205, 0.225, 0.24, 0x14235c, { x, y: 0.33 }, 18), cyl(0.229, 0.229, 0.035, 0xffffff, { x, y: 0.22 }, 18)].map(q => tagLeg(q, 0.45, 0, Math.sign(x)))),
-    part(new THREE.SphereGeometry(0.565, 18, 8, 0, 6.3, 1.9, 1.24), 0x14235c, { y: 0.78, sx: 0.8, sy: 1.16, sz: 0.76 }), ...[0, 1, 2, 3].map(k => { const a = k * Math.PI / 2; return cone(0.045, 0.14, Y, { x: -Math.sin(a) * 0.078, y: 0.96 + Math.cos(a) * 0.078, z: 0.42, rz: a, sz: 0.4 }, 4); }), ball(0.045, Y, { y: 0.96, z: 0.42, sz: 0.45 }, 10),
-    ball(0.4, F2, { y: 1.6, sx: 1.12, sy: 0.96 }, 22), ball(0.24, C, { y: 1.47, z: 0.21, sx: 1.25, sy: 0.72 }, 16), ball(0.04, 0xff7aa0, { y: 1.56, z: 0.435, sx: 1.3, sy: 0.8 }, 10), part(new THREE.TorusGeometry(0.09, 0.013, 6, 16, Math.PI), 0x1c4f8c, { y: 1.485, z: 0.448, rz: Math.PI, rx: 0.2 }), ...[-1, 1].map(k => box(0.041, 0.054, 0.02, 0xffffff, { x: k * 0.023, y: 1.376, z: 0.428 })),
-    ...[-1, 1].flatMap(k => [ball(0.105, 0xffffff, { x: k * 0.17, y: 1.69, z: 0.31, sy: 1.12, sz: 0.5 }, 14), ball(0.075, 0x8a3fd0, { x: k * 0.16, y: 1.685, z: 0.352, sy: 1.1, sz: 0.4 }, 12), ball(0.045, 0x101820, { x: k * 0.155, y: 1.685, z: 0.375, sy: 1.1, sz: 0.4 }, 10), ball(0.02, 0xffffff, { x: k * 0.155 + 0.022, y: 1.715, z: 0.392, sz: 0.4 }, 7),
-      ball(0.18, F, { x: k * 0.55, y: 1.48, z: -0.02, sx: 1.9, sy: 0.72, sz: 0.4, rz: k * -1.2 }, 14), ball(0.115, 0xffd98a, { x: k * 0.56, y: 1.46, z: 0.05, sx: 1.9, sy: 0.62, sz: 0.3, rz: k * -1.2 }, 12),
-      cyl(0.013, 0.018, W ? 0.5 : 0.3, 0x1c4f8c, { x: k * (W ? 0.25 : 0.19), y: W ? 2.12 : 2.06, z: 0.02, rz: k * -0.35 }, 6), ball(0.06, Y, { x: k * (W ? 0.34 : 0.245), y: W ? 2.38 : 2.22, z: 0.02 }, 12),
-      box(0.13, 0.46, 0.34, 0xd1282b, { x: k * 0.33, y: 1.09, z: -0.05, rz: k * 0.35 })])];
+  const mimiParts = () => {
+    const mimiHead = ball(0.415, F2, { y: 1.6, sx: 1.13, sy: 0.96 }, 24);
+    {
+      const mp = mimiHead.attributes.position, mc = mimiHead.attributes.color;
+      const baseC = new THREE.Color(F2), blushC = new THREE.Color(0xff86b4), outC = new THREE.Color();
+      for (let i = 0; i < mp.count; i++) {
+        const px = mp.getX(i), py = mp.getY(i), pz = mp.getZ(i);
+        if (pz < 0.08) continue;
+        const e = Math.hypot((Math.abs(px) - 0.29) / 0.11, (py - 1.54) / 0.068, (pz - 0.27) / 0.11);
+        if (e < 1) {
+          const t = 1 - e * e, w = t * t * 0.52;
+          outC.copy(baseC).lerp(blushC, w).toArray(mc.array, i * 3);
+        }
+      }
+      mc.needsUpdate = true;
+    }
+    return [
+    ball(0.56, F, { y: 0.78, sx: 0.77, sy: 1.16, sz: 0.73 }, 24), ball(0.43, C, { y: 0.86, z: 0.12, sx: 0.75, sy: 1.03, sz: 0.72 }, 22),
+    ...[-0.2, 0.2].flatMap(x => [cyl(0.16, 0.145, 0.34, F, { x, y: 0.17 }), cyl(0.21, 0.23, 0.24, 0x14235c, { x, y: 0.33 }, 20), cyl(0.234, 0.234, 0.036, 0xffffff, { x, y: 0.22 }, 20), ball(0.165, F2, { x, y: 0.075, z: 0.075, sx: 1.08, sy: 0.55, sz: 1.32 }, 12)].map(q => tagLeg(q, 0.45, 0, Math.sign(x)))),
+    part(new THREE.SphereGeometry(0.57, 20, 8, 0, 6.3, 1.9, 1.24), 0x14235c, { y: 0.78, sx: 0.81, sy: 1.16, sz: 0.77 }),
+    ...[0, 1, 2, 3].map(k => { const a = k * Math.PI / 2; return cone(0.05, 0.155, Y, { x: -Math.sin(a) * 0.084, y: 0.96 + Math.cos(a) * 0.084, z: 0.425, rz: a, sz: 0.4 }, 4); }), ball(0.048, Y, { y: 0.96, z: 0.425, sz: 0.45 }, 12),
+    // Толгой, толгойны хөвсгөр үс, өхөөрдөм хацар
+    mimiHead, ball(0.255, C, { y: 1.465, z: 0.215, sx: 1.26, sy: 0.74 }, 18),
+    ball(0.08, F2, { y: 1.97, z: 0.02, sx: 0.8, sy: 1.15, sz: 0.7, rz: 0.2 }, 10), ball(0.065, F, { x: -0.08, y: 1.95, z: 0.02, sx: 0.75, sy: 1.05, sz: 0.65, rz: 0.55 }, 10), ball(0.065, F, { x: 0.08, y: 1.95, z: 0.02, sx: 0.75, sy: 1.05, sz: 0.65, rz: -0.55 }, 10),
+    ball(0.044, 0xff7aa0, { y: 1.56, z: 0.448, sx: 1.32, sy: 0.82 }, 12),
+    // Цэвэрхэн инээмсэглэсэн ам ба 2 жижиг шүд
+    part(new THREE.TorusGeometry(0.095, 0.013, 6, 18, Math.PI), 0x1c4f8c, { y: 1.485, z: 0.455, rz: Math.PI, rx: 0.2 }),
+    ...[-1, 1].map(k => box(0.044, 0.056, 0.022, 0xffffff, { x: k * 0.025, y: 1.385, z: 0.436 })),
+    ...[-1, 1].flatMap(k => [
+      ball(0.112, 0xffffff, { x: k * 0.175, y: 1.69, z: 0.318, sy: 1.14, sz: 0.5 }, 16),
+      ball(0.082, 0x8a3fd0, { x: k * 0.165, y: 1.685, z: 0.362, sy: 1.12, sz: 0.4 }, 14),
+      ball(0.062, 0xb26bff, { x: k * 0.162, y: 1.67, z: 0.368, sy: 0.82, sz: 0.36 }, 12),
+      ball(0.048, 0x101820, { x: k * 0.16, y: 1.685, z: 0.386, sy: 1.1, sz: 0.4 }, 12),
+      ball(0.022, 0xffffff, { x: k * 0.16 + 0.023, y: 1.718, z: 0.404, sz: 0.4 }, 8),
+      ball(0.01, 0xffffff, { x: k * 0.16 - 0.018, y: 1.658, z: 0.402, sz: 0.4 }, 6),
+      ball(0.19, F, { x: k * 0.56, y: 1.48, z: -0.02, sx: 1.9, sy: 0.72, sz: 0.4, rz: k * -1.2 }, 16),
+      ball(0.12, 0xffd98a, { x: k * 0.57, y: 1.46, z: 0.05, sx: 1.9, sy: 0.62, sz: 0.3, rz: k * -1.2 }, 14),
+      cyl(0.013, 0.018, W ? 0.5 : 0.3, 0x1c4f8c, { x: k * (W ? 0.25 : 0.19), y: W ? 2.12 : 2.06, z: 0.02, rz: k * -0.35 }, 7),
+      box(0.13, 0.46, 0.34, 0xd1282b, { x: k * 0.33, y: 1.09, z: -0.05, rz: k * 0.35 }),
+    ])
+    ];
+  };
   // Наадмын бөх Бондоо: бондгор тарвага. Цагаан сарын зочин Цоохор: цоохор ирвэсний бамбарууш.
-  const eyes = (iris, y, z) => [-1, 1].flatMap(k => [ball(0.085, 0xffffff, { x: k * 0.16, y, z, sy: 1.15, sz: 0.5 }, 14), ball(0.062, iris, { x: k * 0.155, y: y - 0.004, z: z + 0.032, sy: 1.1, sz: 0.4 }, 12), ball(0.038, 0x101820, { x: k * 0.152, y: y - 0.004, z: z + 0.05, sy: 1.1, sz: 0.4 }, 10), ball(0.018, 0xffffff, { x: k * 0.152 + 0.02, y: y + 0.026, z: z + 0.066, sz: 0.4 }, 7)]);
+  const eyes = (iris, y, z) => [-1, 1].flatMap(k => [ball(0.088, 0xffffff, { x: k * 0.16, y, z, sy: 1.15, sz: 0.5 }, 14), ball(0.064, iris, { x: k * 0.155, y: y - 0.004, z: z + 0.032, sy: 1.1, sz: 0.4 }, 12), ball(0.04, 0x101820, { x: k * 0.152, y: y - 0.004, z: z + 0.05, sy: 1.1, sz: 0.4 }, 10), ball(0.019, 0xffffff, { x: k * 0.152 + 0.02, y: y + 0.026, z: z + 0.067, sz: 0.4 }, 7), ball(0.009, 0xffffff, { x: k * 0.152 - 0.015, y: y - 0.02, z: z + 0.066, sz: 0.4 }, 6)]);
   const smile = (y, z) => part(new THREE.TorusGeometry(0.075, 0.013, 6, 14, Math.PI), 0x5a2c1c, { y, z, rz: Math.PI, rx: 0.2 });
   const bondoo = () => { const A = 0xc58a4e, B = 0xf0cf9a, D = 0x7a4a28; return [
     ball(0.62, A, { y: 0.8, sx: 0.95, sy: 1.08, sz: 0.86 }, 22), ball(0.5, B, { y: 0.84, z: 0.2, sx: 0.86, sy: 1, sz: 0.72 }, 20), ...[-0.24, 0.24].flatMap(x => [cyl(0.18, 0.17, 0.32, A, { x, y: 0.2 }), ball(0.2, D, { x, y: 0.09, z: 0.09, sy: 0.5, sz: 1.35 }, 12)]),
@@ -540,8 +686,24 @@ if (W) {
   // Маргадыг банхартай хамт дагадаг Мими
   const inner = new THREE.Group(); inner.rotation.y = Math.PI; inner.scale.setScalar(0.5); mimi.root.add(inner); mimi.inner = inner; blob(mimi.root, 0.36, 1.2);
   add(mergeBeast(mimiParts()), inner, softMaterial({ legs: mimi.legs }));
+  // Гэрэлтдэг алтан антен (пост-процессинг шаарддаггүй хөнгөн гэрэл)
+  const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffe055, emissive: 0xffc824, emissiveIntensity: 0.85, roughness: 0.25 });
+  const bulbGeo = new THREE.SphereGeometry(0.066, 14, 12);
+  for (const k of [-1, 1]) {
+    const bx = k * (W ? 0.34 : 0.245), by = W ? 2.38 : 2.22;
+    const bulb = new THREE.Mesh(bulbGeo, bulbMat); bulb.position.set(bx, by, 0.02); inner.add(bulb);
+    const halo = glowHalo(0xffe066, 0.38, 0.72); halo.position.set(bx, by, 0.02); inner.add(halo);
+  }
   if (W) add(merge([ball(0.6, 0x2458a8, { y: 0.84, sx: 0.8, sy: 0.95, sz: 0.8 }, 22), cyl(0.485, 0.485, 0.14, Y, { y: 0.78 }, 22), box(0.08, 0.5, 0.05, Y, { x: 0.1, y: 1.12, z: 0.42, rz: 0.4, rx: -0.45 }), cyl(0.33, 0.37, 0.13, 0x6a4a34, { y: 1.88 }, 18), cone(0.3, 0.3, 0x2458a8, { y: 2.08 }, 18)]), inner);
     mimi.arms = [-1, 1].map(k => { const p = new THREE.Group(); p.position.set(k * 0.37, 1.18, 0); add(merge([cyl(0.105, 0.12, 0.5, W ? 0x2458a8 : F, { y: -0.24 }, 12), ball(0.125, F2, { y: -0.5 }, 12)]), p); inner.add(p); return p; });
+  loadMimiModel().then(glb => {
+    inner.visible = false;
+    mimi.root.add(glb.wrap);
+    mimi.glb = glb.wrap;
+    mimi.mixer = glb.mixer;
+    mimi.actions = glb.actions;
+    mimi.curAct = 'Idle';
+  }).catch(err => console.warn('Could not load mimi.glb:', err));
 }
 
 // ---------- Худалдаж авах тэмдэг ----------
@@ -986,7 +1148,8 @@ function drawMimi(dt, time, title) {
   if (!S.rec) m.root.visible = true;
   if (['wrestle', 'eat', 'shoot'].includes(S.game?.kind)) {   // Тоглоомын үед хажууд нь зогсоод дэмжинэ
     const q = S.game, o = q.kind === 'shoot' ? { x: RANGE.x + 0.95, z: RANGE.z - 0.5, y: 0, a: 0.5 } : { x: P.stage.x + (W ? -1.75 : 1.75), z: P.stage.z + 0.75, y: 0.42, a: Math.PI + (W ? -0.5 : 0.5) }, hop = q.end > 0 && !q.won ? 0 : Math.abs(Math.sin(time * 6));
-    m.root.position.set(o.x, o.y + hop * 0.14, o.z); m.root.rotation.set(0, o.a, 0); m.legs.value.y = 0; gift.visible = false;
+    m.root.position.set(o.x, o.y + (m.mixer ? 0 : hop * 0.14), o.z); m.root.rotation.set(0, o.a, 0); m.legs.value.y = 0; gift.visible = false;
+    if (m.mixer) { playClip(m, hop ? 'Wave' : 'Idle'); m.mixer.update(Math.min(dt, 0.05)); return; }
     m.arms.forEach((e, i) => e.rotation.set(0, 0, (i ? 1 : -1) * (hop ? 2.4 + Math.sin(time * 12 + i) * 0.35 : 0.35))); return;
   }
   let v = 0;
@@ -999,10 +1162,18 @@ function drawMimi(dt, time, title) {
   const ride = hero.ride && !S.rec, dance = !ride && !still && !title && m.idle > 2.5, beat = time * 7;
   if (!v && !ride && !dance && !still) m.a += clamp(wrap((title ? Math.PI : Math.atan2(-(hero.x - m.x), -(hero.z - m.z))) - m.a), -5 * dt, 5 * dt);
   const saddle2 = ride ? 1.32 + Math.abs(Math.sin(steed.legs.value.x)) * (hero.v > 0.3 ? 0.09 : 0) + hero.y : 0;
-  m.root.position.set(m.x, saddle2 + (v ? Math.abs(Math.sin(time * 11)) * 0.16 : dance ? Math.abs(Math.sin(beat)) * 0.14 : 0), m.z);
-  m.root.rotation.set(0, dance ? m.a + Math.floor(m.idle / 3) % 2 * m.idle * 2.2 : m.a, dance ? Math.sin(beat) * 0.13 : 0);
-  m.legs.value.x += dt * 13; m.legs.value.y += ((v ? 0.9 : 0) - m.legs.value.y) * Math.min(1, dt * 10);
-  m.arms.forEach((o, i) => { const k = i ? 1 : -1, w = Math.sin(time * 11) * k; if (m.bag) o.rotation.set(-1.5, 0, k * 0.1); else if (ride) o.rotation.set(-1.1, 0, k * -0.15); else if (v) o.rotation.set(w * 0.8, 0, k * 0.5); else if (dance) o.rotation.set(0, 0, k * (2.2 + Math.sin(beat + i * 2) * 0.5)); else if (title || S.rec > 0) o.rotation.set(0, 0, i ? 2.5 + Math.sin(time * 6) * 0.3 : -0.4); else o.rotation.set(0, 0, k * 0.35); });
+  if (m.mixer) {
+    m.root.position.set(m.x, saddle2, m.z);
+    m.root.rotation.set(0, dance ? m.a + Math.sin(time * 2.5) * 0.25 : m.a, 0);
+    const clip = m.bag ? 'Carry' : (v > 0.25 ? 'Walk' : (dance ? 'Dance' : (title || S.rec > 0 ? 'Wave' : 'Idle')));
+    playClip(m, clip, (clip === 'Walk' || clip === 'Carry') ? clamp(v / 3.0, 0.85, 1.7) : 1.0);
+    m.mixer.update(Math.min(dt, 0.05));
+  } else {
+    m.root.position.set(m.x, saddle2 + (v ? Math.abs(Math.sin(time * 11)) * 0.16 : dance ? Math.abs(Math.sin(beat)) * 0.14 : 0), m.z);
+    m.root.rotation.set(0, dance ? m.a + Math.floor(m.idle / 3) % 2 * m.idle * 2.2 : m.a, dance ? Math.sin(beat) * 0.13 : 0);
+    m.legs.value.x += dt * 13; m.legs.value.y += ((v ? 0.9 : 0) - m.legs.value.y) * Math.min(1, dt * 10);
+    m.arms.forEach((o, i) => { const k = i ? 1 : -1, w = Math.sin(time * 11) * k; if (m.bag) o.rotation.set(-1.5, 0, k * 0.1); else if (ride) o.rotation.set(-1.1, 0, k * -0.15); else if (v) o.rotation.set(w * 0.8, 0, k * 0.5); else if (dance) o.rotation.set(0, 0, k * (2.2 + Math.sin(beat + i * 2) * 0.5)); else if (title || S.rec > 0) o.rotation.set(0, 0, i ? 2.5 + Math.sin(time * 6) * 0.3 : -0.4); else o.rotation.set(0, 0, k * 0.35); });
+  }
   gift.visible = !!m.bag && !S.rec && !S.game; if (gift.visible) { gift.draw(m.bag, (x, w, h) => { bubble(x, w, h, '#ffe3f0'); icon(x, m.bag, 14, 4, 68); }); gift.position.set(m.x, 1.75 + Math.sin(time * 5) * 0.05, m.z); }
 }
 /** Саадыг тойрон зорилго руугаа явна: гэрийн ард гацахгүй. */
@@ -1124,7 +1295,12 @@ const tool = (icon, label, fn) => { const b = Object.assign(document.createEleme
 tool('👗', X.wear, () => { dismount(); S.dress = S.card = true; wear.hidden = false; });
 tool('👁️', X.view, () => { setView(S.view === 'top' ? 'back' : 'top'); store.set('view', S.view); g.stick.x = g.stick.y = 0; g.toast(S.view === 'top' ? X.viewTop : X.viewBack); });
 function redress() {
-  hero.p.root.traverse(o => o.geometry && !hero.meshes.some(e => e.m === o) && o.geometry.dispose()); scene.remove(hero.p.root); if (shovel) scene.add(shovel); hero.meshes = []; hero.p = person(lookOf(S.look)); if (guest()) S.room.net.all({ t: 'look', look: myLook() });
+  if (hero.p?.glb) {
+    applyMargadLook(hero.p.glb, margadLookOpts(S.look));
+  } else {
+    attachMargadGlb(hero, S.look);
+  }
+  if (guest()) S.room.net.all({ t: 'look', look: myLook() });
   wear.querySelectorAll('button[data-k]').forEach(b => b.setAttribute('aria-pressed', S.look[b.dataset.k] === b.value));
 }
 {
@@ -1165,6 +1341,7 @@ const drawMood = (s, i) => s.draw('m' + i, (c, w, h) => { bubble(c, w, h); c.fon
 function mateJoin(id, who, look) {
   mateLeave(id, true); const [x, z] = [hero.x + 1.2, hero.z + 0.6];
   const m = Object.assign(agent(lookOf(look), x, z), { id, mate: true, who, look, y: 0, seen: performance.now(), tag: face(who), moodS: sign(150, 150, 1.3) });
+  attachMargadGlb(m, look);
   m.moodS.visible = false; scene.add(m.tag, m.moodS); mates.set(id, m); return m;
 }
 function mateLeave(id, quiet) {
@@ -1207,7 +1384,13 @@ function hostData(id, m) {
   else if (m.t === 'clip') { if (typeof m.id === 'string' && Object.hasOwn(CLIPS, m.id) && !S.clips.includes(m.id)) filmed(m.id); }
   else if (m.t === 'earn' && a.seen - (a.paidAt ?? -1e9) > 2000) { a.paidAt = a.seen; S.money += num(m.n, 0, 15000); S.followers += num(m.f, 0, 300); }
 }
-function reskin(a) { scene.remove(a.p.root); a.meshes = []; a.p = person(lookOf(a.look)); }
+function reskin(a) {
+  if (a.p?.glb) {
+    applyMargadLook(a.p.glb, margadLookOpts(a.look));
+  } else {
+    attachMargadGlb(a, a.look);
+  }
+}
 function guestData(_, m) {
   const q = S.room; if (!q) return; q.seen = performance.now();
   if (m.t === 'ok') { q.id = m.id; q.ready?.(); return; }
@@ -1446,6 +1629,7 @@ const eye = V(0, 12, 10), look = V(0, 0, 0), wantEye = V(0, 0, 0), wantLook = V(
 function drawAgent(a, dt, vee) {
   const lift = a.ride ? 1.1 + Math.abs(Math.sin(a.p.stride * 1.4)) * Math.min(0.1, a.v * 0.02) : 0;
   a.p.root.position.set(a.x, (a.y ?? 0) + lift, a.z); a.p.root.rotation.y = a.a;
+  a.p.riding = !!a.ride;
   walk(a.p, a.v, dt, a.stack.length > 0, vee);
   a.p.legs.forEach((l, i) => { l.rotation.z = a.ride ? (i ? 0.75 : -0.75) : 0; if (a.ride) l.rotation.x = 0.35; });
   if (a.ride && !vee) for (const q of a.p.arms) q.rotation.x = 0.85; else if (a.y > 0.02 && !a.stack.length) a.p.arms.forEach((q, i) => q.rotation.set(0, 0, i ? 1.9 : -1.9));
@@ -1463,7 +1647,7 @@ function weather(dt) {
   gust += ((S.storm && !S.rec ? 1 : 0) - gust) * Math.min(1, dt * 1.2);
   S.snow(dt, look, gust, g.renderer.domElement.height); dome.material.uniforms.storm.value = gust;
   scene.fog.near = fogNear + (9 - fogNear) * gust; scene.fog.far = fogFar + (33 - fogFar) * gust; scene.fog.color.setHex(0xd9e6f0);
-  sun.intensity = 1.9 - gust * 1.35; fill.intensity = 1.75 + gust * 0.35;
+  sun.intensity = 2.15 - gust * 1.45; fill.intensity = 1.38 + gust * 0.4;
   if (sound.ctx && sound.wind) { const t = sound.ctx.currentTime; sound.wind.gain.gain.setTargetAtTime(g.mode === 'play' && !g.paused && (dt || S.room) ? 0.012 + gust * (voice.talking ? 0.2 : 0.6) : 0, t, 0.4); sound.wind.filter.frequency.setTargetAtTime(330 + gust * 520 + Math.sin(performance.now() / 900) * 160 * gust, t, 0.3);
     // Шуурга үргэлжлэх турш салхи хааяа исгэрнэ
     if (S.storm && dt && g.mode === 'play' && (S.howlIn = (S.howlIn ?? 7) - dt) <= 0) { S.howlIn = 6 + Math.random() * 4; if (!voice.talking) howl(sound.ctx, sound.noise, sound.out, 1.5, t, 3); }
@@ -1493,7 +1677,13 @@ function render(dt, time) {
     if (hero.ride || steed.call) steed.spot = null;
     if (hero.ride) { Object.assign(steed, { x: hero.x, z: hero.z, a: hero.a, v: hero.v, y: hero.y }); } else if (steed.call && dt) { steed.v = chase(steed, hero.x + c * 1.4, hero.z - n * 1.4, 11, dt, 0.9); if (!steed.v) { steed.call = false; sound.tone(520, 700, 0.2, 0.07, 'sawtooth'); } } else steed.v = dt ? giveWay(dt) : 0;
     drawSteed(steed, dt); steed.root.visible = !S.game && !title;
-    dog.root.position.set(dog.x, v ? Math.abs(Math.sin(time * 13)) * 0.09 : 0, dog.z); dog.root.rotation.y = dog.a; dogLegs.value.x += dt * 14; dogLegs.value.y += ((v ? 0.7 : 0) - dogLegs.value.y) * Math.min(1, dt * 10); tail.rotation.z = Math.sin(time * 11) * 0.5;
+    if (dog.mixer) {
+      dog.root.position.set(dog.x, 0, dog.z); dog.root.rotation.y = dog.a;
+      playClip(dog, v > 0.25 ? 'Run' : 'Idle', v > 0.25 ? clamp(v / 4.2, 0.85, 1.7) : 1.0);
+      dog.mixer.update(Math.min(dt, 0.05));
+    } else {
+      dog.root.position.set(dog.x, v ? Math.abs(Math.sin(time * 13)) * 0.09 : 0, dog.z); dog.root.rotation.y = dog.a; dogLegs.value.x += dt * 14; dogLegs.value.y += ((v ? 0.7 : 0) - dogLegs.value.y) * Math.min(1, dt * 10); tail.rotation.z = Math.sin(time * 11) * 0.5;
+    }
   }
   drawMimi(dt, time, title);
   for (const s of stations) if (s.on()) {
@@ -1512,7 +1702,7 @@ function render(dt, time) {
   if (S.aim) { arrow.position.set(S.aim.x, 1.7 + Math.abs(Math.sin(time * 4)) * 0.4 + (S.aim.kind ? 0.6 : 0), S.aim.z); arrow.rotation.y = time * 2; pointer.position.set(hero.x, 0, hero.z); pointer.rotation.y = Math.atan2(-(S.aim.x - hero.x), -(S.aim.z - hero.z)); if (dist(hero, S.aim) < 3) pointer.visible = false; }
   if (has('naadam')) { if ((S.party = (S.party ?? 0) - dt) > 0 && Math.random() < dt * 14) fx.burst(16, V(P.stage.x + Math.random() * 5 - 2.5, 4.5, P.stage.z), pick([0xffd84d, 0xff5a7a, 0x4fc3ff, 0x5fe08a]), 3, 1.6); }
   for (let i = flying.length; i--;) { const f = flying[i]; f.t += dt / 0.28; if (f.t >= 1) { scene.remove(f.m); flying.splice(i, 1); continue; } f.m.position.lerpVectors(f.from, f.to(), f.t); f.m.position.y += Math.sin(f.t * Math.PI) * 1.1; }
-  fx.update(dt); S.wind(time); S.alive(time); weather(dt); S.clouds.rotation.y = time * 0.004; dome.position.copy(camera.position);
+  fx.update(dt); S.wind(time); S.pollen?.(time); S.alive(time); weather(dt); S.clouds.rotation.y = time * 0.004; dome.position.copy(camera.position);
   document.getElementById('score').style.setProperty('--len', money(S.money).length * 0.86);
   side();
   followers.textContent = `${S.followers.toLocaleString('en').replace(/,/g, '\u00a0')} ${L.followers}, vlog ${S.clips.length}/${Object.keys(CLIPS).length}`;
