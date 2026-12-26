@@ -4,7 +4,7 @@
 const VERSION = 'v4';
 const SITE = 'site-' + VERSION;
 const LIBS = 'libs-' + VERSION;
-const CORE = ['/', '/index.html', '/manifest.webmanifest?v=5', '/apple-touch-icon.png?v=4', '/icons/icon-192.png?v=4', '/icons/icon-512.png?v=4'];
+const CORE = ['/', '/index.html', '/manifest.webmanifest?v=6', '/apple-touch-icon.png?v=5', '/icons/icon-192.png?v=5', '/icons/icon-512.png?v=5'];
 const LIB_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'storage.googleapis.com'];
 
 self.addEventListener('install', e => {
