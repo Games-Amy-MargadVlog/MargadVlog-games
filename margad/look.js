@@ -751,7 +751,8 @@ function loadRiggedGlb(url, cacheKey, fragSnippet, postClone) {
     for (const clip of src.animations) {
       actions[clip.name] = mixer.clipAction(clip);
     }
-    if (actions.Idle) actions.Idle.play();
+    const initAct = actions.Idle || actions.TailWagCalm;
+    if (initAct) initAct.play();
     return { wrap, mixer, actions };
   });
 }
@@ -947,10 +948,10 @@ export function loadMimiModel(url = './models/mimi.glb') {
   );
 }
 
-export function loadBankharModel(url = './models/bankhar.glb') {
+export function loadBankharModel(url = './models/bankhar.glb?v=2') {
   return loadRiggedGlb(
     url,
-    'bankhar_glb_pixar_v1',
+    'bankhar_glb_pixar_v2',
     // Soft daylight fill so black Bankhar fur stays rich and readable (never crushed black)
     `float upK = normal.y * 0.5 + 0.5;
     float rimK = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);
@@ -958,8 +959,8 @@ export function loadBankharModel(url = './models/bankhar.glb') {
     outgoingLight += vec3(0.92, 0.95, 1.0) * rimK * 0.16;
     #include <opaque_fragment>`,
     wrap => {
-      // Slightly smaller Bankhar (~0.88m) -> clear hierarchy: Margad > Mimi > Bankhar
-      wrap.scale.setScalar(0.86);
+      // Scale 1.456m puppy -> ~0.874m (clear hierarchy: Margad > Mimi > Bankhar)
+      wrap.scale.setScalar(0.60);
     }
   );
 }

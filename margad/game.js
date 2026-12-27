@@ -521,7 +521,9 @@ loadBankharModel().then(glb => {
   dog.glb = glb.wrap;
   dog.mixer = glb.mixer;
   dog.actions = glb.actions;
-  dog.curAct = 'Idle';
+  dog.curAct = glb.actions.TailWagCalm ? 'TailWagCalm' : 'Idle';
+  dog.still = 0;
+  dog.playfulT = 0;
 }).catch(err => {
   dogBody.visible = true;
   tail.visible = true;
@@ -1704,7 +1706,30 @@ function render(dt, time) {
     drawSteed(steed, dt); steed.root.visible = !S.game && !title;
     if (dog.mixer) {
       dog.root.position.set(dog.x, 0, dog.z); dog.root.rotation.y = dog.a;
-      playClip(dog, v > 0.25 ? 'Run' : 'Idle', v > 0.25 ? clamp(v / 4.2, 0.85, 1.7) : 1.0);
+      if (v > 0.25) {
+        dog.still = 0;
+        dog.playfulT = 0;
+        playClip(dog, 'Run', clamp(v / 4.2, 0.85, 1.7), 0.14);
+      } else {
+        const calmClip = dog.actions.TailWagCalm ? 'TailWagCalm' : 'Idle';
+        if (dog.playfulT > 0) {
+          dog.playfulT -= dt;
+          if (dog.playfulT <= 0) {
+            dog.still = 0;
+            playClip(dog, calmClip, 1.0, 0.24);
+          } else {
+            playClip(dog, 'PlayfulIdle', 1.0, 0.24);
+          }
+        } else {
+          if (dt > 0) dog.still = (dog.still ?? 0) + dt;
+          if (dog.still >= 5.0 && dog.actions.PlayfulIdle) {
+            dog.playfulT = dog.actions.PlayfulIdle.getClip().duration || 6.0;
+            playClip(dog, 'PlayfulIdle', 1.0, 0.24);
+          } else {
+            playClip(dog, calmClip, 1.0, 0.24);
+          }
+        }
+      }
       dog.mixer.update(Math.min(dt, 0.05));
     } else {
       dog.root.position.set(dog.x, v ? Math.abs(Math.sin(time * 13)) * 0.09 : 0, dog.z); dog.root.rotation.y = dog.a; dogLegs.value.x += dt * 14; dogLegs.value.y += ((v ? 0.7 : 0) - dogLegs.value.y) * Math.min(1, dt * 10); tail.rotation.z = Math.sin(time * 11) * 0.5;
