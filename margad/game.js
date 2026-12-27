@@ -774,7 +774,7 @@ function start() {
   for (const s of stations) s.inn = s.out = s.t = 0;
   for (const b of buyers) { b.state = 'off'; b.p.root.visible = false; }
   [[hero, 1.4, -3.6], [emee, P.grandma.x, P.grandma.z], [helpers[1], 3, -5]].forEach(([a, x, z]) => { a.stack.length = 0; Object.assign(a, { x, z, v: 0, a: Math.PI }); });
-  Object.assign(dog, { x: 2.6, z: -3 }); Object.assign(mimi, { x: 0.95, z: -2.7, a: Math.PI, job: null, bag: null, rest: 8 }); hero.ride = false; hero.y = hero.vy = 0; Object.assign(steed, HOME, { a: -0.6, v: 0, y: 0, call: false }); S.yaw = 0; S.pitch = 0.34; S.dress = false; wear.hidden = true;
+  Object.assign(dog, { x: 0.2, z: -2.8, a: Math.PI + 0.25 }); Object.assign(mimi, { x: 0.95, z: -2.7, a: Math.PI, job: null, bag: null, rest: 8 }); hero.ride = false; hero.y = hero.vy = 0; Object.assign(steed, HOME, { a: -0.6, v: 0, y: 0, call: false }); S.yaw = 0; S.pitch = 0.34; S.dress = false; wear.hidden = true;
   document.getElementById('playKeys').textContent = d ? L.more : L.go;
   fresh.hidden = !d; fresh.armed = false; fresh.textContent = L.reset;
   apply();
@@ -1700,6 +1700,7 @@ function render(dt, time) {
     const c = Math.cos(hero.a), n = Math.sin(hero.a), back = S.view === 'back', tx = hero.x + (back ? c * 1.2 + n * 0.8 : 1.2), tz = hero.z + (back ? c * 0.8 - n * 1.2 : 0.9), far = dist(dog, hero);
     const v = S.rec > 0 || S.game || !dt ? 0 : chase(dog, tx, tz, Math.max(7, pace() * 1.12) * (far > 6 ? 1.4 : 1), dt, dog.run ? 0.5 : 1.5);
     dog.run = v > 0; dog.lag = far > 6 && !S.rec && !S.game ? (dog.lag ?? 0) + dt : 0;
+    if (title && !v) dog.a += clamp(wrap((Math.PI + 0.25) - dog.a), -5 * dt, 5 * dt);
     if (dog.lag > 3 || far > 22) { dog.lag = 0; dog.x = hero.x + n * 3; dog.z = hero.z + c * 3; collide(dog); }   // хэт хоцорвол ард нь гарч ирнэ
     if (hero.ride || steed.call) steed.spot = null;
     if (hero.ride) { Object.assign(steed, { x: hero.x, z: hero.z, a: hero.a, v: hero.v, y: hero.y }); } else if (steed.call && dt) { steed.v = chase(steed, hero.x + c * 1.4, hero.z - n * 1.4, 11, dt, 0.9); if (!steed.v) { steed.call = false; sound.tone(520, 700, 0.2, 0.07, 'sawtooth'); } } else steed.v = dt ? giveWay(dt) : 0;
